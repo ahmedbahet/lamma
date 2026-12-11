@@ -1,0 +1,9 @@
+docs/
+AGENTS.md
+RUNBOOK.md
+pnpm-lock.yaml
+**/generated/
+**/next-env.d.ts
+**/.next/
+**/dist/
+.pnpm-store/
