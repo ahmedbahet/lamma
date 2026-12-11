@@ -37,7 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 1. Shared question-game helpers extracted from trivia without changing behavior. — Linked localization for accepted text matching; 12 trivia, helper and Who Knows Me tests, game-module lint and root typecheck passed.
 - [x] 2. Egyptian movies: categories, rising difficulty and text-only content. — Pure rules and fictional fixture tests passed (four tests, lint, types); registration, content and browser journey are pending step 7 and acceptance.
 - [x] 3. Football quiz: source, review date and current-season flags. — Four fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
-- [ ] 4. Guess emoji: accepted Arabic and English spellings.
+- [x] 4. Guess emoji: accepted Arabic and English spellings. — Six fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
 - [ ] 5. Finish the phrase: Egyptian sayings and spelling variants, no song lyrics.
 - [ ] 6. Riddles: optional hints reduce points; accepted answers.
 - [ ] 7. Twenty pending-review seeds per game; register all five in registry and game center.
