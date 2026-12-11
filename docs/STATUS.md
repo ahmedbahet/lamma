@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P06
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -14,7 +14,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
 | P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
 | P05 | Trivia, Who Knows Me, guest join, sharing | DONE | Seven steps and all four local acceptance checks passed. |
-| P06 | Games A: question games | TODO | |
+| P06 | Games A: question games | IN_PROGRESS | |
 | P07 | Games B: social games | TODO | |
 | P08 | Games C: board and skill games | TODO | |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
