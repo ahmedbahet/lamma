@@ -1,3 +1,4 @@
+import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
 import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -17,7 +18,7 @@ class HealthController {
 }
 @Module({
   controllers: [HealthController],
-  imports: [AuthModule, ProfilesModule, MediaModule, StreamModule],
+  imports: [AuthModule, ProfilesModule, MediaModule, StreamModule, NotificationsModule],
 })
 class ApiModule {}
 export async function createApi() {

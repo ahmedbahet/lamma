@@ -1,3 +1,5 @@
+import { notificationPaths } from './notifications';
+export * from './notifications';
 import { streamPaths } from './stream';
 export * from './stream';
 import { galleryPaths } from './gallery';
@@ -27,6 +29,7 @@ export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
+    ...notificationPaths,
     ...streamPaths,
     ...authPaths,
     ...profilePaths,

@@ -10,11 +10,17 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
-    "ioredis": "^6.1.1",
     "@lamma/config": "workspace:*",
-    "bullmq": "^5.70",
     "@lamma/database": "workspace:*",
+    "@lamma/event-contracts": "workspace:*",
     "@lamma/observability": "workspace:*",
-    "@lamma/event-contracts": "workspace:*"
+    "@lamma/permissions": "workspace:*",
+    "@lamma/validation": "workspace:*",
+    "bullmq": "^5.70",
+    "ioredis": "^6.1.1",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/web-push": "^3.6.4"
   }
 }

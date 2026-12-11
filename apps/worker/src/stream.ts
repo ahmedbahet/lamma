@@ -1,3 +1,4 @@
+import { materialize } from './notifications';
 import { Redis } from 'ioredis';
 import { durableEvent, events, streamChannel, type DurableEvent } from '@lamma/event-contracts';
 import type { database } from '@lamma/database';
@@ -10,7 +11,13 @@ export async function publishStream(
   recipient?: string,
 ) {
   const rows = await db.outboxEvent.findMany({
-    where: { publishedAt: null, eventType: { in: [events.newLogin] }, aggregateId: recipient },
+    where: {
+      publishedAt: null,
+      eventType: {
+        in: [events.newLogin, events.notificationCreated, events.notificationRequested],
+      },
+      aggregateId: recipient,
+    },
     orderBy: { id: 'asc' },
     take: 50,
   });
@@ -18,8 +25,17 @@ export async function publishStream(
     const event = await db.$transaction(async (tx) => {
       const userId = row.aggregateId;
       await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      if (row.eventType === events.notificationRequested) {
+        const claim = await tx.outboxEvent.updateMany({
+          where: { id: row.id, publishedAt: null },
+          data: { publishedAt: new Date() },
+        });
+        if (claim.count) await materialize(tx, row);
+        return null;
+      }
       const saved = await tx.userEvent.findUnique({ where: { eventId: row.id } });
       if (saved) return durableEvent.parse(saved.envelope);
+      if (row.eventType === events.newLogin) await materialize(tx, row);
       const last = await tx.userEvent.findFirst({
         where: { userId },
         orderBy: { sequence: 'desc' },
@@ -39,6 +55,7 @@ export async function publishStream(
       await tx.userEvent.create({ data: { userId, eventId: row.id, sequence, envelope } });
       return envelope;
     });
+    if (!event) continue;
     await send(event);
     await db.outboxEvent.updateMany({
       where: { id: row.id, publishedAt: null },
