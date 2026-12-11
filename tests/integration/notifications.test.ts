@@ -68,14 +68,21 @@ it('filters requested events, schedules quiet delivery, isolates the inbox and d
     await db.authIdentity.create({
       data: { userId, kind: 'email', value: address, verifiedAt: new Date() },
     });
-    await db.pushSubscription.create({
-      data: {
-        userId,
-        endpoint: 'https://fcm.googleapis.com/' + userId,
-        auth: 'a'.repeat(22),
-        p256dh: 'b'.repeat(87),
-      },
-    });
+    const device = {
+      endpoint: 'https://fcm.googleapis.com/' + userId,
+      auth: 'a'.repeat(22),
+      p256dh: 'b'.repeat(87),
+    };
+    vi.stubEnv('VAPID_PUBLIC_KEY', 'x'.repeat(87));
+    vi.stubEnv('VAPID_PRIVATE_KEY', 'y'.repeat(43));
+    vi.stubEnv('VAPID_SUBJECT', 'mailto:test@example.test');
+    const subscribe = { action: 'subscribe', device };
+    expect((await change(subscribe)).ok).toBe(true);
+    expect((await b.request('notifications', 'POST', subscribe)).status).toBe(403);
+    expect((await change({ action: 'unsubscribe', endpoint: device.endpoint })).ok).toBe(true);
+    expect((await list()).preferences.push).toBe(false);
+    expect((await change(subscribe)).ok).toBe(true);
+    vi.unstubAllEnvs();
     await db.outboxEvent.create({
       data: {
         aggregateId: userId,
@@ -112,6 +119,7 @@ it('filters requested events, schedules quiet delivery, isolates the inbox and d
     expect(JSON.stringify(event.envelope)).not.toContain(address);
     if (process.env.CI) await localProviders().email!.send(address, randomUUIDv7());
   } finally {
+    vi.unstubAllEnvs();
     await worker?.close();
     await db.outboxEvent.deleteMany({ where: { aggregateId: userId } });
     await db.userMute.deleteMany({ where: { ownerId: userId } });

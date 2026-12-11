@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { environment } from '@lamma/config';
 import { pushDevice } from '@lamma/validation';
 type Device = ReturnType<typeof pushDevice.parse>;

@@ -287,3 +287,17 @@ h1 svg,
     transform: translateY(-3px);
   }
 }
+.noticeBadge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding-inline: var(--unit);
+  min-inline-size: calc(5 * var(--unit));
+  text-align: center;
+  line-height: 1.5;
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+}

@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. Delivery: outbox → publisher → real-time fan-out. Durable per-user event stream with sequence numbers and a `sync since <sequence>` endpoint for missed events. — Linked cache Redis and shared event schemas. Concurrent redelivery, live drop, replay, isolation, validation, lint and types passed.
 - [x] 3. Presence: Redis keys with TTL heartbeat; `presence.changed` filtered by privacy settings and blocks. — Redis leases expire after 30 seconds. Multiple tabs, private defaults, two-way blocks, lint and types passed.
 - [x] 4. Notifications: `notifications`, `notification_preferences`, `notification_deliveries`, `push_subscriptions`. Categories from §14.1; in-app + socket delivery; web push (VAPID) job; email through a provider interface (mailpit locally); quiet hours, dedupe, expiry; no sensitive previews by default. — Added web-push and types for VAPID. Inbox, settings, quiet hours, suppression, retry-safe jobs, socket outbox, lint and types passed using test transports.
-- [ ] 5. Web: real-time provider, `useSocketEvent`, reconnect with resync, `/notifications` center, header badge, push opt-in flow.
+- [x] 5. Web: real-time provider, `useSocketEvent`, reconnect with resync, `/notifications` center, header badge, push opt-in flow. — Linked Socket.IO client for live replay. Mobile Edge verified Arabic and English, offline resync, badge, settings, read, clear and denial. Fixed worker ESM import. Subscription ownership, opt-out, lint and types passed.
 - [ ] 6. [stretch] k6 smoke script: 2,000 concurrent sockets locally.
 
 ## P02 completed steps

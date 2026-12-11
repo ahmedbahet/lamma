@@ -1,7 +1,9 @@
+import { arNotices, enNotices } from './notifications';
 import { arProfile, enProfile } from './profile';
 export const messages = {
   'ar-EG': {
     ...arProfile,
+    ...arNotices,
     ...{
       'auth.welcome': 'أهلاً بيك في اللمة',
       'auth.tag': 'العب واتعرف على ناس جديدة',
@@ -99,6 +101,7 @@ export const messages = {
   },
   en: {
     ...enProfile,
+    ...enNotices,
     ...{
       'auth.welcome': 'Welcome to Lamma',
       'auth.tag': 'Play and meet new people',

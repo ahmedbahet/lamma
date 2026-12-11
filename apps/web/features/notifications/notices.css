@@ -1,0 +1,81 @@
+.noticeCenter,
+.noticeList,
+.noticeCenter form,
+.noticeCenter .card {
+  display: grid;
+  gap: var(--gap);
+  min-inline-size: 0;
+}
+.noticeCenter {
+  max-inline-size: 44rem;
+  margin-inline: auto;
+}
+.noticeCenter h1,
+.noticeCenter h2 {
+  margin: 0;
+}
+.noticeCenter h2 {
+  font-size: 1.125rem;
+}
+.noticeCenter summary,
+.noticeCenter label,
+.noticeActions,
+.noticeMeta {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--unit));
+  flex-wrap: wrap;
+}
+.noticeCenter summary,
+.noticeCenter label {
+  cursor: pointer;
+  min-block-size: var(--touch);
+}
+.noticeCenter summary,
+.noticeMeta strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+.noticeCenter summary {
+  margin-block-end: var(--unit);
+}
+.noticeMeta strong {
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+}
+.noticeMeta svg {
+  color: var(--accent);
+}
+.noticeCenter time {
+  font-size: 0.875rem;
+}
+.noticeCenter .fresh {
+  border-inline-start: var(--unit) solid var(--primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 12%, var(--surface)),
+    var(--surface)
+  );
+}
+.noticeCenter .button {
+  padding-block: calc(2 * var(--unit));
+  font-weight: 700;
+}
+.noticeCenter .subtle {
+  color: var(--text);
+  background: var(--surface);
+}
+.noticeCenter input[type='checkbox'] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--primary);
+}
+.noticeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: calc(2 * var(--unit));
+}
+.noticeGrid .input {
+  inline-size: 100%;
+  min-inline-size: 0;
+}

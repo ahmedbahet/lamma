@@ -211,6 +211,9 @@ importers:
       react-hook-form:
         specifier: ^7
         version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
+      socket.io-client:
+        specifier: 4.8.4
+        version: 4.8.4(supports-color@7.2.0)
       zustand:
         specifier: ^5
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)

@@ -12,7 +12,7 @@ import {
   type GalleryIntent,
 } from '@lamma/validation';
 import { authRequest } from './auth';
-async function call<T>(
+export async function call<T>(
   path: string,
   schema: { parse: (x: unknown) => T },
   body?: object,
