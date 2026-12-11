@@ -14,7 +14,8 @@ test('navigates the Arabic shell and remembers English, theme and system prefere
   for (const key of ['games', 'discover', 'dating', 'chats', 'home']) {
     const link = page.locator('nav a[href="/' + key + '"]');
     await link.click();
-    await expect(link).toHaveAttribute('aria-current', 'page');
+    await page.waitForURL('**/' + key, { timeout: 30000 });
+    await expect(link).toHaveAttribute('aria-current', 'page', { timeout: 20000 });
     await expect(page.locator('h1')).toHaveText((await link.textContent())!);
   }
   await page.getByRole('combobox').selectOption('light');

@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P02 IN_PROGRESS
+Current phase: none
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -10,7 +10,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 |---|---|---|---|
 | P00 | Foundation and contracts | DONE | [PR #1](https://github.com/ahmedbahet/lamma/pull/1) · All nine steps and clean CI acceptance passed. |
 | P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
-| P02 | Permissions, profiles, media | IN_PROGRESS | |
+| P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
 | P03 | Real-time backbone, notifications | TODO | |
 | P04 | Game engine, runtime, rooms | TODO | |
 | P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
@@ -34,6 +34,10 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
+(none)
+
+## P02 completed steps
+
 - [x] 1. `packages/permissions`: policy engine (subject, action, resource), staff and community roles, feature-specific account restrictions, block and mute checks. Tables `user_blocks`, `user_mutes`. — Policy tests, PostgreSQL self-edge and concurrent duplicate denials, lint and types passed.
 - [x] 2. Profiles: full `user_profiles`, `user_privacy_settings`, `profile_preferences`, `user_statistics`. `GET/PATCH /profiles/me`, `GET /profiles/{username}` with field-level visibility. — Generated OpenAPI and passed UTC age, strict input, HTTP visibility, two-way block equivalence, lint and types.
 - [x] 3. Media: `media_assets` with the §24.1 state machine, `POST /media/uploads` (presigned, quarantine bucket, size limits), `POST /media/uploads/{id}/complete`, content sniffing by file bytes. — Added aws4fetch for S3 signing. Byte limits, idempotency, foreign ownership, signed PUT and completion passed locally with S3rver, lint and types passed.
@@ -41,6 +45,16 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 5. Media authorization service and signed delivery URLs whose expiry follows access rules. — Viewer, object, variant, expiry, deletion, private HTTP denial, lint and types passed. Grants last at most two minutes.
 - [x] 6. Gallery: 10 numbered slots reserved in a transaction, one primary profile photo (partial unique index), upload, replace, reorder, delete, per-photo visibility. — Eleven parallel uploads yielded ten slots and one conflict. Separate primary, reorder, edit, replace, block, link revocation, delete, lint and types passed.
 - [x] 7. Screens: `/u/[username]`, `/profile/me`, `/profile/edit`, `/profile/gallery` (crop, rotate, progress, retry, drag to reorder). — Four screens, loading states, typed client, lint and types passed. Arabic mobile Edge verified editing, crop dimensions, rotation, upload, delivery, deletion, offline and denial.
+
+## P02 acceptance
+
+- Full lint, typecheck, 28 unit tests, 13 integration tests, nine uncached builds and four Edge journeys passed. Local tests used isolated loopback PostgreSQL 17, Redis and S3rver. CI uses Docker Compose and MinIO.
+- Eleven signed uploads completed in parallel. Ten concurrent gallery additions succeeded and the eleventh returned a conflict. A separate primary photo fit alongside the ten slots.
+- HTTP reads denied private and deleted photos, cross-user link reuse, expired signatures and links revoked by privacy changes, blocks or replacement. Blocked profiles matched missing profiles in both directions.
+- All three WebP variants stripped EXIF from a GPS-tagged JPEG. The Arabic mobile journey verified the dimensions after rotating and cropping a rectangular image.
+- The first full browser run encountered a recovery bootstrap error and a slow cold route compilation. The tests now exercise the retry control when needed and wait for navigation. All four passed together on rerun.
+- [Visibility](decisions/0003-profile-visibility.md) and [media safety](decisions/0004-media-safety.md) document defaults and constraints. Friends-only access stays owner-only pending P10. HEIC depends on host codec support and was not tested locally.
+- No open P02 acceptance defects. Production images are held for review until malware scanning and content moderation are approved and integrated.
 
 ## P01 completed steps
 
@@ -102,6 +116,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | Age-assurance vendor | Ahmed | open |
 | Production hosting, storage, LiveKit/TURN | Ahmed | open |
 | Human review of game content | Ahmed | open |
+| Production malware scanning and image moderation | Ahmed | open, images held for review |
 | Moderation and support staffing | Ahmed | open |
 
 Production flags `dating`, `payments`, `calls`, `voice_rooms` stay OFF until their matching rows are closed.

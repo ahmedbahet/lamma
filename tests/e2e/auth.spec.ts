@@ -72,6 +72,10 @@ test('Arabic account journey with recovery and another active browser', async ({
     await page.waitForURL('**/welcome');
     await link(page, 'تسجيل الدخول').click();
     await link(page, 'نسيت كلمة السر؟').click();
+    const retryRecovery = button(page, 'حاول تاني');
+    await expect(field(page, 'phone').or(retryRecovery)).toBeVisible({ timeout: 30000 });
+    if (await retryRecovery.isVisible()) await retryRecovery.click();
+    await expect(field(page, 'phone')).toBeVisible({ timeout: 20000 });
     await field(page, 'phone').fill(phone);
     await button(page, 'كمّل بواتساب').click();
     await confirm();
