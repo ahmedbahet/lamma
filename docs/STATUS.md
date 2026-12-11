@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. Split `docs/PRODUCT_SPEC.md` into `docs/spec/NN-<slug>.md`, one file per top-level numbered section (01–42), content unchanged. Write `docs/spec/INDEX.md` (one line per file).
+- [x] 1. Split `docs/PRODUCT_SPEC.md` into `docs/spec/NN-<slug>.md`, one file per top-level numbered section (01–42), content unchanged. Write `docs/spec/INDEX.md` (one line per file). — Reassembled all 42 indexed sections byte-for-byte, including the preamble in 01.
 - [ ] 2. Monorepo: pnpm workspace, `turbo.json`, strict base `tsconfig`, ESLint + Prettier, `.nvmrc`, root scripts matching the AGENTS.md commands.
 - [ ] 3. App skeletons with a `/health` endpoint and Zod-validated env config that fails fast: `web`, `admin` (Next.js), `api`, `realtime`, `game-runtime`, `worker`, `media-worker`, `scheduler`, `auth-gateway`.
 - [ ] 4. Package skeletons: `database` (Prisma, schema folder, models `outbox_events`, `audit_logs`, `feature_flags`), `validation`, `event-contracts` (`EventEnvelope`), `config` (feature flags with production defaults per AGENTS.md), `permissions` (interfaces only), `localization` (ar-EG/en loader + Arabic normalizer with tests), `design-tokens` (spec §2 palette, spacing, radii, type scale), `ui` (shadcn init: Button, Input, Card, Sheet, Dialog, Toast, Skeleton, EmptyState, ErrorState, OfflineBanner), `api-client` (OpenAPI generation script), `analytics` (`track()` + event names), `observability` (logger with redaction).
