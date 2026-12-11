@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P04
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -12,7 +12,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
 | P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
 | P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
-| P04 | Game engine, runtime, rooms | TODO | |
+| P04 | Game engine, runtime, rooms | IN_PROGRESS | |
 | P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
 | P06 | Games A: question games | TODO | |
 | P07 | Games B: social games | TODO | |
@@ -34,7 +34,14 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. `packages/game-engine`: `GameModule` types (§5.7), state machine (§5.6) with cancel and recovery transitions, seeded RNG, injected clock, action pipeline (action ID dedupe, `stateVersion` check, deadline check).
+- [ ] 2. Tables: `game_definitions`, `game_versions`, `game_configs`, `game_rooms`, `game_room_members`, `game_invites`, `game_matches`, `game_rounds`, `game_actions`, `game_snapshots`, `game_results`, `question_bank`, `question_translations`, `question_reviews`.
+- [ ] 3. `game-runtime`: one authoritative owner per match (Redis lock with lease and handover), timer scheduling, action log + periodic snapshots, recovery after process restart.
+- [ ] 4. Rooms and lobby: create, join, leave, ready, start, kick, host transfer on disconnect, room types from §5.4 (casual private and public now; others as types only). Invite codes: unguessable, revocable, rate-limited.
+- [ ] 5. Guests: guest identity row with nullable `user_id` (claimable on registration), allowed only in private casual rooms.
+- [ ] 6. Socket protocol for `game.*` events; reconnect with last `stateVersion` returns a personalized snapshot.
+- [ ] 7. Results persisted exactly once (idempotency key per match) and exposed via `/matches/{id}/results`.
+- [ ] 8. A tiny `test-counter` game module used only by engine tests.
 
 ## P03 completed steps
 
