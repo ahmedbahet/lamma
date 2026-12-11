@@ -14,7 +14,12 @@ export async function publishStream(
     where: {
       publishedAt: null,
       eventType: {
-        in: [events.newLogin, events.notificationCreated, events.notificationRequested],
+        in: [
+          events.registered,
+          events.newLogin,
+          events.notificationCreated,
+          events.notificationRequested,
+        ],
       },
       aggregateId: recipient,
     },
@@ -25,6 +30,32 @@ export async function publishStream(
     const event = await db.$transaction(async (tx) => {
       const userId = row.aggregateId;
       await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      if (row.eventType === events.registered) {
+        const claim = await tx.outboxEvent.updateMany({
+          where: { id: row.id, publishedAt: null },
+          data: { publishedAt: new Date() },
+        });
+        if (!claim.count) return null;
+        const payload = row.payload;
+        if (
+          !payload ||
+          typeof payload !== 'object' ||
+          !('sessionId' in payload) ||
+          typeof payload.sessionId !== 'string'
+        )
+          throw Error('INVALID_INPUT');
+        const guestId = payload.sessionId;
+        const updated = await tx.gameGuest.updateMany({
+          where: { id: guestId, userId: null },
+          data: { userId },
+        });
+        if (updated.count)
+          await tx.gameRoomMember.updateMany({
+            where: { guestId, userId: null },
+            data: { userId, guestId: null },
+          });
+        return null;
+      }
       if (row.eventType === events.notificationRequested) {
         const claim = await tx.outboxEvent.updateMany({
           where: { id: row.id, publishedAt: null },

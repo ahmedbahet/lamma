@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export const streamChannel = 'lamma:stream:v1';
 export const events = {
+  registered: 'auth.account.registered',
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',

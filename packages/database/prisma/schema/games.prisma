@@ -35,7 +35,18 @@ model GameRoom {
  @@map("game_rooms")
 }
 
+model GameGuest {
+ id String @id @db.Uuid
+ userId String? @db.Uuid @map("user_id")
+ createdAt DateTime @db.Timestamptz(3) @default(now()) @map("created_at")
+ @@map("game_guests")
+}
+
 model GameRoomMember {
+ guestId String? @map("guest_id") @db.Uuid
+ @@unique([roomId, guestId])
+ // Claim all seats for a registered guest.
+ @@index([guestId])
  id String @id @default(uuid(7)) @db.Uuid
  roomId String @db.Uuid @map("room_id")
  userId String? @db.Uuid @map("user_id")

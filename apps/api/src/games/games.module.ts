@@ -24,14 +24,22 @@ class RoomsController {
     return this.run(req, res);
   }
   private run(req: Request, res: Response) {
-    return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
-      const roomId = validated(gameId, req.params.id);
-      const input = validated(roomIntent, req.method === 'GET' ? { op: 'view' } : req.body);
-      return roomReply.parse(
-        await this.sessions.repo.db.$transaction((tx) => roomAction(tx, id, roomId, input)),
-      );
-    });
+    return respond(
+      this.sessions,
+      req,
+      res,
+      async (id, guest) => {
+        validated(empty, req.query);
+        const roomId = validated(gameId, req.params.id);
+        const input = validated(roomIntent, req.method === 'GET' ? { op: 'view' } : req.body);
+        return roomReply.parse(
+          await this.sessions.repo.db.$transaction((tx) =>
+            roomAction(tx, id, roomId, input, guest),
+          ),
+        );
+      },
+      true,
+    );
   }
 }
 @Module({ imports: [AuthModule], controllers: [RoomsController] })

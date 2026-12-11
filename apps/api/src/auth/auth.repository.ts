@@ -1,6 +1,7 @@
 import { database, type Session, type Transaction } from '@lamma/database';
 import type { PasswordService } from './password.service';
-import { randomBytes } from 'node:crypto';
+import { events } from '@lamma/event-contracts';
+import { randomBytes, randomUUIDv7 } from 'node:crypto';
 import { usernameKey, type AuthInput } from '@lamma/validation';
 import { ChallengeRepository } from './challenge.repository';
 import { digest } from './challenge.service';
@@ -159,7 +160,18 @@ export class AuthRepository extends ChallengeRepository {
           },
         },
       });
-      return this.rotate(tx, s, user.id);
+      const rotated = await this.rotate(tx, s, user.id);
+      if (await tx.gameGuest.findUnique({ where: { id: s.id } }))
+        await tx.outboxEvent.create({
+          data: {
+            aggregateId: user.id,
+            eventType: events.registered,
+            schemaVersion: 1,
+            correlationId: randomUUIDv7(),
+            payload: { sessionId: s.id },
+          },
+        });
+      return rotated;
     });
   }
   async rename(s: Session, input: AuthInput<'username'>, passwords: PasswordService) {

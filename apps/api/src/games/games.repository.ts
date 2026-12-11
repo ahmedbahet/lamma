@@ -134,12 +134,20 @@ export async function roomAction(
   userId: string,
   roomId: string,
   input: RoomIntent,
+  guest = false,
 ) {
   const room = await lock(tx, roomId);
   const roster = await members(tx, roomId);
   const otherIds = roster.flatMap((m) => (m.userId ? [m.userId] : []));
-  await eligible(tx, userId, otherIds);
-  const member = roster.find((m) => ownsResource(userId, m.userId));
+  if (guest) {
+    if (room.kind !== 'PRIVATE_CASUAL' || !['join', 'view', 'ready', 'leave'].includes(input.op))
+      return denied();
+    const session = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM sessions WHERE id=${userId}::uuid AND user_id IS NULL AND revoked_at IS NULL AND expires_at>${new Date()} FOR UPDATE`;
+    if (!session.length) return denied();
+  } else await eligible(tx, userId, otherIds);
+  const member = roster.find((m) => ownsResource(userId, guest ? m.guestId : m.userId));
   if (input.op === 'view' && member) return describe(tx, roomId, member.id);
   if (room.phase !== 'LOBBY' || !['PUBLIC_CASUAL', 'PRIVATE_CASUAL'].includes(room.kind))
     return denied();
@@ -149,11 +157,23 @@ export async function roomAction(
     if (member) return describe(tx, roomId, member.id);
     if (room.kind === 'PRIVATE_CASUAL') await checkCode(tx, roomId, input.code);
     if (roster.length >= settings.limit) conflict();
-    const where = { roomId_userId: { roomId, userId } };
+    if (guest) {
+      const version = await tx.gameVersion.findUniqueOrThrow({ where: { id: config.versionId } });
+      if (!version.guestsAllowed) return denied();
+      const identity = await tx.gameGuest.upsert({
+        where: { id: userId },
+        create: { id: userId },
+        update: {},
+      });
+      if (identity.userId) return denied();
+    }
+    const where = guest
+      ? { roomId_guestId: { roomId, guestId: userId } }
+      : { roomId_userId: { roomId, userId } };
     if ((await tx.gameRoomMember.findUnique({ where }))?.kicked) denied();
     const joined = await tx.gameRoomMember.upsert({
       where,
-      create: { roomId, userId },
+      create: guest ? { roomId, guestId: userId } : { roomId, userId },
       update: { leftAt: null, ready: false, joinedAt: new Date() },
     });
     return describe(tx, roomId, joined.id);
