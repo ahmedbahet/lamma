@@ -1,0 +1,20 @@
+{
+  "name": "@lamma/api",
+  "private": true,
+  "type": "module",
+  "exports": "./src/main.ts",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --import tsx src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file-if-exists=../../.env --import tsx dist/apps/api/src/main.js",
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "@lamma/config": "workspace:*",
+    "@nestjs/common": "^11.1",
+    "@nestjs/core": "^11.1",
+    "@nestjs/platform-express": "^11.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8"
+  }
+}

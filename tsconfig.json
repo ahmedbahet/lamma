@@ -6,11 +6,8 @@
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "tests/**/*.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "scripts/**/*.ts"
   ],
-  "exclude": [
-    "**/node_modules",
-    "**/.next",
-    "**/dist"
-  ]
+  "exclude": ["**/node_modules", "**/.next", "**/dist"]
 }

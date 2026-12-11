@@ -1,0 +1,51 @@
+import { z } from 'zod';
+export const ports = {
+  web: 3000,
+  admin: 3001,
+  api: 4000,
+  realtime: 4001,
+  'game-runtime': 4002,
+  worker: 4003,
+  'media-worker': 4004,
+  scheduler: 4005,
+  'auth-gateway': 4006,
+} as const;
+export type Service = keyof typeof ports;
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    WEB_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
+    ADMIN_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3001'),
+    API_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
+    REALTIME_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4001'),
+    VERIFICATION_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    AGE_ASSURANCE_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    EMAIL_PROVIDER: z.enum(['local', 'mock', 'disabled']).default('local'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
+    REDIS_QUEUE_URL: z.url({ protocol: /^rediss?$/ }).optional(),
+  })
+  .refine(
+    (e) =>
+      e.NODE_ENV !== 'production' ||
+      [
+        e.VERIFICATION_PROVIDER,
+        e.PAYMENT_PROVIDER,
+        e.AGE_ASSURANCE_PROVIDER,
+        e.EMAIL_PROVIDER,
+      ].every((v) => v === 'disabled'),
+    'Local providers are forbidden in production',
+  );
+export function environment(service: Service, env: NodeJS.ProcessEnv = process.env) {
+  const result = schema.safeParse(env);
+  const key = service.toUpperCase().replaceAll('-', '_') + '_PORT';
+  const port = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .safeParse(env[key] ?? ports[service]);
+  if (!result.success || !port.success) throw new Error('Invalid service environment: ' + service);
+  return { ...result.data, port: port.data };
+}
