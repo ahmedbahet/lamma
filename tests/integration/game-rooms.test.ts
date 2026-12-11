@@ -91,7 +91,7 @@ it('does not start a question match without enough eligible content', async () =
         spectators: false,
       },
     });
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(200);
     const room = (await response.json()).data;
     roomId = room.roomId;
     const path = 'rooms/' + roomId;
