@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
+import { redirect } from 'next/navigation';
 export default function Page() {
-  return <Placeholder page="profile" />;
+  redirect('/profile/me');
 }

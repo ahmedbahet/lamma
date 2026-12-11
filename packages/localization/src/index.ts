@@ -1,5 +1,7 @@
+import { arProfile, enProfile } from './profile';
 export const messages = {
   'ar-EG': {
+    ...arProfile,
     ...{
       'auth.welcome': 'أهلاً بيك في اللمة',
       'auth.tag': 'العب واتعرف على ناس جديدة',
@@ -96,6 +98,7 @@ export const messages = {
     switchLanguage: 'English',
   },
   en: {
+    ...enProfile,
     ...{
       'auth.welcome': 'Welcome to Lamma',
       'auth.tag': 'Play and meet new people',

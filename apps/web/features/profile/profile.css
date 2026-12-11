@@ -1,0 +1,146 @@
+.portrait {
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.portrait,
+.portrait form,
+.portrait .card,
+.portrait label {
+  display: grid;
+  gap: var(--gap);
+  min-inline-size: 0;
+}
+.portrait label {
+  gap: calc(2 * var(--unit));
+}
+.portrait h1 {
+  margin: 0;
+}
+.portrait h2 {
+  font-size: var(--heading);
+  font-weight: 700;
+}
+.portrait a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch);
+  font-weight: 700;
+  color: var(--accent);
+}
+.portrait a.button {
+  color: var(--ink);
+}
+.portrait .identity {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--primary) 24%, var(--surface)),
+    var(--surface) 75%
+  );
+  padding: clamp(var(--gap), 4vw, calc(8 * var(--unit)));
+}
+.identityRow,
+.choices,
+.facts,
+.portrait .privacy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+.identityRow > div {
+  min-inline-size: 0;
+  flex: 1;
+}
+.identityRow img,
+.initial {
+  inline-size: calc(20 * var(--unit));
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--action);
+  color: var(--ink);
+  font-size: var(--display);
+}
+.facts:empty {
+  display: none;
+}
+.facts > * {
+  background: var(--background);
+  border-radius: var(--radius-sm);
+  padding: var(--unit) calc(var(--unit) * 3);
+}
+.portrait .privacy {
+  justify-content: space-between;
+}
+.portrait input,
+.portrait textarea,
+.portrait select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--touch);
+  background: var(--background);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  padding: calc(2 * var(--unit));
+}
+.portrait textarea {
+  min-block-size: 7rem;
+}
+.portrait button {
+  padding: calc(2 * var(--unit)) calc(3 * var(--unit));
+}
+.portrait button:disabled {
+  opacity: 0.65;
+}
+.photoGrid,
+.editGrid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.photoGrid img,
+.editGrid img,
+.portrait canvas {
+  inline-size: 100%;
+  max-block-size: 24rem;
+  object-fit: contain;
+  border-radius: var(--radius);
+}
+.editGrid .card {
+  align-content: start;
+}
+.portrait progress {
+  inline-size: 100%;
+  accent-color: var(--accent);
+}
+.portrait .choices {
+  gap: calc(3 * var(--unit));
+}
+.portrait .danger {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--danger);
+}
+.portrait :is(input, select, textarea) {
+  font: inherit;
+}
+.portrait[data-profile-theme='light'] .identity {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--rooms) 20%, var(--surface)),
+    var(--surface) 80%
+  );
+}
+.portrait[data-profile-theme='dark'] .identity {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--hero) 40%, var(--surface)),
+    var(--surface) 80%
+  );
+}
+.portrait :is(input, select, button, a) {
+  scroll-margin-block: calc(var(--header) + var(--gap));
+}

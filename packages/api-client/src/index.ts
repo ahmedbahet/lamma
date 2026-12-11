@@ -5,3 +5,4 @@ export async function health(base: string) {
   if (!response.ok) throw Error('HEALTH_CHECK_FAILED');
   return healthResponse.parse(await response.json());
 }
+export * from './profiles';

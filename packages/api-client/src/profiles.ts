@@ -1,0 +1,48 @@
+import {
+  galleryIntent,
+  galleryView,
+  profileView,
+  profilePatch,
+  apiError,
+  assetStatus,
+  uploadTicket,
+  startUpload,
+  deliveryLink,
+  type ProfilePatch,
+  type GalleryIntent,
+} from '@lamma/validation';
+import { authRequest } from './auth';
+async function call<T>(
+  path: string,
+  schema: { parse: (x: unknown) => T },
+  body?: object,
+  method = 'POST',
+) {
+  const csrf = body ? (await authRequest('bootstrap', {})).csrf : null;
+  const response = await fetch('/api/v1/' + path, {
+    method: body ? method : 'GET',
+    cache: 'no-store',
+    headers: csrf ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } : {},
+    body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Error(apiError.parse(result).error.code);
+  return schema.parse(result.data);
+}
+export const profiles = {
+  get: (username?: string) => call('profiles/' + encodeURIComponent(username ?? 'me'), profileView),
+  patch: (data: ProfilePatch) =>
+    call('profiles/me', profileView, profilePatch.parse(data), 'PATCH'),
+  photos: (username: string) => call('gallery/' + encodeURIComponent(username), galleryView),
+  manage: (data: GalleryIntent) => call('gallery', galleryView, galleryIntent.parse(data)),
+  link: (id: string, variant: 'profile' | 'display' | 'thumbnail') =>
+    call('media/links/' + id + '?variant=' + variant, deliveryLink),
+  start: (bytes: number) =>
+    call(
+      'media/uploads',
+      uploadTicket,
+      startUpload.parse({ bytes, idempotencyKey: crypto.randomUUID() }),
+    ),
+  complete: (id: string) => call('media/uploads/' + id + '/complete', assetStatus, {}),
+  status: (id: string) => call('media/uploads/' + id, assetStatus),
+};

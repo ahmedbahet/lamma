@@ -30,7 +30,7 @@ const navigation = {
 };
 const tools = { search: Search, wallet: Wallet, notifications: Bell, profile: UserRound };
 const icons = { ...navigation, ...tools };
-const LocaleContext = createContext<Locale>('ar-EG');
+export const LocaleContext = createContext<Locale>('ar-EG');
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
 function save(key: 'theme' | 'locale', value: string) {
   document.cookie =
@@ -96,7 +96,7 @@ export function Shell({
             return (
               <Link
                 key={key}
-                href={key === 'profile' ? '/settings/sessions' : '/' + key}
+                href={key === 'profile' ? '/profile/me' : '/' + key}
                 aria-label={t(key)}
                 title={t(key)}
               >
