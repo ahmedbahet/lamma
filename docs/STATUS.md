@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. `packages/game-engine`: `GameModule` types (§5.7), state machine (§5.6) with cancel and recovery transitions, seeded RNG, injected clock, action pipeline (action ID dedupe, `stateVersion` check, deadline check).
+- [x] 1. `packages/game-engine`: `GameModule` types (§5.7), state machine (§5.6) with cancel and recovery transitions, seeded RNG, injected clock, action pipeline (action ID dedupe, `stateVersion` check, deadline check). — Seven engine tests, lint and types passed, including duplicate, stale, late, turn, payload and membership rejection.
 - [ ] 2. Tables: `game_definitions`, `game_versions`, `game_configs`, `game_rooms`, `game_room_members`, `game_invites`, `game_matches`, `game_rounds`, `game_actions`, `game_snapshots`, `game_results`, `question_bank`, `question_translations`, `question_reviews`.
 - [ ] 3. `game-runtime`: one authoritative owner per match (Redis lock with lease and handover), timer scheduling, action log + periodic snapshots, recovery after process restart.
 - [ ] 4. Rooms and lobby: create, join, leave, ready, start, kick, host transfer on disconnect, room types from §5.4 (casual private and public now; others as types only). Invite codes: unguessable, revocable, rate-limited.
