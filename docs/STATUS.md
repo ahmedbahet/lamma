@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. `packages/permissions`: policy engine (subject, action, resource), staff and community roles, feature-specific account restrictions, block and mute checks. Tables `user_blocks`, `user_mutes`.
+- [x] 1. `packages/permissions`: policy engine (subject, action, resource), staff and community roles, feature-specific account restrictions, block and mute checks. Tables `user_blocks`, `user_mutes`. — Policy tests, PostgreSQL self-edge and concurrent duplicate denials, lint and types passed.
 - [ ] 2. Profiles: full `user_profiles`, `user_privacy_settings`, `profile_preferences`, `user_statistics`. `GET/PATCH /profiles/me`, `GET /profiles/{username}` with field-level visibility.
 - [ ] 3. Media: `media_assets` with the §24.1 state machine, `POST /media/uploads` (presigned, quarantine bucket, size limits), `POST /media/uploads/{id}/complete`, content sniffing by file bytes.
 - [ ] 4. `media-worker`: validate, strip EXIF, Sharp variants (512px profile, 1600px long edge, WebP thumbnail), HEIC when supported, status updates; abandoned-upload cleanup job (24 h).

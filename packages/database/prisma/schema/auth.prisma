@@ -24,6 +24,10 @@ enum IdentityKind {
 }
 
 model User {
+  outgoingBlocks UserBlock[] @relation("BlockOwner")
+  incomingBlocks UserBlock[] @relation("BlockTarget")
+  outgoingMutes UserMute[] @relation("MuteOwner")
+  incomingMutes UserMute[] @relation("MuteTarget")
   id                 String              @id @default(uuid(7)) @db.Uuid
   state              AccountState        @default(UNVERIFIED)
   restrictedFeatures String[]            @default([]) @map("restricted_features")
