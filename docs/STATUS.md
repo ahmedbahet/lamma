@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P03
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -11,7 +11,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P00 | Foundation and contracts | DONE | [PR #1](https://github.com/ahmedbahet/lamma/pull/1) · All nine steps and clean CI acceptance passed. |
 | P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
 | P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
-| P03 | Real-time backbone, notifications | TODO | |
+| P03 | Real-time backbone, notifications | IN_PROGRESS | |
 | P04 | Game engine, runtime, rooms | TODO | |
 | P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
 | P06 | Games A: question games | TODO | |
@@ -34,7 +34,12 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. `realtime`: Socket.IO with Redis adapter, session-cookie auth on connect, a private room per user, server-side authorization for every room join, disconnect within seconds of session revocation.
+- [ ] 2. Delivery: outbox → publisher → real-time fan-out. Durable per-user event stream with sequence numbers and a `sync since <sequence>` endpoint for missed events.
+- [ ] 3. Presence: Redis keys with TTL heartbeat; `presence.changed` filtered by privacy settings and blocks.
+- [ ] 4. Notifications: `notifications`, `notification_preferences`, `notification_deliveries`, `push_subscriptions`. Categories from §14.1; in-app + socket delivery; web push (VAPID) job; email through a provider interface (mailpit locally); quiet hours, dedupe, expiry; no sensitive previews by default.
+- [ ] 5. Web: real-time provider, `useSocketEvent`, reconnect with resync, `/notifications` center, header badge, push opt-in flow.
+- [ ] 6. [stretch] k6 smoke script: 2,000 concurrent sockets locally.
 
 ## P02 completed steps
 
