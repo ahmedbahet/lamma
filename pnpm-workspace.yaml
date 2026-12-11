@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  sharp: true
+  '@nestjs/core': false
+  '@prisma/engines': true
+  prisma: true
+  '@prisma/client': false
+  msgpackr-extract: false

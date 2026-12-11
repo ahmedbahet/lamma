@@ -1,0 +1,10 @@
+{
+  "name": "@lamma/localization",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {}
+}

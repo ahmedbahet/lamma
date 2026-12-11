@@ -1,0 +1,32 @@
+import { z } from 'zod';
+export const healthResponse = z.strictObject({
+  status: z.literal('ok'),
+  service: z.string().min(1),
+});
+export const apiError = z.strictObject({
+  requestId: z.uuidv7(),
+  error: z.strictObject({
+    code: z.string().regex(/^[A-Z][A-Z_0-9]*$/),
+    messageKey: z.string().min(1),
+  }),
+});
+export function success<T extends z.ZodType>(data: T) {
+  return z.strictObject({ data, requestId: z.uuidv7() });
+}
+export const openApi = {
+  openapi: '3.1.0',
+  info: { title: 'Lamma', version: '1.0.0' },
+  paths: {
+    '/health': {
+      get: {
+        operationId: 'health',
+        responses: {
+          200: {
+            description: 'Healthy',
+            content: { 'application/json': { schema: z.toJSONSchema(healthResponse) } },
+          },
+        },
+      },
+    },
+  },
+};

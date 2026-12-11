@@ -8,7 +8,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 | Phase | Title | Status | Notes |
 |---|---|---|---|
-| P00 | Foundation and contracts | TODO | |
+| P00 | Foundation and contracts | DONE | [PR #1](https://github.com/ahmedbahet/lamma/pull/1) · All nine steps and clean CI acceptance passed. |
 | P01 | Authentication and accounts | TODO | |
 | P02 | Permissions, profiles, media | TODO | |
 | P03 | Real-time backbone, notifications | TODO | |
@@ -35,6 +35,27 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P00 completed steps
+
+- [x] 1. Split `docs/PRODUCT_SPEC.md` into `docs/spec/NN-<slug>.md`, one file per top-level numbered section (01–42), content unchanged. Write `docs/spec/INDEX.md` (one line per file). — Reassembled all 42 indexed sections byte-for-byte, including the preamble in 01.
+- [x] 2. Monorepo: pnpm workspace, `turbo.json`, strict base `tsconfig`, ESLint + Prettier, `.nvmrc`, root scripts matching the AGENTS.md commands. — Added pnpm/Turbo orchestration, TypeScript, ESLint, Prettier, tsx, Vitest and Playwright for builds and verification. Command test, lint and types passed.
+- [x] 3. App skeletons with a `/health` endpoint and Zod-validated env config that fails fast: `web`, `admin` (Next.js), `api`, `realtime`, `game-runtime`, `worker`, `media-worker`, `scheduler`, `auth-gateway`. — Next/React serve web and admin, Nest serves the API and Zod validates process settings. All nine dev health checks, config test, lint and types passed.
+- [x] 4. Package skeletons: `database` (Prisma, schema folder, models `outbox_events`, `audit_logs`, `feature_flags`), `validation`, `event-contracts` (`EventEnvelope`), `config` (feature flags with production defaults per AGENTS.md), `permissions` (interfaces only), `localization` (ar-EG/en loader + Arabic normalizer with tests), `design-tokens` (spec §2 palette, spacing, radii, type scale), `ui` (shadcn init: Button, Input, Card, Sheet, Dialog, Toast, Skeleton, EmptyState, ErrorState, OfflineBanner), `api-client` (OpenAPI generation script), `analytics` (`track()` + event names), `observability` (logger with redaction). — Prisma and its PostgreSQL adapter provide durable storage, Radix supplies accessible dialogs. Generated Prisma and OpenAPI, six contract/UI tests, lint and types passed.
+- [x] 5. `compose.yaml`: postgres, redis-cache, redis-queue, minio + bucket init, mailpit, livekit (dev). `.env.example` from spec §27.3. — Added loopback-only services and generated local credentials. Port test, lint and types passed. Compose startup passed in CI.
+- [x] 6. Outbox publisher in `worker` + BullMQ setup + one example job with idempotency and retry tests. — BullMQ runs bounded retries with durable event IDs and atomic receipts. Prisma generation, retry unit test, lint and types passed. Live concurrency and retry passed in CI.
+- [x] 7. Web app shell: locale switch with RTL/LTR, dark/light/system theme, fonts, persistent header and five-tab bottom nav (Home, Games, Discover, Dating, Chats) with placeholder pages, desktop sidebar, PWA manifest and a service worker that never caches authenticated responses. — Tailwind, Lucide and bundled Cairo/Inter fonts support the responsive shell. UI tests, lint, types and the Edge journey passed, including RTL, themes and offline state.
+- [x] 8. CI workflow: lint, typecheck, unit, integration (compose services), build. — Restricted CI to PRs and main pushes. Trigger and required-command test, lint and types passed. Clean PR verification passed.
+- [x] 9. Docs: `docs/ARCHITECTURE.md` (one page), `docs/decisions/0001-stack.md`, fill the phase table in `docs/STATUS.md`. — Documented startup, process boundaries, storage, retry semantics and stack choices. Verified all 23 phase rows and startup instructions.
+
+## P00 acceptance
+
+- [Clean GitHub Actions run](https://github.com/ahmedbahet/lamma/actions/runs/48692004822) passed on f240901 in the private ahmedbahet/lamma repository. It installed with the frozen lockfile, generated Prisma, ran lint, typecheck and unit tests, and built all nine apps.
+- Compose started the development services and initialized the bucket. Migration and seed passed. The pnpm dev smoke test confirmed HTTP 200 and the expected identity from all nine health endpoints.
+- The PostgreSQL and Redis integration test recovered a lost acknowledgement, exercised concurrent redelivery and verified one durable receipt.
+- Playwright passed in CI Chromium and local Edge. Arabic RTL, English LTR, light, dark, system preference, offline feedback, mobile tabs and the desktop sidebar were verified.
+- Local Windows lint, typecheck, unit tests and all nine builds passed. Docker was unavailable locally and PostgreSQL was unreachable there. CI verified the live services.
+- The earlier repository's Actions billing failure was confined to that destination. The former repository and its PR remain untouched. No open P00 defects.
 
 ## Backlog
 

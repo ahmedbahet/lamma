@@ -1,0 +1,289 @@
+@import 'tailwindcss';
+:root {
+  --header: calc(var(--unit) * 18);
+  --rail: calc(var(--unit) * 60);
+  --gap: calc(var(--unit) * 4);
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 500 var(--body)/1.6 var(--latin);
+}
+html:lang(ar-EG) body {
+  font-family: var(--arabic);
+}
+a,
+button,
+select {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+header,
+nav {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  background: var(--surface);
+  align-items: center;
+}
+header {
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--header);
+  padding-inline: clamp(8px, 3vw, 48px);
+  border-block-end: 1px solid var(--edge);
+}
+.brand,
+.tools,
+.prefs,
+.prefs label,
+header a,
+header button,
+nav a,
+h1,
+.hero a,
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+}
+.brand {
+  font-size: var(--heading);
+  font-weight: 850;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.tools {
+  margin-inline-start: auto;
+  gap: 0;
+}
+.prefs {
+  gap: 0;
+}
+.tools a,
+.prefs button,
+.prefs label {
+  position: relative;
+  justify-content: center;
+  min-inline-size: var(--touch);
+  min-block-size: var(--touch);
+  border-radius: var(--radius-sm);
+}
+.tools svg,
+.prefs svg {
+  width: 21px;
+}
+.prefs select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+}
+.prefs label:focus-within {
+  outline: 3px solid var(--accent);
+}
+.prefs span {
+  display: none;
+}
+nav {
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-start: 1px solid var(--edge);
+  padding: calc(var(--unit) * 2) var(--unit) calc(var(--unit) * 2 + env(safe-area-inset-bottom));
+}
+nav a {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--unit);
+  min-height: 56px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+nav a[aria-current],
+.tools a:hover,
+.prefs :is(button, label):hover,
+nav a:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+main {
+  padding: calc(var(--header) + 24px) var(--gap) calc(108px + env(safe-area-inset-bottom));
+  max-width: 1300px;
+  margin-inline: auto;
+}
+h1 {
+  font-size: var(--heading);
+  font-weight: 750;
+  margin-block-end: calc(var(--unit) * 5);
+}
+h1 svg,
+.empty > svg {
+  color: var(--accent);
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: calc(var(--unit) * 7);
+  background: linear-gradient(125deg, var(--action), var(--hero));
+  color: var(--ink);
+  min-block-size: 400px;
+}
+.hero h2 {
+  font-size: var(--display);
+  line-height: 1.35;
+  text-wrap: balance;
+  max-inline-size: 12em;
+  font-weight: 850;
+}
+.hero a {
+  background: var(--ink);
+  color: var(--action);
+  margin-block-start: calc(var(--unit) * 5);
+  width: fit-content;
+  padding: 12px 24px;
+  font-weight: 800;
+  min-height: var(--touch);
+}
+.friends {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: -3%;
+  inset-inline-end: 1%;
+  width: min(90%, 300px);
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gap);
+  margin-block-start: var(--gap);
+}
+.shortcuts a {
+  padding: calc(var(--unit) * 4);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  font-weight: 750;
+  min-block-size: 88px;
+}
+.shortcuts svg:first-child {
+  color: var(--accent);
+}
+.shortcuts .arrow {
+  margin-inline-start: auto;
+  color: var(--muted);
+  width: 18px;
+}
+[dir='rtl'] .arrow {
+  transform: scaleX(-1);
+}
+.empty {
+  padding-block: clamp(56px, 14vh, 144px);
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+}
+.empty h2 {
+  font-size: var(--heading);
+  font-weight: 800;
+}
+.empty p {
+  color: var(--muted);
+}
+.offline {
+  margin-block-end: var(--gap);
+}
+@media (max-width: 365px) {
+  .brand svg {
+    display: none;
+  }
+  .shortcuts .arrow {
+    display: none;
+  }
+  header {
+    padding-inline: 4px;
+  }
+  .brand {
+    font-size: 1.125rem;
+  }
+}
+@media (min-width: 720px) {
+  .hero {
+    display: flex;
+    align-items: center;
+    min-block-size: 340px;
+    padding: clamp(32px, 4vw, 64px);
+  }
+  .hero > div {
+    max-width: 54%;
+  }
+  .friends {
+    width: 45%;
+    max-height: 100%;
+  }
+  .prefs {
+    border-inline-start: 1px solid var(--edge);
+    margin-inline-start: var(--gap);
+    padding-inline-start: var(--gap);
+  }
+  .prefs span {
+    display: inline;
+  }
+  .prefs button {
+    padding-inline: 12px;
+  }
+  .shortcuts a {
+    padding: 28px;
+    font-size: 1.125rem;
+    gap: var(--gap);
+  }
+}
+@media (min-width: 980px) {
+  body {
+    padding-inline-start: var(--rail);
+  }
+  nav {
+    inset-block: var(--header) 0;
+    inset-inline: 0 auto;
+    inline-size: var(--rail);
+    border-inline-end: 1px solid var(--edge);
+    border-block-start: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 32px 16px;
+  }
+  nav a {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    padding-inline: 20px;
+    font-size: var(--body);
+  }
+  main {
+    padding: calc(var(--header) + 40px) clamp(28px, 5vw, 80px) 40px;
+  }
+  .hero {
+    min-block-size: clamp(320px, 32vw, 440px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav a,
+  .shortcuts a,
+  .hero a {
+    transition:
+      background-color 0.2s,
+      transform 0.2s;
+  }
+  .shortcuts a:hover,
+  .hero a:hover {
+    transform: translateY(-3px);
+  }
+}

@@ -1,0 +1,34 @@
+model OutboxEvent {
+  receipt       ExampleReceipt?
+  id            String          @id @default(uuid(7)) @db.Uuid
+  eventType     String          @map("event_type")
+  aggregateId   String          @map("aggregate_id") @db.Uuid
+  correlationId String          @map("correlation_id") @db.Uuid
+  schemaVersion Int             @map("schema_version")
+  sequence      Int?
+  payload       Json            @db.JsonB
+  occurredAt    DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  publishedAt   DateTime?       @map("published_at") @db.Timestamptz(3)
+
+  // Poll pending records in occurrence order.
+  @@index([publishedAt, occurredAt])
+  @@map("outbox_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  resourceId String   @map("resource_id") @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@map("audit_logs")
+}
+
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flags")
+}

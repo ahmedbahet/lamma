@@ -1,0 +1,17 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({
+  testDir: 'tests/e2e',
+  workers: 1,
+  timeout: 60000,
+  use: {
+    baseURL: 'http://127.0.0.1:3000',
+    viewport: { width: 390, height: 844 },
+    channel: process.platform === 'win32' ? 'msedge' : undefined,
+  },
+  webServer: {
+    command: 'pnpm --filter @lamma/web dev',
+    url: 'http://127.0.0.1:3000/health',
+    timeout: 120000,
+    reuseExistingServer: false,
+  },
+});

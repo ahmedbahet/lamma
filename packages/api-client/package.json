@@ -1,0 +1,13 @@
+{
+  "name": "@lamma/api-client",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "tsx src/generate.ts",
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "@lamma/validation": "workspace:*"
+  }
+}

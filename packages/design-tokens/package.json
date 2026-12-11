@@ -1,0 +1,7 @@
+{
+  "name": "@lamma/design-tokens",
+  "private": true,
+  "exports": {
+    "./theme.css": "./theme.css"
+  }
+}

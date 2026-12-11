@@ -1,0 +1,28 @@
+{
+  "name": "@lamma/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --import tsx ../../scripts/next.ts web dev",
+    "start": "node --env-file-if-exists=../../.env --import tsx ../../scripts/next.ts web start",
+    "build": "next build --webpack",
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "@lamma/config": "workspace:*",
+    "next": "^16.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@lamma/ui": "workspace:*",
+    "@lamma/localization": "workspace:*",
+    "lucide-react": "^0.577.0",
+    "@fontsource-variable/cairo": "^5",
+    "@fontsource-variable/inter": "^5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@tailwindcss/postcss": "^4.2",
+    "tailwindcss": "^4.2"
+  }
+}

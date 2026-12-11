@@ -1,0 +1,36 @@
+{
+  "name": "lamma",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "turbo run dev --concurrency=12 --env-mode=loose",
+    "build": "turbo run build --concurrency=2",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --reporter=dot --exclude \"**/integration/**\" --exclude \"**/e2e/**\"",
+    "test:integration": "vitest run tests/integration --reporter=dot",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @lamma/database run generate",
+    "db:migrate": "pnpm --filter @lamma/database run migrate",
+    "db:seed": "pnpm --filter @lamma/database run seed",
+    "format": "prettier --write .",
+    "test:health": "tsx scripts/health.ts",
+    "env:local": "node scripts/local-env.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^24",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4",
+    "prettier": "^3.7.0",
+    "turbo": "^2.7.0",
+    "tsx": "^4.21.0",
+    "@playwright/test": "^1.57.0"
+  }
+}

@@ -1,0 +1,7 @@
+model ExampleReceipt {
+  event       OutboxEvent @relation(fields: [eventId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  eventId     String      @id @map("event_id") @db.Uuid
+  deliveredAt DateTime    @default(now()) @map("delivered_at") @db.Timestamptz(3)
+
+  @@map("example_receipts")
+}
