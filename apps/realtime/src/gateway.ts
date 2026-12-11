@@ -1,3 +1,4 @@
+import { durableEvent, streamChannel } from '@lamma/event-contracts';
 import { createHash } from 'node:crypto';
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
@@ -21,12 +22,23 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     allowRequest: (req, done) => done(null, origins.includes(req.headers.origin ?? '')),
     adapter: createAdapter(pub, sub),
   });
+  const feed = pub.duplicate();
+  const ready = feed.subscribe(streamChannel);
+  feed.on('message', (_, message) => {
+    try {
+      const event = durableEvent.parse(JSON.parse(message));
+      io.local.to(userRoom(event.aggregateId)).emit(event.eventType, event);
+    } catch {
+      /* Ignore invalid cache messages. */
+    }
+  });
   io.use(async (socket, next) => {
     const token = /(?:^|;\s*)lamma=([\w-]{43})(?:;|$)/.exec(
       socket.request.headers.cookie ?? '',
     )?.[1];
     if (!token) return next(Error('DENIED'));
     try {
+      await ready;
       const session = await db.session.findFirst({
         where: {
           tokenHash: createHash('sha256').update(token).digest('hex'),
@@ -89,6 +101,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     async close() {
       clearInterval(timer);
       await io.close();
+      feed.disconnect();
       pub.disconnect();
       sub.disconnect();
     },

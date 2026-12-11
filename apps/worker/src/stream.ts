@@ -1,0 +1,72 @@
+import { Redis } from 'ioredis';
+import { durableEvent, events, streamChannel, type DurableEvent } from '@lamma/event-contracts';
+import type { database } from '@lamma/database';
+import { log } from '@lamma/observability';
+
+type DB = ReturnType<typeof database>;
+export async function publishStream(
+  db: DB,
+  send: (e: DurableEvent) => Promise<unknown>,
+  recipient?: string,
+) {
+  const rows = await db.outboxEvent.findMany({
+    where: { publishedAt: null, eventType: { in: [events.newLogin] }, aggregateId: recipient },
+    orderBy: { id: 'asc' },
+    take: 50,
+  });
+  for (const row of rows) {
+    const event = await db.$transaction(async (tx) => {
+      const userId = row.aggregateId;
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      const saved = await tx.userEvent.findUnique({ where: { eventId: row.id } });
+      if (saved) return durableEvent.parse(saved.envelope);
+      const last = await tx.userEvent.findFirst({
+        where: { userId },
+        orderBy: { sequence: 'desc' },
+        select: { sequence: true },
+      });
+      const sequence = (last?.sequence ?? 0) + 1;
+      const envelope = durableEvent.parse({
+        eventId: row.id,
+        aggregateId: userId,
+        correlationId: row.correlationId,
+        schemaVersion: row.schemaVersion,
+        occurredAt: row.occurredAt.toISOString(),
+        payload: row.payload,
+        eventType: row.eventType,
+        sequence,
+      });
+      await tx.userEvent.create({ data: { userId, eventId: row.id, sequence, envelope } });
+      return envelope;
+    });
+    await send(event);
+    await db.outboxEvent.updateMany({
+      where: { id: row.id, publishedAt: null },
+      data: { publishedAt: new Date(), sequence: event.sequence },
+    });
+  }
+}
+export function startStream(db: DB, url: string, recipient?: string) {
+  const pub = new Redis(url, { maxRetriesPerRequest: 1 });
+  let running: Promise<void> | undefined;
+  function poll() {
+    return (running ??= publishStream(
+      db,
+      (e) => pub.publish(streamChannel, JSON.stringify(e)),
+      recipient,
+    ).finally(() => {
+      running = undefined;
+    }));
+  }
+  const tick = () => void poll().catch(() => log('publish_failed'));
+  const timer = setInterval(tick, 500);
+  tick();
+  return {
+    poll,
+    async close() {
+      clearInterval(timer);
+      await running?.catch(() => {});
+      pub.disconnect();
+    },
+  };
+}

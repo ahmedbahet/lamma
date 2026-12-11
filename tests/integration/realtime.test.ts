@@ -50,3 +50,62 @@ it('denies forged sessions and origins, ignores guessed rooms and disconnects on
     await f.close();
   }
 }, 15000);
+
+import { randomUUIDv7 } from 'node:crypto';
+import { events, type DurableEvent } from '../../packages/event-contracts/src';
+import { publishStream, startStream } from '../../apps/worker/src/stream';
+it('commits once on redelivery and syncs only missed events after a network drop', async () => {
+  const f = await gatewayFixture();
+  const a = await f.account(),
+    b = await f.account();
+  const emit = () =>
+    f.db.outboxEvent.create({
+      data: {
+        aggregateId: a.id,
+        correlationId: randomUUIDv7(),
+        eventType: events.newLogin,
+        schemaVersion: 1,
+        payload: {},
+      },
+    });
+  const socket = connect(f.url, a.cookie);
+  const received: number[] = [];
+  socket.on(events.newLogin, (e: DurableEvent) => received.push(e.sequence));
+  let worker: ReturnType<typeof startStream> | undefined;
+  try {
+    await new Promise<void>((resolve) => socket.once('connect', resolve));
+    await emit();
+    worker = startStream(f.db, process.env.REDIS_URL!, a.id);
+    await expect.poll(() => received).toEqual([1]);
+    socket.io.engine.close();
+    await worker.close();
+    await Promise.all([emit(), emit()]);
+    await expect(
+      publishStream(
+        f.db,
+        async () => {
+          throw Error('lost ack');
+        },
+        a.id,
+      ),
+    ).rejects.toThrow('lost ack');
+    await Promise.all([1, 2].map(() => publishStream(f.db, async () => {}, a.id)));
+    socket.connect();
+    await new Promise<void>((resolve) => socket.once('connect', resolve));
+    const path = 'realtime/sync?since=1';
+    const page = (await (await a.request(path)).json()).data;
+    expect(page.events.map((e: DurableEvent) => e.sequence)).toEqual([2, 3]);
+    expect((await (await b.request(path)).json()).data.events).toEqual([]);
+    expect((await a.request(path + '&userId=' + b.id)).status).toBe(400);
+    expect((await a.request('realtime/sync?since=-1')).status).toBe(400);
+    await emit();
+    worker = startStream(f.db, process.env.REDIS_URL!, a.id);
+    await expect.poll(() => received).toEqual([1, 4]);
+    expect((await (await a.request('realtime/sync?since=4')).json()).data.events).toEqual([]);
+  } finally {
+    socket.close();
+    await worker?.close();
+    await f.db.outboxEvent.deleteMany({ where: { aggregateId: a.id } });
+    await f.close();
+  }
+}, 25000);

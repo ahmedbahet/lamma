@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  stream UserEvent[]
   assets MediaAsset[]
   outgoingBlocks UserBlock[] @relation("BlockOwner")
   incomingBlocks UserBlock[] @relation("BlockTarget")

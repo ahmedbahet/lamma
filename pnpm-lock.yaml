@@ -138,6 +138,9 @@ importers:
       '@lamma/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@lamma/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
       '@lamma/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions
@@ -242,6 +245,9 @@ importers:
       bullmq:
         specifier: ^5.70
         version: 5.81.6(supports-color@7.2.0)
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1(supports-color@7.2.0)
 
   packages/analytics:
     dependencies:
@@ -322,6 +328,9 @@ importers:
 
   packages/validation:
     dependencies:
+      '@lamma/event-contracts':
+        specifier: workspace:*
+        version: link:../event-contracts
       zod:
         specifier: ^4.2
         version: 4.6.7

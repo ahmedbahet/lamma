@@ -10,6 +10,7 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "ioredis": "^6.1.1",
     "@lamma/config": "workspace:*",
     "bullmq": "^5.70",
     "@lamma/database": "workspace:*",
