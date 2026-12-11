@@ -9,8 +9,16 @@ function derive(message: string, nonce: Buffer) {
     ),
   );
 }
+import { RangeScreen, type CompromisedPasswords } from './compromised';
 export class PasswordService {
+  constructor(
+    private readonly screen: CompromisedPasswords = new RangeScreen(
+      process.env.PASSWORD_RANGE_CHECK === 'enabled' ? fetch : undefined,
+    ),
+  ) {}
   async hash(value: string) {
+    if (Array.from(value).length < 15 || value.length > 1024 || (await this.screen.contains(value)))
+      throw Error('WEAK_PASSWORD');
     const salt = randomBytes(16);
     return [
       'argon2id',
