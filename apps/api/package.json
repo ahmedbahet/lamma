@@ -13,6 +13,7 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@lamma/analytics": "workspace:*",
     "@lamma/config": "workspace:*",
     "@simplewebauthn/server": "^13",
     "@nestjs/common": "^11.1",

@@ -1,3 +1,13 @@
+model GameAnalytics {
+ eventId String @id @db.Uuid @map("event_id")
+ name String
+ roomId String @db.Uuid @map("room_id")
+ occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
+ // Aggregate funnel counts by event and time.
+ @@index([name,occurredAt])
+ @@map("game_analytics")
+}
+
 model GameDefinition {
  id String @id @default(uuid(7)) @db.Uuid
  slug String @unique

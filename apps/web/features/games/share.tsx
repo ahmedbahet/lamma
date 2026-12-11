@@ -37,6 +37,7 @@ export function Share({ id }: { id: string }) {
         await navigator.clipboard.writeText(link);
         setFeedback(c.copied);
       }
+      if (replay.data) void games.shared(replay.data.roomId).catch(() => {});
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setFeedback(t('error'));
     }

@@ -13,6 +13,7 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@lamma/analytics": "workspace:*",
     "@lamma/config": "workspace:*",
     "@lamma/database": "workspace:*",
     "@lamma/game-engine": "workspace:*",

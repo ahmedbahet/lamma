@@ -63,6 +63,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@lamma/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@lamma/auth-gateway':
         specifier: workspace:*
         version: link:../auth-gateway
@@ -114,6 +117,9 @@ importers:
 
   apps/game-runtime:
     dependencies:
+      '@lamma/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@lamma/config':
         specifier: workspace:*
         version: link:../../packages/config

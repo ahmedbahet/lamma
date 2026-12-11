@@ -5,7 +5,8 @@ import { catalog } from './game-fixture';
 import { register } from '../../packages/game-modules/registry';
 import { Runtime } from '../../apps/game-runtime/src/runtime';
 import { Redis } from '../../apps/game-runtime/src/cache';
-import { gameEvents } from '../../packages/event-contracts/src';
+import { gameEvents, events, gameMetrics } from '../../packages/event-contracts/src';
+import { gameStream } from '../../apps/worker/src/game-stream';
 it('persists exactly one finish and returns only the authorized final scores', async () => {
   const f = await fixture(),
     db = f.db,
@@ -83,6 +84,31 @@ it('persists exactly one finish and returns only the authorized final scores', a
       replayKind: 'challenge',
       kind: 'PRIVATE_CASUAL',
     });
+    const activity = { op: 'share', roomId: rooms[0].roomId };
+    expect((await x.request('rooms/activity', 'POST', activity)).status).toBe(404);
+    expect((await b.request('rooms/activity', 'POST', activity)).status).toBe(200);
+    const pending = await db.outboxEvent.findMany({
+      where: { aggregateId: activity.roomId, eventType: events.gameMetric },
+    });
+    expect(pending.map((e) => e.payload)).toEqual(
+      expect.arrayContaining([{ name: gameMetrics.shared }]),
+    );
+    const stream = gameStream(db, process.env.REDIS_URL!, room.roomId);
+    try {
+      await stream.poll();
+      await db.outboxEvent.updateMany({
+        where: { aggregateId: room.roomId, eventType: events.gameMetric },
+        data: { publishedAt: null },
+      });
+      await stream.poll();
+      expect(
+        await db.gameAnalytics.count({
+          where: { roomId: room.roomId, name: gameMetrics.completed },
+        }),
+      ).toBe(1);
+    } finally {
+      await stream.close();
+    }
     await db.userBlock.create({ data: { ownerId: b.id, targetId: a.id } });
     expect((await a.request(replay, 'POST', body)).status).toBe(404);
     expect(await history()).toEqual([]);

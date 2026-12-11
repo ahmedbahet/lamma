@@ -127,7 +127,14 @@ export const replayRequest = z.strictObject({
   kind: z.enum(['rematch', 'challenge']),
 });
 export type ReplayRequest = z.infer<typeof replayRequest>;
+export const roomActivity = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('open'), code }),
+  z.strictObject({ op: z.literal('share'), roomId: gameId }),
+]);
+export type RoomActivity = z.infer<typeof roomActivity>;
+export const recorded = z.strictObject({ recorded: z.boolean() });
 export const gamePaths = {
+  '/api/v1/rooms/activity': { post: operation('roomActivity', recorded, roomActivity) },
   '/api/v1/matches/{id}/replay': {
     post: { ...operation('replayMatch', roomView, replayRequest), parameters },
   },

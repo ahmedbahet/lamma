@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export const streamChannel = 'lamma:stream:v1';
 export const events = {
+  gameMetric: 'analytics.game',
   registered: 'auth.account.registered',
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',
@@ -21,6 +22,15 @@ export const eventEnvelope = z.strictObject({
   payload: z.json(),
 });
 export const gameChannel = 'lamma:game:events';
+export const gameMetrics = {
+  opened: 'invite_opened',
+  joined: 'game_joined',
+  warmup: 'warmup_answered',
+  completed: 'game_completed',
+  shared: 'challenge_shared',
+  created: 'game_room_created',
+} as const;
+export const gameMetric = z.strictObject({ name: z.enum(gameMetrics) });
 export const commandChannel = 'lamma:game:commands';
 export const gameEvents = {
   ready: 'game.player.ready',

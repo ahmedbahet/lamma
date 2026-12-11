@@ -22,6 +22,21 @@ class QuestionsController {
 }
 @Controller('rooms')
 class RoomsController {
+  @Post('activity')
+  activity(@Req() req: Request, @Res() res: Response) {
+    return respond(
+      this.sessions,
+      req,
+      res,
+      async (id, guest) => {
+        validated(empty, req.query);
+        const input = validated(roomActivity, req.body);
+        await this.sessions.repo.db.$transaction((tx) => recordActivity(tx, id, guest, input));
+        return recorded.parse({ recorded: true });
+      },
+      true,
+    );
+  }
   @Post('guest')
   guest(@Req() req: Request, @Res() res: Response) {
     return respond(
@@ -113,6 +128,8 @@ class ResultsController {
   controllers: [RoomsController, ResultsController, QuestionsController],
 })
 export class GamesModule {}
+import { roomActivity, recorded } from '@lamma/validation';
+import { recordActivity } from './games.repository';
 import { replayRequest } from '@lamma/validation';
 import { replayRoom } from './games.repository';
 import { history } from './games.repository';

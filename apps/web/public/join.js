@@ -7,14 +7,25 @@
     link = el('room');
   const token = location.pathname.split('/').filter(Boolean).pop();
   let csrf, roomId;
+  const bootstrap = async () =>
+    (await (await fetch('/api/v1/auth/bootstrap', { cache: 'no-store' })).json()).data.csrf;
+  const initial = bootstrap()
+    .then((value) => {
+      csrf = value;
+      return fetch('/api/v1/rooms/activity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': value },
+        body: JSON.stringify({ op: 'open', code: token }),
+      });
+    })
+    .catch(() => {});
   async function send(body) {
     status.textContent = status.dataset.loading;
     const buttons = document.querySelectorAll('button');
     buttons.forEach((b) => (b.disabled = true));
     try {
-      if (!csrf)
-        csrf = (await (await fetch('/api/v1/auth/bootstrap', { cache: 'no-store' })).json()).data
-          .csrf;
+      if (!csrf) await initial;
+      if (!csrf) csrf = await bootstrap();
       const res = await fetch('/api/v1/rooms/guest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },

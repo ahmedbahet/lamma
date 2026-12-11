@@ -1,4 +1,52 @@
 import { matchResults } from '@lamma/validation';
+import { track } from '@lamma/analytics';
+import { events, gameMetrics } from '@lamma/event-contracts';
+import type { RoomActivity } from '@lamma/validation';
+function metric(
+  tx: Transaction,
+  aggregateId: string,
+  name: (typeof gameMetrics)[keyof typeof gameMetrics],
+) {
+  return track({ name }, (payload) =>
+    tx.outboxEvent.create({
+      data: {
+        aggregateId,
+        correlationId: randomUUIDv7(),
+        schemaVersion: 1,
+        eventType: events.gameMetric,
+        payload,
+      },
+    }),
+  );
+}
+export async function recordActivity(
+  tx: Transaction,
+  id: string,
+  guest: boolean,
+  input: RoomActivity,
+) {
+  if (input.op === 'open') {
+    const invite = await tx.gameInvite.findFirst({
+      where: { codeHash: hash(input.code), revokedAt: null, expiresAt: { gt: new Date() } },
+    });
+    if (!invite) return denied();
+    const room = await lock(tx, invite.roomId);
+    if (room.kind !== 'PRIVATE_CASUAL' || room.phase !== 'LOBBY') return denied();
+    if (!guest)
+      await eligible(
+        tx,
+        id,
+        (await members(tx, room.id)).flatMap((m) => (m.userId ? [m.userId] : [])),
+      );
+    await metric(tx, room.id, gameMetrics.opened);
+  } else {
+    if (guest) return denied();
+    const room = await lock(tx, input.roomId);
+    if (room.replayKind !== 'challenge' || !ownsResource(id, room.creatorId)) return denied();
+    await roomAction(tx, id, room.id, { op: 'view' });
+    await metric(tx, room.id, gameMetrics.shared);
+  }
+}
 import type { ReplayRequest } from '@lamma/validation';
 export async function replayRoom(
   tx: Transaction,
@@ -173,6 +221,7 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
     data: { creatorId: userId, requestId: input.requestId, configId: config.id, kind: input.kind },
   });
   const host = await tx.gameRoomMember.create({ data: { roomId: room.id, userId, host: true } });
+  await metric(tx, room.id, gameMetrics.created);
   return describe(
     tx,
     room.id,
@@ -231,10 +280,11 @@ export async function guestEntry(tx: Transaction, id: string, guest: boolean, in
   const room = await roomAction(tx, id, input.roomId, { op: 'view' }, guest);
   if (!('memberId' in room) || room.kind !== 'PRIVATE_CASUAL' || room.phase !== 'LOBBY')
     return denied();
-  await tx.gameRoomMember.updateMany({
+  const answered = await tx.gameRoomMember.updateMany({
     where: { id: room.memberId, warmupAnswer: null },
     data: { warmupAnswer: input.option },
   });
+  if (answered.count) await metric(tx, room.roomId, gameMetrics.warmup);
   return { roomId: room.roomId, correct: 6 };
 }
 export async function roomAction(
@@ -285,6 +335,7 @@ export async function roomAction(
       update: { leftAt: null, ready: false, joinedAt: new Date() },
     });
     await notice(tx, roomId, gameEvents.joined, joined.id);
+    await metric(tx, roomId, gameMetrics.joined);
     return describe(tx, roomId, joined.id);
   }
   if (!member) return denied();
