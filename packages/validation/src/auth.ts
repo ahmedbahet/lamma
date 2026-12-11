@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { username } from './username';
+export * from './username';
 export const phone = z.string().regex(/^\+[1-9]\d{7,14}$/);
 export const purpose = z.enum(['register', 'login', 'phone_change', 'recovery']);
 const empty = z.strictObject({});
@@ -10,7 +12,7 @@ export const register = z
     id: z.uuidv7(),
     privateName: z.string().trim().min(1).max(120),
     displayName: z.string().trim().min(1).max(60),
-    username: z.string().min(3).max(24),
+    username,
     birthDate: z.iso.date().refine((d) => d < new Date().toISOString().slice(0, 10)),
     email: z.email().max(254),
     password: newPassword,
@@ -27,6 +29,7 @@ export const authRequests = {
   'verification/complete': challenge.extend({ password: password.optional() }),
   'verification/mock': challenge.extend({ code: z.string().regex(/^LM-[\w-]{22}$/) }),
   register,
+  username: z.strictObject({ username, password }),
   login: z.strictObject({ phone, password }),
   logout: z.strictObject({ all: z.boolean().optional() }),
   sessions: z.strictObject({
@@ -61,6 +64,7 @@ export const authResponses = {
   'verification/mock': ok,
   register: ok,
   login: ok,
+  username: ok,
   logout: ok,
   sessions: z.strictObject({
     items: z.array(

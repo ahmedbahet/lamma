@@ -93,6 +93,9 @@ export class AuthService {
         return ok;
       case 'sessions':
         return repo.sessions(s, parse(key));
+      case 'username':
+        await repo.rename(s, parse(key), this.passwords);
+        return ok;
       case 'sessions/revoke':
         await repo.revoke(s, parse(key).id);
         return ok;

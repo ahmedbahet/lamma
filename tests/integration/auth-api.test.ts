@@ -89,6 +89,13 @@ it('exercises registration, live verification, password login and session revoca
     );
     await b.request('login', { phone, password });
     await b.request('bootstrap');
+    const renames = await Promise.allSettled(
+      ['a', 'b'].map((prefix) => b.request('username', { username: prefix + suffix, password })),
+    );
+    expect(renames.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect((await b.request('username', { username: 'z' + suffix, password }, 400)).code).toBe(
+      'USERNAME_UNAVAILABLE',
+    );
     const devices = await b.request('sessions');
     expect(devices.items).toHaveLength(2);
     await b.request('sessions/revoke', {

@@ -1,7 +1,7 @@
 import { database, type Session, type Transaction } from '@lamma/database';
 import type { PasswordService } from './password.service';
 import { randomBytes } from 'node:crypto';
-import type { AuthInput } from '@lamma/validation';
+import { usernameKey, type AuthInput } from '@lamma/validation';
 import { ChallengeRepository } from './challenge.repository';
 import { digest } from './challenge.service';
 import { requireActor, requireOwner } from './auth.policy';
@@ -143,7 +143,7 @@ export class AuthRepository extends ChallengeRepository {
               displayName: input.displayName,
               birthDate: new Date(input.birthDate),
               username: input.username,
-              normalizedUsername: input.username.normalize('NFKC').toLowerCase(),
+              normalizedUsername: usernameKey(input.username),
             },
           },
           password: { create: { hash } },
@@ -158,6 +158,30 @@ export class AuthRepository extends ChallengeRepository {
       });
       return this.rotate(tx, s, user.id);
     });
+  }
+  async rename(s: Session, input: AuthInput<'username'>, passwords: PasswordService) {
+    const userId = requireActor(s);
+    const current = await this.db.passwordCredential.findUniqueOrThrow({ where: { userId } });
+    if (!(await passwords.matches(input.password, current.hash))) throw Error('AUTH_FAILED');
+    const changed = await this.db.userProfile.updateMany({
+      where: {
+        userId,
+        user: {
+          password: { hash: current.hash },
+          sessions: { some: { id: s.id, revokedAt: null, expiresAt: { gt: new Date() } } },
+        },
+        OR: [
+          { usernameChangedAt: null },
+          { usernameChangedAt: { lte: new Date(Date.now() - 30 * 86400000) } },
+        ],
+      },
+      data: {
+        username: input.username,
+        normalizedUsername: usernameKey(input.username),
+        usernameChangedAt: new Date(),
+      },
+    });
+    if (!changed.count) throw Error('USERNAME_UNAVAILABLE');
   }
   async sessions(s: Session, { cursor, limit = 25 }: AuthInput<'sessions'>) {
     const rows = await this.db.session.findMany({
