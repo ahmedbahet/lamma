@@ -23,7 +23,8 @@ export async function respond(
   sessions: SessionService,
   req: Request,
   res: Response,
-  run: (id: string) => Promise<unknown>,
+  run: (id: string, guest: boolean) => Promise<unknown>,
+  allowGuest = false,
 ) {
   res.statusCode = 200;
   res.setHeader('Cache-Control', 'private, no-store');
@@ -31,7 +32,7 @@ export async function respond(
   const requestId = randomUUIDv7();
   try {
     const s = await sessions.authenticate(req);
-    const id = requireActor(s);
+    const id = allowGuest && !s.userId ? s.id : requireActor(s);
     if (req.method !== 'GET')
       await new RiskRepository(sessions.repo.db).reserve(s, {
         action: 'profile_media_write',
@@ -40,7 +41,7 @@ export async function respond(
         deviceLimit: 180,
         windowMs: 60000,
       });
-    const data = await run(id);
+    const data = await run(id, !s.userId);
     if (!res.writableEnded) res.end(JSON.stringify({ requestId, data }));
   } catch (error) {
     const status = {

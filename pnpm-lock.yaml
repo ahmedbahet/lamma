@@ -75,6 +75,9 @@ importers:
       '@lamma/event-contracts':
         specifier: workspace:*
         version: link:../../packages/event-contracts
+      '@lamma/game-modules':
+        specifier: workspace:*
+        version: link:../../packages/game-modules
       '@lamma/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions
@@ -114,6 +117,27 @@ importers:
       '@lamma/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@lamma/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@lamma/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
+      '@lamma/game-engine':
+        specifier: workspace:*
+        version: link:../../packages/game-engine
+      '@lamma/game-modules':
+        specifier: workspace:*
+        version: link:../../packages/game-modules
+      '@lamma/permissions':
+        specifier: workspace:*
+        version: link:../../packages/permissions
+      '@lamma/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1(supports-color@7.2.0)
 
   apps/media-worker:
     dependencies:
@@ -132,6 +156,9 @@ importers:
 
   apps/realtime:
     dependencies:
+      '@lamma/api':
+        specifier: workspace:*
+        version: link:../api
       '@lamma/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -141,9 +168,15 @@ importers:
       '@lamma/event-contracts':
         specifier: workspace:*
         version: link:../../packages/event-contracts
+      '@lamma/game-runtime':
+        specifier: workspace:*
+        version: link:../game-runtime
       '@lamma/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions
+      '@lamma/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       '@socket.io/redis-adapter':
         specifier: ^8.3.0
         version: 8.3.0(socket.io-adapter@2.5.9(supports-color@7.2.0))(supports-color@7.2.0)
@@ -306,6 +339,18 @@ importers:
 
   packages/event-contracts:
     dependencies:
+      zod:
+        specifier: ^4.2
+        version: 4.6.7
+
+  packages/game-engine: {}
+
+  packages/game-modules:
+    dependencies:
+      '@lamma/game-engine':
+        specifier: workspace:*
+        version: link:../game-engine
+    devDependencies:
       zod:
         specifier: ^4.2
         version: 4.6.7

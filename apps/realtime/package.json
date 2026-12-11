@@ -16,7 +16,10 @@
     "@lamma/permissions": "workspace:*",
     "@socket.io/redis-adapter": "^8.3.0",
     "ioredis": "^6.1.1",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "@lamma/api": "workspace:*",
+    "@lamma/validation": "workspace:*",
+    "@lamma/game-runtime": "workspace:*"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.4"

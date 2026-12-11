@@ -1,4 +1,5 @@
 import { durableEvent, streamChannel } from '@lamma/event-contracts';
+import { games } from './games';
 import { presence } from './presence';
 import { createHash } from 'node:crypto';
 import type { Server as HttpServer } from 'node:http';
@@ -23,6 +24,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     allowRequest: (req, done) => done(null, origins.includes(req.headers.origin ?? '')),
     adapter: createAdapter(pub, sub),
   });
+  const game = games(io, db, pub);
   const live = presence(io, db, pub);
   const feed = pub.duplicate();
   const ready = feed.subscribe(streamChannel);
@@ -40,7 +42,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     )?.[1];
     if (!token) return next(Error('DENIED'));
     try {
-      await Promise.all([ready, live.ready]);
+      await Promise.all([ready, live.ready, game.ready]);
       const session = await db.session.findFirst({
         where: {
           tokenHash: createHash('sha256').update(token).digest('hex'),
@@ -53,6 +55,14 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
           user: { select: { id: true, state: true, restrictedFeatures: true } },
         },
       });
+      if (
+        session &&
+        !session.user &&
+        (await db.gameRoomMember.findFirst({ where: { guestId: session.id, leftAt: null } }))
+      ) {
+        socket.data = { sessionId: session.id, userId: null };
+        return next();
+      }
       if (
         !session?.user ||
         !mayUseFeature(session.user, 'realtime') ||
@@ -67,7 +77,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
   });
   // No client-provided room names or join handler.
   io.on('connection', (socket) => {
-    void socket.join(userRoom(socket.data.userId));
+    if (socket.data.userId) void socket.join(userRoom(socket.data.userId));
   });
   let checking = false;
   async function check() {
@@ -87,6 +97,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
       const active = new Map(sessions.map((s) => [s.id, s.user]));
       for (const socket of sockets) {
         const user = active.get(socket.data.sessionId);
+        if (!socket.data.userId && user === null) continue;
         if (!user || !ownsResource(user.id, socket.data.userId) || !mayUseFeature(user, 'realtime'))
           socket.disconnect(true);
       }
@@ -104,6 +115,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
       clearInterval(timer);
       await io.close();
       await live.close();
+      game.close();
       feed.disconnect();
       pub.disconnect();
       sub.disconnect();

@@ -1,3 +1,4 @@
+import { disconnected } from '@lamma/api/rooms';
 import { randomUUIDv7 } from 'node:crypto';
 import type { Server } from 'socket.io';
 import type { Redis } from 'ioredis';
@@ -62,7 +63,13 @@ export function presence(io: Server, db: ReturnType<typeof database>, redis: Red
   async function deliver(message: string) {
     const event = presenceChanged.parse(JSON.parse(message));
     const ownerId = event.aggregateId;
-    const ids = [...new Set<string>([...io.sockets.sockets.values()].map((s) => s.data.userId))];
+    if (!event.payload.online && !(await redis.zcard('presence:user:' + ownerId)))
+      await disconnected(db, ownerId);
+    const ids = [
+      ...new Set<string>(
+        [...io.sockets.sockets.values()].map((s) => s.data.userId).filter(Boolean),
+      ),
+    ];
     if (!ids.length) return;
     const profile = await db.userProfile.findUnique({
       where: { userId: ownerId },
@@ -95,12 +102,13 @@ export function presence(io: Server, db: ReturnType<typeof database>, redis: Red
   sub.on('message', (_, message) => run(deliver(message)));
   io.on('connection', (socket) => {
     const id = socket.data.userId;
+    if (!id) return;
     run(touch(id, 'add', socket.id));
     socket.once('disconnect', () => run(touch(id, 'remove', socket.id)));
   });
   const heartbeat = setInterval(() => {
     for (const socket of io.sockets.sockets.values())
-      run(touch(socket.data.userId, 'add', socket.id));
+      if (socket.data.userId) run(touch(socket.data.userId, 'add', socket.id));
   }, 10000);
   const sweep = setInterval(
     () =>
