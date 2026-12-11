@@ -120,12 +120,21 @@ importers:
       '@lamma/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@lamma/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
       '@lamma/game-engine':
         specifier: workspace:*
         version: link:../../packages/game-engine
       '@lamma/game-modules':
         specifier: workspace:*
         version: link:../../packages/game-modules
+      '@lamma/permissions':
+        specifier: workspace:*
+        version: link:../../packages/permissions
+      '@lamma/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@7.2.0)
@@ -159,6 +168,9 @@ importers:
       '@lamma/event-contracts':
         specifier: workspace:*
         version: link:../../packages/event-contracts
+      '@lamma/game-runtime':
+        specifier: workspace:*
+        version: link:../game-runtime
       '@lamma/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions

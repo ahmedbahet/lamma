@@ -37,6 +37,49 @@ export const roomView = newRoom.omit({ requestId: true }).extend({
 });
 export const roomReply = z.union([roomView, z.strictObject({ left: z.literal(true) })]);
 const parameters = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(gameId) }];
+import { eventEnvelope, gameEvents, gameNotice } from '@lamma/event-contracts';
+const version = z.int().min(0).max(2147483647);
+const base = eventEnvelope.extend({ schemaVersion: z.literal(1), sequence: z.never().optional() });
+export const gameSubmit = base.extend({
+  eventType: z.literal(gameEvents.submit),
+  payload: z.strictObject({
+    stateVersion: version,
+    action: z.union([
+      z.record(z.string(), z.json()),
+      z.string(),
+      z.number(),
+      z.boolean(),
+      z.array(z.json()),
+    ]),
+  }),
+});
+export const gameCommand = z.strictObject({ sessionId: gameId, event: gameSubmit });
+export const gameReady = base.extend({
+  eventType: z.literal(gameEvents.ready),
+  payload: z.strictObject({ ready: z.boolean() }),
+});
+export const gameReconnect = base.extend({
+  eventType: z.literal(gameEvents.reconnect),
+  payload: z.strictObject({ stateVersion: version }),
+});
+export const gameDelivery = gameNotice.extend({
+  payload: z.union([
+    z.strictObject({
+      scope: z.literal('room'),
+      memberId: gameId.optional(),
+      room: roomView.omit({ code: true }),
+    }),
+    z.strictObject({
+      scope: z.literal('match'),
+      actionId: gameId.optional(),
+      stateVersion: version,
+      round: z.int().positive(),
+      deadline: z.int().nullable(),
+      phase: z.string(),
+      view: z.json(),
+    }),
+  ]),
+});
 export const gamePaths = {
   '/api/v1/rooms': { post: operation('createRoom', roomView, newRoom) },
   '/api/v1/rooms/{id}': {

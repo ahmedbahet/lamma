@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. `game-runtime`: one authoritative owner per match (Redis lock with lease and handover), timer scheduling, action log + periodic snapshots, recovery after process restart. — Linked ioredis, database, registry and engine for leased scheduling and replay. Fixed fixture cleanup order. Lease loss, handover, timer, log replay, lint and types passed.
 - [x] 4. Rooms and lobby: create, join, leave, ready, start, kick, host transfer on disconnect, room types from §5.4 (casual private and public now; others as types only). Invite codes: unguessable, revocable, rate-limited. — Linked the registry and shared room operations to API and realtime. HTTP capacity, revocation, block, kick, handover, concurrent start, lint and types passed.
 - [x] 5. Guests: guest identity row with nullable `user_id` (claimable on registration), allowed only in private casual rooms. — Aligned expiry with the auth clock and UTC fixtures. Private-only joins, concurrent registration claim delivery, session rotation, auth regression, lint and types passed.
-- [ ] 6. Socket protocol for `game.*` events; reconnect with last `stateVersion` returns a personalized snapshot.
+- [x] 6. Socket protocol for `game.*` events; reconnect with last `stateVersion` returns a personalized snapshot. — Linked runtime, permissions and validation for authenticated commands and per-player views. Fixed a forbidden code field in room broadcasts. Socket isolation, duplicate submission, personalized replay, lint and types passed.
 - [ ] 7. Results persisted exactly once (idempotency key per match) and exposed via `/matches/{id}/results`.
 - [ ] 8. A tiny `test-counter` game module used only by engine tests.
 

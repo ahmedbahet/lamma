@@ -20,6 +20,41 @@ export const eventEnvelope = z.strictObject({
   sequence: z.int().nonnegative().optional(),
   payload: z.json(),
 });
+export const gameChannel = 'lamma:game:events';
+export const commandChannel = 'lamma:game:commands';
+export const gameEvents = {
+  ready: 'game.player.ready',
+  joined: 'game.player.joined',
+  left: 'game.player.left',
+  started: 'game.round.started',
+  submit: 'game.action.submit',
+  accepted: 'game.action.accepted',
+  updated: 'game.state.updated',
+  ended: 'game.round.ended',
+  finished: 'game.finished',
+  reconnect: 'game.reconnect',
+} as const;
+export const outgoingGameTypes = [
+  gameEvents.joined,
+  gameEvents.left,
+  gameEvents.started,
+  gameEvents.accepted,
+  gameEvents.updated,
+  gameEvents.ended,
+  gameEvents.finished,
+] as const;
+export const gameNotice = eventEnvelope.extend({
+  eventType: z.enum(outgoingGameTypes),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({
+    scope: z.enum(['room', 'match']),
+    memberId: z.uuidv7().optional(),
+    actionId: z.uuidv7().optional(),
+    stateVersion: z.int().nonnegative().optional(),
+  }),
+});
+export type GameNotice = z.infer<typeof gameNotice>;
+
 export type EventEnvelope = z.infer<typeof eventEnvelope>;
 export const presenceChanged = eventEnvelope.extend({
   eventType: z.literal(events.presenceChanged),

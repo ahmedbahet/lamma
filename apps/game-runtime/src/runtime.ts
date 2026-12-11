@@ -65,6 +65,73 @@ const refresh =
 const release =
   "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end return 0";
 const lock = (id: string) => 'game:lease:' + id;
+import { mayUseFeature, ownsResource } from '@lamma/permissions';
+import { gameCommand } from '@lamma/validation';
+import { gameEvents, commandChannel } from '@lamma/event-contracts';
+export async function seat(tx: Transaction, roomId: string, sessionId: string) {
+  const session = await tx.session.findFirst({
+    where: { id: sessionId, revokedAt: null, expiresAt: { gt: new Date() } },
+    include: { user: true },
+  });
+  if (!session) return null;
+  const roster = await tx.gameRoomMember.findMany({ where: { roomId, leftAt: null } });
+  if (!session.user) {
+    const room = await tx.gameRoom.findUnique({ where: { id: roomId } });
+    return room?.kind === 'PRIVATE_CASUAL'
+      ? roster.find((m) => ownsResource(sessionId, m.guestId))
+      : null;
+  }
+  const id = session.user.id;
+  if (!mayUseFeature(session.user, 'games') || !mayUseFeature(session.user, 'realtime'))
+    return null;
+  const ids = roster.flatMap((m) => (m.userId ? [m.userId] : []));
+  if (
+    await tx.userBlock.findFirst({
+      where: {
+        OR: [
+          { ownerId: id, targetId: { in: ids } },
+          { targetId: id, ownerId: { in: ids } },
+        ],
+      },
+    })
+  )
+    return null;
+  return roster.find((m) => ownsResource(id, m.userId));
+}
+export async function playerSnapshot(tx: Transaction, id: string, sessionId: string) {
+  const match = await tx.gameMatch.findUniqueOrThrow({ where: { id } });
+  const member = await seat(tx, match.roomId, sessionId);
+  if (!member) throw Error('DENIED');
+  const { game } = await loadGame(tx, match.roomId);
+  const frame = await recover(tx, match, game);
+  return {
+    scope: 'match' as const,
+    stateVersion: frame.stateVersion,
+    round: frame.round,
+    phase: frame.phase,
+    deadline: frame.deadline,
+    view: game.getPlayerView(frame.state, member.id),
+  };
+}
+export function commands(runtime: Runtime) {
+  const sub = runtime.redis.duplicate();
+  const ready = sub.subscribe(commandChannel);
+  sub.on('message', (_, message) => {
+    void (async () => {
+      const { event, sessionId } = gameCommand.parse(JSON.parse(message));
+      const id = event.aggregateId;
+      if (!runtime.owners.has(id)) return;
+      await runtime.advance(
+        id,
+        { ...event.payload, playerId: '', actionId: event.eventId },
+        sessionId,
+      );
+    })().catch(() => {
+      /* Unaccepted intents never advance the match. */
+    });
+  });
+  return { ready, close: () => sub.disconnect() };
+}
 export class Runtime {
   readonly owners = new Map<string, { token: string; fence: number }>();
   constructor(
@@ -115,7 +182,7 @@ export class Runtime {
       throw error;
     }
   }
-  async advance(id: string, intent?: Intent<unknown>) {
+  async advance(id: string, intent?: Intent<unknown>, sessionId?: string) {
     const owner = this.owners.get(id);
     if (!owner) throw Error('NOT_OWNER');
     return this.db.$transaction(async (tx) => {
@@ -125,6 +192,11 @@ export class Runtime {
         throw Error('LEASE_LOST');
       const { game } = await loadGame(tx, match.roomId);
       const frame = await recover(tx, match, game);
+      if (sessionId && intent) {
+        const member = await seat(tx, match.roomId, sessionId);
+        if (!member) throw Error('DENIED');
+        intent = { ...intent, playerId: member.id };
+      }
       const now = this.clock();
       const seen = new Set<string>();
       if (intent && (await tx.gameAction.findUnique({ where: { id: intent.actionId } })))
@@ -161,6 +233,24 @@ export class Runtime {
           phase: next.phase,
           deadline: next.deadline === null ? null : new Date(next.deadline),
         },
+      });
+      const types: string[] = [gameEvents.updated];
+      if (intent) types.push(gameEvents.accepted);
+      else if (next.phase === 'ROUND_ACTIVE') types.push(gameEvents.started);
+      else if (next.phase === 'ROUND_RESULTS') types.push(gameEvents.ended);
+      else if (next.phase === 'MATCH_FINISHED') types.push(gameEvents.finished);
+      await tx.outboxEvent.createMany({
+        data: types.map((eventType) => ({
+          aggregateId: id,
+          eventType,
+          schemaVersion: 1,
+          correlationId: intent?.actionId ?? randomUUIDv7(),
+          payload: {
+            scope: 'match',
+            stateVersion,
+            ...(intent ? { actionId: intent.actionId } : {}),
+          },
+        })),
       });
       return next;
     });

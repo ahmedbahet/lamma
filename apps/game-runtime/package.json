@@ -2,7 +2,10 @@
   "name": "@lamma/game-runtime",
   "private": true,
   "type": "module",
-  "exports": "./src/main.ts",
+  "exports": {
+    ".": "./src/main.ts",
+    "./runtime": "./src/runtime.ts"
+  },
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --import tsx src/main.ts",
     "build": "tsc -p tsconfig.json",
@@ -14,6 +17,9 @@
     "@lamma/database": "workspace:*",
     "@lamma/game-engine": "workspace:*",
     "@lamma/game-modules": "workspace:*",
-    "ioredis": "^6.1.1"
+    "ioredis": "^6.1.1",
+    "@lamma/event-contracts": "workspace:*",
+    "@lamma/permissions": "workspace:*",
+    "@lamma/validation": "workspace:*"
   }
 }

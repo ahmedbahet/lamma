@@ -1,4 +1,16 @@
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { gameEvents } from '@lamma/event-contracts';
+async function notice(tx: Transaction, aggregateId: string, eventType: string, memberId: string) {
+  await tx.outboxEvent.create({
+    data: {
+      aggregateId,
+      eventType,
+      schemaVersion: 1,
+      correlationId: randomUUIDv7(),
+      payload: { scope: 'room', memberId },
+    },
+  });
+}
+import { randomUUIDv7, createHash, randomBytes, randomInt } from 'node:crypto';
 import type { Transaction, database } from '@lamma/database';
 import { resolveGame } from '@lamma/game-modules';
 import { roomSettings, roomView, type CreateRoom, type RoomIntent } from '@lamma/validation';
@@ -50,7 +62,7 @@ async function describe(tx: Transaction, roomId: string, memberId: string, code?
     slug: game.slug,
     version: version.version,
     settings: config.settings,
-    code,
+    ...(code ? { code } : {}),
     memberId,
     matchId: match?.id ?? null,
     members: roster.map(({ id, host, ready }) => ({ id, host, ready })),
@@ -106,6 +118,7 @@ async function transfer(tx: Transaction, roomId: string, former: string) {
     where: { roomId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  await notice(tx, roomId, gameEvents.updated, successor.id);
   return true;
 }
 export async function disconnected(db: ReturnType<typeof database>, userId: string) {
@@ -176,6 +189,7 @@ export async function roomAction(
       create: guest ? { roomId, guestId: userId } : { roomId, userId },
       update: { leftAt: null, ready: false, joinedAt: new Date() },
     });
+    await notice(tx, roomId, gameEvents.joined, joined.id);
     return describe(tx, roomId, joined.id);
   }
   if (!member) return denied();
@@ -191,6 +205,7 @@ export async function roomAction(
       where: { id: target.id },
       data: { host: false, leftAt: new Date(), kicked: input.op === 'kick' },
     });
+    await notice(tx, roomId, gameEvents.left, target.id);
     if (input.op === 'leave') return { left: true as const };
   } else {
     if (!member.host) return denied();
@@ -219,5 +234,7 @@ export async function roomAction(
       });
     }
   }
+  if (input.op === 'ready' || input.op === 'start')
+    await notice(tx, roomId, gameEvents.updated, member.id);
   return describe(tx, roomId, member.id, code);
 }
