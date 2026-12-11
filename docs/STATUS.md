@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P05
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -13,7 +13,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
 | P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
 | P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
-| P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
+| P05 | Trivia, Who Knows Me, guest join, sharing | IN_PROGRESS | |
 | P06 | Games A: question games | TODO | |
 | P07 | Games B: social games | TODO | |
 | P08 | Games C: board and skill games | TODO | |
@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. `egyptian-trivia`: 10 questions, 4 options, 15 s, score `100 + floor(50 × remaining/limit)` for correct answers; accuracy-only mode flag; no repeat questions within a room.
+- [ ] 2. `who-knows-me`: rotating subject, private subject answer, predictions, reveal, skip without penalty.
+- [ ] 3. Question admin API: CSV/JSON import into `question_bank` as `pending_review`; 50 seed trivia questions marked `pending_review`.
+- [ ] 4. Screens: `/games`, `/games/[slug]`, `/games/create`, `/game-room/[id]` (lobby + play), `/results/[id]`, `/games/history`.
+- [ ] 5. Lean guest route `/join/[token]`: nickname (Arabic, Latin, Franco digits) + warm-up question while waiting; minimal JS bundle.
+- [ ] 6. Results: rematch, challenge link that creates a new room with attribution to the sharer, server-rendered share card PNG with correct Arabic shaping, Open Graph tags on `/join/[token]`, Web Share API with download + copy fallback.
+- [ ] 7. Analytics: `invite_opened`, `game_joined`, `warmup_answered`, `game_completed`, `challenge_shared`, `game_room_created`.
 
 ## P04 completed steps
 
