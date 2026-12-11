@@ -1,4 +1,5 @@
 import { durableEvent, streamChannel } from '@lamma/event-contracts';
+import { presence } from './presence';
 import { createHash } from 'node:crypto';
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
@@ -22,6 +23,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     allowRequest: (req, done) => done(null, origins.includes(req.headers.origin ?? '')),
     adapter: createAdapter(pub, sub),
   });
+  const live = presence(io, db, pub);
   const feed = pub.duplicate();
   const ready = feed.subscribe(streamChannel);
   feed.on('message', (_, message) => {
@@ -38,7 +40,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     )?.[1];
     if (!token) return next(Error('DENIED'));
     try {
-      await ready;
+      await Promise.all([ready, live.ready]);
       const session = await db.session.findFirst({
         where: {
           tokenHash: createHash('sha256').update(token).digest('hex'),
@@ -101,6 +103,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     async close() {
       clearInterval(timer);
       await io.close();
+      await live.close();
       feed.disconnect();
       pub.disconnect();
       sub.disconnect();

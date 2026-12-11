@@ -109,3 +109,56 @@ it('commits once on redelivery and syncs only missed events after a network drop
     await f.close();
   }
 }, 25000);
+
+it('shares public presence once across tabs and filters private fields and both block directions', async () => {
+  const f = await gatewayFixture();
+  const [a, b, c, d] = await Promise.all([f.account(), f.account(), f.account(), f.account()]);
+  const watchers = [b, c, d].map((w) => connect(f.url, w.cookie));
+  const seen: boolean[][] = [[], [], []];
+  const open = async () => {
+    const s = connect(f.url, a.cookie);
+    await new Promise<void>((r) => s.once('connect', r));
+    return s;
+  };
+  const pause = () => new Promise((r) => setTimeout(r, 200));
+  try {
+    await Promise.all(
+      watchers.map((s, i) => {
+        s.on(events.presenceChanged, (e) => {
+          if (e.aggregateId === a.id) seen[i]!.push(e.payload.online);
+        });
+        return new Promise<void>((r) => s.once('connect', r));
+      }),
+    );
+    const hidden = await open();
+    await pause();
+    hidden.close();
+    await pause();
+    expect(seen).toEqual([[], [], []]);
+    expect(
+      (
+        await a.request('profiles/me', 'PATCH', {
+          audience: 'PUBLIC',
+          fields: { online: 'PUBLIC' },
+        })
+      ).ok,
+    ).toBe(true);
+    await f.db.userBlock.createMany({
+      data: [
+        { ownerId: a.id, targetId: c.id },
+        { ownerId: d.id, targetId: a.id },
+      ],
+    });
+    const first = await open(),
+      second = await open();
+    await expect.poll(() => seen).toEqual([[true], [], []]);
+    first.close();
+    await pause();
+    expect(seen).toEqual([[true], [], []]);
+    second.close();
+    await expect.poll(() => seen).toEqual([[true, false], [], []]);
+  } finally {
+    watchers.forEach((s) => s.close());
+    await f.close();
+  }
+}, 25000);

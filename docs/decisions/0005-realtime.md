@@ -7,3 +7,4 @@
 - Serialize sequence allocation per recipient on the user row. Keep the committed envelope for replays.
 - Publish before acknowledging the outbox. Retries reuse a sequence, and clients drop duplicates.
 - Only explicitly allowlisted events with the recipient as aggregate ID reach private rooms.
+- Presence uses 30-second Redis leases per socket. Online visibility defaults to private, as in profiles.

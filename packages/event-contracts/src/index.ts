@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export const streamChannel = 'lamma:stream:v1';
 export const events = {
+  presenceChanged: 'presence.changed',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
@@ -17,6 +18,11 @@ export const eventEnvelope = z.strictObject({
   payload: z.json(),
 });
 export type EventEnvelope = z.infer<typeof eventEnvelope>;
+export const presenceChanged = eventEnvelope.extend({
+  eventType: z.literal(events.presenceChanged),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({ online: z.boolean() }),
+});
 export const loginEvent = eventEnvelope.extend({
   eventType: z.literal(events.newLogin),
   schemaVersion: z.literal(1),
