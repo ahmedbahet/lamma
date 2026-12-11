@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P04
+Current phase: none
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -12,7 +12,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
 | P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
 | P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
-| P04 | Game engine, runtime, rooms | IN_PROGRESS | |
+| P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
 | P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
 | P06 | Games A: question games | TODO | |
 | P07 | Games B: social games | TODO | |
@@ -34,6 +34,10 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
+(none)
+
+## P04 completed steps
+
 - [x] 1. `packages/game-engine`: `GameModule` types (§5.7), state machine (§5.6) with cancel and recovery transitions, seeded RNG, injected clock, action pipeline (action ID dedupe, `stateVersion` check, deadline check). — Seven engine tests, lint and types passed, including duplicate, stale, late, turn, payload and membership rejection.
 - [x] 2. Tables: `game_definitions`, `game_versions`, `game_configs`, `game_rooms`, `game_room_members`, `game_invites`, `game_matches`, `game_rounds`, `game_actions`, `game_snapshots`, `game_results`, `question_bank`, `question_translations`, `question_reviews`. — Corrected a match table name during fresh migration testing. PostgreSQL host, action version and review constraints, lint and types passed.
 - [x] 3. `game-runtime`: one authoritative owner per match (Redis lock with lease and handover), timer scheduling, action log + periodic snapshots, recovery after process restart. — Linked ioredis, database, registry and engine for leased scheduling and replay. Fixed fixture cleanup order. Lease loss, handover, timer, log replay, lint and types passed.
@@ -42,6 +46,15 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 6. Socket protocol for `game.*` events; reconnect with last `stateVersion` returns a personalized snapshot. — Linked runtime, permissions and validation for authenticated commands and per-player views. Fixed a forbidden code field in room broadcasts. Socket isolation, duplicate submission, personalized replay, lint and types passed.
 - [x] 7. Results persisted exactly once (idempotency key per match) and exposed via `/matches/{id}/results`. — Eight simultaneous finishes produced one result and one notification event. HTTP member, outsider and block checks, lint and types passed.
 - [x] 8. A tiny `test-counter` game module used only by engine tests. — Added test-only Zod for strict counter intents. Two and four player runs, hidden views, real process kill, version 5 plus action replay, lint and types passed. Skipped unsupported versions before lease acquisition.
+
+## P04 acceptance
+
+- Full lint, typecheck, 41 unit tests, 24 integration tests and nine uncached builds passed. The compiled API, realtime service, game runtime and worker returned healthy responses on loopback. Local fixtures used UTC PostgreSQL 17, two Redis instances and S3rver.
+- Killed the runtime in ROUND_ACTIVE at version 6, after a version 5 snapshot and one further action. The new process took over the expired lease, recovered version 6 and reached the same version 10 snapshot as uninterrupted play, including the RNG cursor and deadline.
+- Duplicate, stale, late, unauthorized, wrong-phase, wrong-turn and malformed actions were rejected. Socket tests verified personalized reconnect, outsider denial and one log entry for repeated submissions.
+- Eight concurrent finish attempts yielded one result row and one game.finished outbox event. Participant reads passed. Outsiders and blocked players were denied.
+- Corrected the migration name mismatch, fixture cleanup order, guest expiry clock and an optional invitation field in socket delivery during verification. No open P04 acceptance defects.
+- [Game runtime decisions](decisions/0007-game-runtime.md) document timing and access defaults. The counter is registered only by tests. P04 has no playable public title or browser journey. Human review of game content and all production restrictions remain unchanged.
 
 ## P03 completed steps
 
