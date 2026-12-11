@@ -36,3 +36,18 @@ export function finish(db: Transaction, id: string, format: string | null, diges
     data: { format, digest, state: format ? 'UPLOADED' : 'REJECTED' },
   });
 }
+export async function canRead(db: Transaction, viewer: string, id: string) {
+  const asset = await db.mediaAsset.findFirst({
+    where: { id, state: 'READY' },
+    select: { ownerId: true },
+  });
+  if (
+    !asset ||
+    !allows(await actor(db, viewer), 'media', {
+      ownerId: asset.ownerId,
+      blocked: false,
+      audience: 'PRIVATE',
+    })
+  )
+    throw Error('NOT_FOUND');
+}

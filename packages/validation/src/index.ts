@@ -1,4 +1,4 @@
-import { mediaPaths } from './media';
+import { mediaPaths, deliveryPaths } from './media';
 export * from './media';
 import { profilePaths } from './profiles';
 export * from './profiles';
@@ -26,6 +26,7 @@ export const openApi = {
     ...authPaths,
     ...profilePaths,
     ...mediaPaths,
+    ...deliveryPaths,
     '/health': {
       get: {
         operationId: 'health',

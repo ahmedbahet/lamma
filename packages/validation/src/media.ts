@@ -30,3 +30,39 @@ export const mediaPaths = {
     get: { ...operation('uploadStatus', assetStatus), parameters: idParam },
   },
 };
+export const variant = z.enum(['profile', 'display', 'thumbnail']);
+export const deliveryRequest = z.strictObject({ variant });
+export const deliveryQuery = deliveryRequest.extend({
+  expires: z.string().regex(/^\d{13}$/),
+  signature: z.string().regex(/^[\w-]{43}$/),
+});
+export const deliveryLink = z.strictObject({
+  url: z.string().startsWith('/api/v1/media/content/'),
+  expires: z.number().int(),
+});
+export const deliveryPaths = {
+  '/api/v1/media/links/{id}': {
+    get: {
+      ...operation('mediaLink', deliveryLink),
+      parameters: [
+        ...idParam,
+        { name: 'variant', in: 'query', required: true, schema: z.toJSONSchema(variant) },
+      ],
+    },
+  },
+  '/api/v1/media/content/{id}': {
+    get: {
+      operationId: 'mediaContent',
+      parameters: [
+        ...idParam,
+        ...Object.entries(deliveryQuery.shape).map(([name, schema]) => ({
+          name,
+          in: 'query',
+          required: true,
+          schema: z.toJSONSchema(schema),
+        })),
+      ],
+      responses: { 200: { description: 'Authorized WebP', content: { 'image/webp': {} } } },
+    },
+  },
+};
