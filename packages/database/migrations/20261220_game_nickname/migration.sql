@@ -1,0 +1,1 @@
+ALTER TABLE game_room_members ADD COLUMN nickname VARCHAR(24), ADD COLUMN warmup_answer TEXT CHECK(warmup_answer IN ('a','b','c','d'));

@@ -1,4 +1,104 @@
 import { matchResults } from '@lamma/validation';
+import { track } from '@lamma/analytics';
+import { events, gameMetrics } from '@lamma/event-contracts';
+import type { RoomActivity } from '@lamma/validation';
+function metric(
+  tx: Transaction,
+  aggregateId: string,
+  name: (typeof gameMetrics)[keyof typeof gameMetrics],
+) {
+  return track({ name }, (payload) =>
+    tx.outboxEvent.create({
+      data: {
+        aggregateId,
+        correlationId: randomUUIDv7(),
+        schemaVersion: 1,
+        eventType: events.gameMetric,
+        payload,
+      },
+    }),
+  );
+}
+export async function recordActivity(
+  tx: Transaction,
+  id: string,
+  guest: boolean,
+  input: RoomActivity,
+) {
+  if (input.op === 'open') {
+    const invite = await tx.gameInvite.findFirst({
+      where: { codeHash: hash(input.code), revokedAt: null, expiresAt: { gt: new Date() } },
+    });
+    if (!invite) return denied();
+    const room = await lock(tx, invite.roomId);
+    if (room.kind !== 'PRIVATE_CASUAL' || room.phase !== 'LOBBY') return denied();
+    if (!guest)
+      await eligible(
+        tx,
+        id,
+        (await members(tx, room.id)).flatMap((m) => (m.userId ? [m.userId] : [])),
+      );
+    await metric(tx, room.id, gameMetrics.opened);
+  } else {
+    if (guest) return denied();
+    const room = await lock(tx, input.roomId);
+    if (room.replayKind !== 'challenge' || !ownsResource(id, room.creatorId)) return denied();
+    await roomAction(tx, id, room.id, { op: 'view' });
+    await metric(tx, room.id, gameMetrics.shared);
+  }
+}
+import type { ReplayRequest } from '@lamma/validation';
+export async function replayRoom(
+  tx: Transaction,
+  id: string,
+  matchId: string,
+  input: ReplayRequest,
+) {
+  const source = await tx.gameMatch.findUnique({ where: { id: matchId } });
+  if (!source || source.phase !== 'RESULTS_PERSISTED') return denied();
+  const old = await roomAction(tx, id, source.roomId, { op: 'view' });
+  if (!('memberId' in old)) return denied();
+  const created = await createRoom(tx, id, {
+    requestId: input.requestId,
+    kind: 'PRIVATE_CASUAL',
+    slug: old.slug,
+    version: old.version,
+    settings: old.settings,
+  });
+  if (!('memberId' in created)) return denied();
+  if (!created.code) {
+    const retry = await lock(tx, created.roomId);
+    if (
+      retry.sourceMatchId !== matchId ||
+      retry.replayKind !== input.kind ||
+      retry.phase !== 'LOBBY' ||
+      !created.members.some((m) => m.id === created.memberId && m.host)
+    )
+      return conflict();
+    return describe(tx, created.roomId, created.memberId, await rotate(tx, created.roomId));
+  }
+  await tx.gameRoom.update({
+    where: { id: created.roomId },
+    data: { sourceMatchId: matchId, replayKind: input.kind },
+  });
+  return created;
+}
+import { historyPage } from '@lamma/validation';
+export async function history(tx: Transaction, id: string, cursor?: string) {
+  await eligible(tx, id, []);
+  const rows = await tx.$queryRaw<
+    { id: string; slug: string; score: number; date: Date }[]
+  >`SELECT m.id,d.slug,(r.result->'scores'->>p.id::text)::float8 AS score,r.created_at AS date
+FROM game_room_members p JOIN game_matches m ON m.room_id=p.room_id JOIN game_results r ON r.match_id=m.id
+JOIN game_rooms g ON g.id=p.room_id JOIN game_configs c ON g.config_id=c.id JOIN game_versions v ON v.id=c.version_id JOIN game_definitions d ON d.id=v.definition_id
+WHERE p.user_id=${id}::uuid AND p.left_at IS NULL AND m.phase='RESULTS_PERSISTED' AND (${cursor ?? null}::uuid IS NULL OR m.id<${cursor ?? null}::uuid)
+AND NOT EXISTS (SELECT 1 FROM game_room_members peer JOIN user_blocks b ON (b.owner_id=p.user_id AND b.target_id=peer.user_id) OR (b.target_id=p.user_id AND b.owner_id=peer.user_id) WHERE peer.room_id=p.room_id AND peer.left_at IS NULL)
+ORDER BY m.id DESC LIMIT 21`;
+  return historyPage.parse({
+    items: rows.slice(0, 20).map((r) => ({ ...r, date: r.date.toISOString() })),
+    nextCursor: rows.length > 20 ? rows[19]!.id : null,
+  });
+}
 export async function results(tx: Transaction, id: string, guest: boolean, matchId: string) {
   const match = await tx.gameMatch.findUnique({ where: { id: matchId } });
   if (!match || match.phase !== 'RESULTS_PERSISTED') return denied();
@@ -73,7 +173,12 @@ async function describe(tx: Transaction, roomId: string, memberId: string, code?
     ...(code ? { code } : {}),
     memberId,
     matchId: match?.id ?? null,
-    members: roster.map(({ id, host, ready }) => ({ id, host, ready })),
+    members: roster.map(({ id, host, ready, nickname }) => ({
+      id,
+      host,
+      ready,
+      ...(nickname ? { nickname } : {}),
+    })),
   });
 }
 async function rotate(tx: Transaction, roomId: string) {
@@ -101,6 +206,12 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
       where: { definitionId: definition.id, version: input.version },
     })) ?? denied();
   resolveGame(definition.slug, version.version);
+  if (definition.slug === 'who-knows-me' && input.settings.rounds > 8) throw Error('INVALID_INPUT');
+  if (
+    definition.slug === 'egyptian-trivia' &&
+    (input.settings.rounds !== 10 || input.settings.timerMs !== 15000)
+  )
+    throw Error('INVALID_INPUT');
   if (input.settings.limit < version.minPlayers || input.settings.limit > version.maxPlayers)
     throw Error('INVALID_INPUT');
   const config = await tx.gameConfig.create({
@@ -110,6 +221,7 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
     data: { creatorId: userId, requestId: input.requestId, configId: config.id, kind: input.kind },
   });
   const host = await tx.gameRoomMember.create({ data: { roomId: room.id, userId, host: true } });
+  await metric(tx, room.id, gameMetrics.created);
   return describe(
     tx,
     room.id,
@@ -149,6 +261,31 @@ export async function checkCode(tx: Transaction, roomId: string, code?: string) 
     }))
   )
     denied();
+}
+import type { GuestIntent } from '@lamma/validation';
+export async function guestEntry(tx: Transaction, id: string, guest: boolean, input: GuestIntent) {
+  if (input.op === 'join') {
+    const invite = await tx.gameInvite.findFirst({
+      where: { codeHash: hash(input.code), revokedAt: null, expiresAt: { gt: new Date() } },
+    });
+    if (!invite) return denied();
+    const room = await roomAction(tx, id, invite.roomId, { op: 'join', code: input.code }, guest);
+    if (!('memberId' in room) || room.kind !== 'PRIVATE_CASUAL') return denied();
+    await tx.gameRoomMember.update({
+      where: { id: room.memberId },
+      data: { nickname: input.nickname },
+    });
+    return { roomId: room.roomId };
+  }
+  const room = await roomAction(tx, id, input.roomId, { op: 'view' }, guest);
+  if (!('memberId' in room) || room.kind !== 'PRIVATE_CASUAL' || room.phase !== 'LOBBY')
+    return denied();
+  const answered = await tx.gameRoomMember.updateMany({
+    where: { id: room.memberId, warmupAnswer: null },
+    data: { warmupAnswer: input.option },
+  });
+  if (answered.count) await metric(tx, room.roomId, gameMetrics.warmup);
+  return { roomId: room.roomId, correct: 6 };
 }
 export async function roomAction(
   tx: Transaction,
@@ -198,6 +335,7 @@ export async function roomAction(
       update: { leftAt: null, ready: false, joinedAt: new Date() },
     });
     await notice(tx, roomId, gameEvents.joined, joined.id);
+    await metric(tx, roomId, gameMetrics.joined);
     return describe(tx, roomId, joined.id);
   }
   if (!member) return denied();
@@ -234,6 +372,11 @@ export async function roomAction(
         conflict();
       for (const id of otherIds) await eligible(tx, id, otherIds);
       resolveGame(game.slug, version.version);
+      if (game.slug === 'who-knows-me')
+        await tx.gameConfig.update({
+          where: { id: config.id },
+          data: { settings: { ...settings, rounds: roster.length } },
+        });
       await tx.gameMatch.create({ data: { roomId, seed: randomInt(2147483647) } });
       await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'STARTED' } });
       await tx.gameInvite.updateMany({

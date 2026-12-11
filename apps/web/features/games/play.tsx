@@ -1,0 +1,173 @@
+'use client';
+import { useEffect, useState, useContext } from 'react';
+import { useRouter } from 'next/navigation';
+import { gameEvents as e } from '@lamma/event-contracts';
+import {
+  gameDelivery,
+  gameSubmit,
+  gameReconnect,
+  partyView,
+  type PartyView,
+  type RoomView,
+} from '@lamma/validation';
+import { gameCopy, load } from '@lamma/localization';
+import { Card, Button } from '@lamma/ui';
+import { LocaleContext } from '../shell';
+import { useGameSocket } from '../realtime/provider';
+export function uuid() {
+  const time = Date.now().toString(16).padStart(12, '0'),
+    id = crypto.randomUUID();
+  return time.slice(0, 8) + '-' + time.slice(8) + '-7' + id.slice(15);
+}
+function envelope(eventType: string, aggregateId: string, payload: object) {
+  return {
+    eventType,
+    aggregateId,
+    eventId: uuid(),
+    correlationId: uuid(),
+    schemaVersion: 1,
+    occurredAt: new Date().toISOString(),
+    payload,
+  };
+}
+type Snapshot = {
+  view: PartyView;
+  round: number;
+  phase: string;
+  deadline: number | null;
+  stateVersion: number;
+};
+export function Play({ room }: { room: RoomView }) {
+  const locale = useContext(LocaleContext),
+    c = gameCopy[locale],
+    { t } = load(locale),
+    router = useRouter();
+  const socket = useGameSocket(),
+    id = room.matchId!,
+    me = room.memberId;
+  const [frame, setFrame] = useState<Snapshot>(),
+    [now, setNow] = useState(0),
+    [pending, setPending] = useState<number>(),
+    [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!socket) return;
+    const sync = () => {
+      setOffline(!socket.connected);
+      if (!socket.connected) setFrame(undefined);
+      if (socket.connected)
+        socket.emit(
+          e.reconnect,
+          gameReconnect.parse(envelope(e.reconnect, id, { stateVersion: 0 })),
+        );
+    };
+    const receive = (name: string, raw: unknown) => {
+      const parsed = gameDelivery.safeParse(raw);
+      if (!parsed.success || parsed.data.aggregateId !== id || name !== parsed.data.eventType)
+        return;
+      const p = parsed.data.payload;
+      if (p.scope !== 'match') return;
+      if (p.phase === 'RESULTS_PERSISTED') {
+        router.replace('/results/' + id);
+        return;
+      }
+      const v = partyView.safeParse(p.view);
+      if (v.success)
+        setFrame((last) =>
+          last && last.stateVersion >= p.stateVersion ? last : { ...p, view: v.data },
+        );
+    };
+    socket.onAny(receive);
+    socket.on('connect', sync);
+    socket.on('disconnect', sync);
+    sync();
+    const timer = setInterval(() => setNow(Date.now()), 250),
+      retry = setInterval(sync, 2500);
+    return () => {
+      clearInterval(timer);
+      clearInterval(retry);
+      socket.offAny(receive);
+      socket.off('connect', sync);
+      socket.off('disconnect', sync);
+    };
+  }, [socket, id, router]);
+  if (offline) return <p role="status">{t('offline')}</p>;
+  if (!frame) return <p role="status">{c.loading}</p>;
+  const { view: v, round, phase, deadline, stateVersion } = frame;
+  const send = (action: object) => {
+    if (!socket?.connected) return;
+    setPending(stateVersion);
+    socket.emit(e.submit, gameSubmit.parse(envelope(e.submit, id, { action, stateVersion })));
+    setTimeout(() => setPending((p) => (p === stateVersion ? undefined : p)), 1200);
+  };
+  const active = phase === 'ROUND_ACTIVE',
+    remaining = Math.max(0, Math.min(room.settings.timerMs, (deadline ?? 0) - now));
+  const locked = !active || v.answered || pending === stateVersion || !remaining;
+  return (
+    <Card
+      data-testid="match"
+      data-round={round}
+      data-deadline={deadline}
+      data-me={me}
+      data-score={v.scores[me]}
+    >
+      <div className="row">
+        <strong>
+          {c.round} {round} / {room.settings.rounds}
+        </strong>
+        <span aria-live="polite">
+          {v.scores[me]} {c.points}
+        </span>
+      </div>
+      {active && (
+        <>
+          <progress value={remaining} max={room.settings.timerMs} aria-label={c.round} />
+          <span role="timer">{Math.ceil(remaining / 1000)}</span>
+        </>
+      )}
+      {phase === 'COUNTDOWN' ? (
+        <h2>{c.next}</h2>
+      ) : (
+        <>
+          {v.subject && (
+            <p className="highlight">
+              {v.subject === me
+                ? c.mine
+                : c.predict +
+                  ' ' +
+                  c.player +
+                  ' ' +
+                  (room.members.findIndex((m) => m.id === v.subject) + 1)}
+            </p>
+          )}
+          <h2>{locale === 'en' ? v.en : v.ar}</h2>
+          <div className="choices">
+            {v.options.map((o) => (
+              <Button
+                className={v.correct === o.id ? 'answer' : ''}
+                key={o.id}
+                disabled={locked}
+                onClick={() => send({ option: o.id })}
+              >
+                <bdi>{o.label}</bdi>
+              </Button>
+            ))}
+          </div>
+          {v.subject && active && (
+            <button disabled={locked} onClick={() => send({ skip: true })}>
+              {c.skip}
+            </button>
+          )}
+          <p role="status">
+            {v.correct === null
+              ? c.skip
+              : v.correct
+                ? c.correct + ' · ' + v.options.find((o) => o.id === v.correct)?.label
+                : v.answered
+                  ? c.saved
+                  : ''}
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}

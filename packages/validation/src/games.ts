@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { operation } from './profiles';
+import { imported, questionImport } from './questions';
 export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
 export const roomSettings = z.strictObject({
+  accuracyOnly: z.boolean().optional(),
   limit: z.int().min(1).max(100),
   rounds: z.int().min(1).max(100),
   timerMs: z.int().min(1000).max(3600000),
@@ -33,7 +35,14 @@ export const roomView = newRoom.omit({ requestId: true }).extend({
   memberId: gameId,
   matchId: gameId.nullable(),
   code: code.optional(),
-  members: z.array(z.strictObject({ id: gameId, host: z.boolean(), ready: z.boolean() })),
+  members: z.array(
+    z.strictObject({
+      id: gameId,
+      host: z.boolean(),
+      ready: z.boolean(),
+      nickname: z.string().max(24).optional(),
+    }),
+  ),
 });
 export const roomReply = z.union([roomView, z.strictObject({ left: z.literal(true) })]);
 const parameters = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(gameId) }];
@@ -81,7 +90,64 @@ export const gameDelivery = gameNotice.extend({
   ]),
 });
 export const matchResults = z.strictObject({ scores: z.record(gameId, z.number().finite()) });
+export const historyQuery = z.strictObject({ cursor: gameId.optional() });
+export const historyPage = z.strictObject({
+  items: z.array(
+    z.strictObject({ id: gameId, slug: z.string(), score: z.number(), date: z.iso.datetime() }),
+  ),
+  nextCursor: gameId.nullable(),
+});
+export const partyView = z.strictObject({
+  ar: z.string(),
+  en: z.string(),
+  options: z.array(z.strictObject({ id: z.string(), label: z.string() })).length(4),
+  scores: matchResults.shape.scores,
+  answered: z.boolean(),
+  subject: gameId.optional(),
+  correct: z.string().nullable().optional(),
+});
+export type PartyView = z.infer<typeof partyView>;
+export type RoomView = z.infer<typeof roomView>;
+export const joinCode = code;
+export const nickname = z
+  .string()
+  .trim()
+  .min(1)
+  .max(24)
+  .regex(/^[\p{Script=Arabic}a-zA-Z0-9 ]+$/u)
+  .regex(/[\p{L}]/u);
+export const guestIntent = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('join'), code, nickname }),
+  z.strictObject({ op: z.literal('warmup'), roomId: gameId, option: z.enum(['a', 'b', 'c', 'd']) }),
+]);
+export type GuestIntent = z.infer<typeof guestIntent>;
+export const guestReply = z.strictObject({ roomId: gameId, correct: z.number().optional() });
+export const replayRequest = z.strictObject({
+  requestId: gameId,
+  kind: z.enum(['rematch', 'challenge']),
+});
+export type ReplayRequest = z.infer<typeof replayRequest>;
+export const roomActivity = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('open'), code }),
+  z.strictObject({ op: z.literal('share'), roomId: gameId }),
+]);
+export type RoomActivity = z.infer<typeof roomActivity>;
+export const recorded = z.strictObject({ recorded: z.boolean() });
 export const gamePaths = {
+  '/api/v1/rooms/activity': { post: operation('roomActivity', recorded, roomActivity) },
+  '/api/v1/matches/{id}/replay': {
+    post: { ...operation('replayMatch', roomView, replayRequest), parameters },
+  },
+  '/api/v1/rooms/guest': { post: operation('guestEntry', guestReply, guestIntent) },
+  '/api/v1/matches/history': {
+    get: {
+      ...operation('matchHistory', historyPage),
+      parameters: [{ name: 'cursor', in: 'query', schema: z.toJSONSchema(gameId) }],
+    },
+  },
+  '/api/v1/admin/questions/import': {
+    post: operation('importQuestions', imported, questionImport),
+  },
   '/api/v1/matches/{id}/results': {
     get: { ...operation('matchResults', matchResults), parameters },
   },

@@ -1,0 +1,82 @@
+.party {
+  display: grid;
+  gap: var(--gap);
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  padding-block: var(--gap);
+}
+.party h1 {
+  font-size: clamp(1.6rem, 5vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.35;
+}
+.party h2 {
+  font-weight: 750;
+  font-size: 1.25rem;
+}
+.party .card,
+.party form {
+  display: grid;
+  gap: var(--gap);
+  min-inline-size: 0;
+}
+.party .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--unit) * 3);
+  justify-content: space-between;
+}
+.party a,
+.party button,
+.party label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--unit) * 2);
+  min-block-size: var(--touch);
+}
+.party a.card {
+  display: grid;
+  justify-content: stretch;
+}
+.party .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--unit) * 3);
+}
+.party .choices button {
+  min-block-size: calc(var(--touch) * 1.6);
+  overflow-wrap: anywhere;
+}
+.party .highlight {
+  color: var(--accent);
+  font-weight: 750;
+}
+.party button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.party input:not([type='checkbox']) {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.party progress {
+  accent-color: var(--accent);
+  inline-size: 100%;
+}
+.party .hero {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--action) 17%, var(--surface)),
+    var(--surface)
+  );
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+.party .hero svg {
+  color: var(--accent);
+}
+.party .answer {
+  border: 2px solid var(--accent);
+}

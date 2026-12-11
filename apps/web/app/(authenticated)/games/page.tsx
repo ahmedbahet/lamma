@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
-export default function Page() {
-  return <Placeholder page="games" />;
+import { Center } from '../../../features/games/center';
+export default async function Page() {
+  return <Center />;
 }

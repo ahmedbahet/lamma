@@ -5,6 +5,7 @@ import { catalog } from './game-fixture';
 import { digest } from '../../apps/api/src/auth/challenge.service';
 import { publishStream } from '../../apps/worker/src/stream';
 import { register } from '../../packages/game-modules/registry';
+import { events, gameMetrics } from '../../packages/event-contracts/src';
 it('binds a private seat to its anonymous session and claims it once after verified registration', async () => {
   const f = await fixture(),
     c = await catalog(f.db),
@@ -66,6 +67,18 @@ it('binds a private seat to its anonymous session and claims it once after verif
       path = 'rooms/' + priv.roomId;
     expect((await post('rooms/' + pub.roomId, { op: 'join' })).status).toBe(404);
     expect((await post(path, { op: 'join' })).status).toBe(404);
+    const entry = { op: 'join', code: priv.code, nickname: 'نور 7amada' };
+    expect((await post('rooms/activity', { op: 'open', code: priv.code })).status).toBe(200);
+    expect((await post('rooms/guest', { ...entry, nickname: '<script>' })).status).toBe(400);
+    expect((await post('rooms/guest', { ...entry, code: 'z'.repeat(32) })).status).toBe(404);
+    expect((await post('rooms/guest', entry)).status).toBe(200);
+    const warm = { op: 'warmup', roomId: priv.roomId, option: 'a' };
+    await Promise.all([post('rooms/guest', warm), post('rooms/guest', { ...warm, option: 'c' })]);
+    const seat = await db.gameRoomMember.findFirstOrThrow({
+      where: { roomId: priv.roomId, guestId: guest.id },
+    });
+    expect(seat.nickname).toBe(entry.nickname);
+    expect(['a', 'c']).toContain(seat.warmupAnswer);
     const join = { op: 'join', code: priv.code };
     const seats = await Promise.all(
       [1, 2].map(async () => {
@@ -76,6 +89,15 @@ it('binds a private seat to its anonymous session and claims it once after verif
     );
     expect(seats[0]).toBeTruthy();
     expect(seats[0]).toBe(seats[1]);
+    const metrics = await db.outboxEvent.findMany({
+      where: { aggregateId: priv.roomId, eventType: events.gameMetric },
+      orderBy: { id: 'asc' },
+    });
+    expect(metrics.map((m) => m.payload)).toEqual(
+      [gameMetrics.created, gameMetrics.opened, gameMetrics.joined, gameMetrics.warmup].map(
+        (name) => ({ name }),
+      ),
+    );
     expect((await post(path, { op: 'ready', ready: true })).ok).toBe(true);
     expect((await post(path, { op: 'start' })).status).toBe(404);
     await expect(

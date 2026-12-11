@@ -4,8 +4,55 @@ import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { results, createRoom, roomAction } from './games.repository';
+import { questionImport } from '@lamma/validation';
+import { importQuestions } from './questions.repository';
+import { guestEntry } from './games.repository';
+import { guestIntent, guestReply } from '@lamma/validation';
+@Controller('admin/questions')
+class QuestionsController {
+  constructor(@Inject(SessionService) readonly sessions: SessionService) {}
+  @Post('import')
+  upload(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id, _, sessionId) => {
+      validated(empty, req.query);
+      const input = validated(questionImport, req.body);
+      return this.sessions.repo.db.$transaction((tx) => importQuestions(tx, id, sessionId, input));
+    });
+  }
+}
 @Controller('rooms')
 class RoomsController {
+  @Post('activity')
+  activity(@Req() req: Request, @Res() res: Response) {
+    return respond(
+      this.sessions,
+      req,
+      res,
+      async (id, guest) => {
+        validated(empty, req.query);
+        const input = validated(roomActivity, req.body);
+        await this.sessions.repo.db.$transaction((tx) => recordActivity(tx, id, guest, input));
+        return recorded.parse({ recorded: true });
+      },
+      true,
+    );
+  }
+  @Post('guest')
+  guest(@Req() req: Request, @Res() res: Response) {
+    return respond(
+      this.sessions,
+      req,
+      res,
+      async (id, guest) => {
+        validated(empty, req.query);
+        const input = validated(guestIntent, req.body);
+        return guestReply.parse(
+          await this.sessions.repo.db.$transaction((tx) => guestEntry(tx, id, guest, input)),
+        );
+      },
+      true,
+    );
+  }
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
   @Post()
   create(@Req() req: Request, @Res() res: Response) {
@@ -44,6 +91,22 @@ class RoomsController {
 }
 @Controller('matches')
 class ResultsController {
+  @Post(':id/replay')
+  replay(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      validated(empty, req.query);
+      const matchId = validated(gameId, req.params.id),
+        input = validated(replayRequest, req.body);
+      return this.sessions.repo.db.$transaction((tx) => replayRoom(tx, id, matchId, input));
+    });
+  }
+  @Get('history')
+  list(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      const { cursor } = validated(historyQuery, req.query);
+      return this.sessions.repo.db.$transaction((tx) => history(tx, id, cursor));
+    });
+  }
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
   @Get(':id/results')
   get(@Req() req: Request, @Res() res: Response) {
@@ -60,5 +123,14 @@ class ResultsController {
     );
   }
 }
-@Module({ imports: [AuthModule], controllers: [RoomsController, ResultsController] })
+@Module({
+  imports: [AuthModule],
+  controllers: [RoomsController, ResultsController, QuestionsController],
+})
 export class GamesModule {}
+import { roomActivity, recorded } from '@lamma/validation';
+import { recordActivity } from './games.repository';
+import { replayRequest } from '@lamma/validation';
+import { replayRoom } from './games.repository';
+import { history } from './games.repository';
+import { historyQuery } from '@lamma/validation';

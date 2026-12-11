@@ -2,7 +2,13 @@ export type Player = { id: string };
 export type GameConfig = { rounds: number; timerMs: number; [key: string]: unknown };
 export type GameResult = { scores: Record<string, number> };
 export type ValidationResult = { valid: true } | { valid: false; reason: string };
-export type Context = { now: number; random: () => number; round: number; phase: Phase };
+export type Context = {
+  now: number;
+  deadline?: number | null;
+  random: () => number;
+  round: number;
+  phase: Phase;
+};
 export interface GameModule<S, A, V> {
   id: string;
   version: string;
@@ -10,6 +16,8 @@ export interface GameModule<S, A, V> {
   validateAction(state: S, playerId: string, action: A, ctx: Context): ValidationResult;
   applyAction(state: S, playerId: string, action: A, ctx: Context): S;
   onDeadline(state: S, ctx: Context): S;
+  nextRound?(state: S): S;
+  allAnswered?(state: S): boolean;
   getPlayerView(state: S, playerId: string): V;
   getResult(state: S): GameResult | null;
 }
@@ -92,12 +100,14 @@ export function submit<S, A, V>(
   if (frame.phase !== 'ROUND_ACTIVE') throw new Error('WRONG_PHASE');
   const next = structuredClone(frame);
   const ctx = context(next, clock);
+  ctx.deadline = frame.deadline;
   if (frame.deadline === null || ctx.now >= frame.deadline) throw new Error('LATE');
   const result = game.validateAction(next.state, playerId, action, ctx);
   if (!result.valid) throw new Error(result.reason);
   next.state = game.applyAction(next.state, playerId, action, ctx);
   next.stateVersion++;
-  if (game.getResult(next.state) !== null) next.deadline = ctx.now;
+  if (game.allAnswered?.(next.state) || game.getResult(next.state) !== null)
+    next.deadline = ctx.now;
   return next;
 }
 export function tick<S, A, V>(game: GameModule<S, A, V>, frame: Frame<S>, clock: Clock): Frame<S> {
@@ -123,6 +133,7 @@ export function tick<S, A, V>(game: GameModule<S, A, V>, frame: Frame<S>, clock:
       if (game.getResult(next.state) !== null) advance('MATCH_FINISHED', null);
       else if (frame.round < frame.config.rounds) {
         next.round++;
+        if (game.nextRound) next.state = game.nextRound(next.state);
         advance('COUNTDOWN', 3000);
       } else advance('CANCELLED', null);
       break;

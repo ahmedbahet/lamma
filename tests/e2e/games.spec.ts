@@ -1,0 +1,202 @@
+import { test, expect, type Page } from '@playwright/test';
+import { randomUUIDv7, randomBytes, createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { database } from '../../packages/database/src';
+if (existsSync('.env')) process.loadEnvFile('.env');
+const origin = 'http://127.0.0.1:3000';
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
+async function signIn(db: ReturnType<typeof database>, p: Page) {
+  const token = randomBytes(32).toString('base64url'),
+    hash = createHash('sha256').update(token).digest('hex');
+  const user = await db.user.create({
+    data: {
+      state: 'ACTIVE',
+      sessions: {
+        create: { tokenHash: hash, deviceHash: hash, expiresAt: new Date(Date.now() + 600000) },
+      },
+    },
+  });
+  await p.context().addCookies([{ name: 'lamma', value: token, url: origin, httpOnly: true }]);
+  return user.id;
+}
+for (const [slug, count] of [
+  ['egyptian-trivia', 10],
+  ['who-knows-me', 2],
+] as const)
+  test('Arabic mobile match ' + slug, async ({ browser, page }) => {
+    test.setTimeout(240000);
+    const db = database(),
+      peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const ids = await Promise.all([page, peer].map((p) => signIn(db, p)));
+    let roomId = '';
+    let disconnect: (() => Promise<void>) | undefined;
+    await page.routeWebSocket(/\/socket\.io\//, (ws) => {
+      const server = ws.connectToServer();
+      disconnect = async () => {
+        await server.close();
+        await ws.close();
+      };
+    });
+    try {
+      await page.goto('/games/' + slug, { timeout: 90000 });
+      await page.locator('a[href^="/games/create"]').click();
+      await button(page, 'اعمل أوضة').click();
+      const input = page.getByLabel('كود الدعوة');
+      await expect(input).toBeVisible({ timeout: 30000 });
+      roomId = page.url().split('/').pop()!;
+      const code = await input.inputValue();
+      const csrf = (await (await peer.request.get(origin + '/api/v1/auth/bootstrap')).json()).data
+        .csrf;
+      const joined = await peer.request.post(origin + '/api/v1/rooms/' + roomId, {
+        headers: { origin, 'x-csrf-token': csrf },
+        data: { op: 'join', code },
+      });
+      expect(joined.ok()).toBeTruthy();
+      await peer.goto(page.url());
+      for (const p of [page, peer]) {
+        const channel = await p.context().newCDPSession(p);
+        await channel.send('Network.enable');
+        await channel.send('Network.emulateNetworkConditions', {
+          offline: false,
+          latency: 100,
+          downloadThroughput: 600000,
+          uploadThroughput: 80000,
+        });
+        await button(p, 'جاهز').click();
+      }
+      // A reconnect in the lobby may transfer host privileges to the other seat.
+      await Promise.any([page, peer].map((p) => button(p, 'ابدأ اللعب').click({ timeout: 15000 })));
+      for (let round = 1; round <= count; round++) {
+        const match = page.getByTestId('match');
+        await expect(match).toHaveAttribute('data-round', String(round), { timeout: 30000 });
+        const option = (p: Page) => p.locator('.choices button').first();
+        await expect(option(page)).toBeEnabled({ timeout: 12000 });
+        if (round === 2) {
+          const seat = await match.getAttribute('data-me'),
+            deadline = await match.getAttribute('data-deadline'),
+            score = await match.getAttribute('data-score');
+          await disconnect!();
+          await expect(page.getByTestId('match')).toHaveCount(0);
+
+          await expect(match).toHaveAttribute('data-me', seat!, { timeout: 10000 });
+          await expect(match).toHaveAttribute('data-score', score!);
+          await expect(match).toHaveAttribute('data-deadline', deadline!);
+        }
+        await option(page).click();
+        await expect(page.getByText('إجابتك اتسجلت')).toBeVisible({ timeout: 5000 });
+        await option(peer).click({ timeout: 10000 });
+      }
+      await expect(page.getByRole('heading', { name: 'النتيجة' })).toBeVisible({ timeout: 35000 });
+      if (count === 2) {
+        await button(page, 'تحدّي لَمّة').click();
+        const link = await page.getByLabel('افتح الدعوة').inputValue();
+        expect(new URL(link).origin).toBe(origin);
+        const og = await page.request.get(link);
+        expect(await og.text()).toContain('property="og:image"');
+        const card = await page.request.get(origin + '/game-card/ar-EG.png');
+        expect(card.headers()['content-type']).toContain('image/png');
+        await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+        await button(page, 'انسخ الرابط').click();
+        await expect(page.getByText('اتنسخ')).toBeVisible();
+        await button(page, 'العب تاني').click();
+        await expect(page.getByLabel('كود الدعوة')).toBeVisible({ timeout: 15000 });
+        expect(page.url().endsWith(roomId)).toBe(false);
+      }
+      await page.goto('/games/history');
+      await expect(page.locator('a[href^="/results/"]')).toHaveCount(1);
+    } finally {
+      await peer.close();
+      if (roomId) {
+        const room = await db.gameRoom.findUnique({ where: { id: roomId } });
+        const replays = await db.gameRoom.findMany({
+          where: { creatorId: { in: ids }, sourceMatchId: { not: null } },
+        });
+        await db.gameRoom.deleteMany({ where: { id: { in: replays.map((r) => r.id) } } });
+        await db.gameConfig.deleteMany({ where: { id: { in: replays.map((r) => r.configId) } } });
+        await db.gameMatch.deleteMany({ where: { roomId } });
+        await db.gameRoom.deleteMany({ where: { id: roomId } });
+        if (room) await db.gameConfig.deleteMany({ where: { id: room.configId } });
+      }
+      await db.session.deleteMany({ where: { userId: { in: ids } } });
+      await db.user.deleteMany({ where: { id: { in: ids } } });
+      await db.$disconnect();
+    }
+  });
+test('guest warm-up on a throttled phone', async ({ page, browser }) => {
+  test.setTimeout(180000);
+  const db = database(),
+    host = await browser.newPage(),
+    userId = await signIn(db, host);
+  let roomId = '';
+  try {
+    const csrf = (await (await host.request.get(origin + '/api/v1/auth/bootstrap')).json()).data
+      .csrf;
+    const room = (
+      await (
+        await host.request.post(origin + '/api/v1/rooms', {
+          headers: { origin, 'x-csrf-token': csrf },
+          data: {
+            requestId: randomUUIDv7(),
+            slug: 'egyptian-trivia',
+            version: '1',
+            kind: 'PRIVATE_CASUAL',
+            settings: {
+              limit: 4,
+              rounds: 10,
+              timerMs: 15000,
+              categories: [],
+              difficulty: 'easy',
+              spectators: false,
+              chat: false,
+            },
+          },
+        })
+      ).json()
+    ).data;
+    roomId = room.roomId;
+    const channel = await page.context().newCDPSession(page);
+    await channel.send('Network.enable');
+    await channel.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 300,
+      downloadThroughput: 90000,
+      uploadThroughput: 40000,
+    });
+    await channel.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const start = Date.now();
+    await page.goto('/join/' + room.code);
+    await page.getByLabel('اسمك في اللعبة').fill('نور 7amada');
+    await button(page, 'ادخل الأوضة').click();
+    await button(page, '٦').click();
+    await expect(page.getByRole('status')).toContainText('إجابتك اتسجلت');
+    const elapsed = Date.now() - start;
+    console.log('Warm-up ms', elapsed);
+    expect(elapsed).toBeLessThan(30000);
+    expect(
+      await db.gameRoomMember.count({
+        where: { roomId, nickname: 'نور 7amada', warmupAnswer: 'c' },
+      }),
+    ).toBe(1);
+    // End the slow-phone measurement before loading the full development app bundle.
+    await channel.detach();
+    await page.getByRole('link', { name: 'ادخل الأوضة' }).click();
+    await expect(page.getByText('نور 7amada')).toBeVisible({ timeout: 40000 });
+  } finally {
+    await host.close();
+    const room = roomId ? await db.gameRoom.findUnique({ where: { id: roomId } }) : null;
+    if (room) {
+      const guest = await db.gameRoomMember.findFirst({
+        where: { roomId, guestId: { not: null } },
+      });
+      await db.gameRoom.delete({ where: { id: roomId } });
+      await db.gameConfig.delete({ where: { id: room.configId } });
+      if (guest?.guestId) {
+        await db.gameGuest.delete({ where: { id: guest.guestId } });
+        await db.session.delete({ where: { id: guest.guestId } });
+      }
+    }
+    await db.session.deleteMany({ where: { userId } });
+    await db.user.delete({ where: { id: userId } });
+    await db.$disconnect();
+  }
+});

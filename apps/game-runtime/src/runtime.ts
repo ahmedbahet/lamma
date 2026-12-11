@@ -1,4 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto';
+import { track } from '@lamma/analytics';
+import { events, gameMetrics } from '@lamma/event-contracts';
 import type { Redis } from 'ioredis';
 import type { Transaction, database } from '@lamma/database';
 import {
@@ -279,6 +281,17 @@ export class Runtime {
       await tx.gameSnapshot.create({ data: { matchId: id, stateVersion, frame: json(final) } });
       await tx.gameMatch.update({ where: { id }, data: { stateVersion, phase: final.phase } });
       await tx.gameRoom.update({ where: { id: match.roomId }, data: { phase: 'CLOSED' } });
+      await track({ name: gameMetrics.completed }, (payload) =>
+        tx.outboxEvent.create({
+          data: {
+            aggregateId: match.roomId,
+            correlationId: randomUUIDv7(),
+            eventType: events.gameMetric,
+            schemaVersion: 1,
+            payload,
+          },
+        }),
+      );
       await tx.outboxEvent.create({
         data: {
           aggregateId: id,

@@ -1,3 +1,13 @@
+model GameAnalytics {
+ eventId String @id @db.Uuid @map("event_id")
+ name String
+ roomId String @db.Uuid @map("room_id")
+ occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
+ // Aggregate funnel counts by event and time.
+ @@index([name,occurredAt])
+ @@map("game_analytics")
+}
+
 model GameDefinition {
  id String @id @default(uuid(7)) @db.Uuid
  slug String @unique
@@ -24,6 +34,10 @@ model GameConfig {
 }
 
 model GameRoom {
+ sourceMatchId String? @db.Uuid @map("source_match_id")
+ replayKind String? @map("replay_kind")
+ // Find invitations attributed to an earlier match.
+ @@index([sourceMatchId])
  id String @id @default(uuid(7)) @db.Uuid
  configId String @unique @db.Uuid @map("config_id")
  kind String
@@ -43,6 +57,8 @@ model GameGuest {
 }
 
 model GameRoomMember {
+ nickname String? @db.VarChar(24)
+ warmupAnswer String? @map("warmup_answer")
  guestId String? @map("guest_id") @db.Uuid
  @@unique([roomId, guestId])
  // Claim all seats for a registered guest.
@@ -126,6 +142,7 @@ model GameResult {
 }
 
 model QuestionBank {
+ importKey String? @unique @map("import_key")
  id String @id @default(uuid(7)) @db.Uuid
  definitionId String @db.Uuid @map("definition_id")
  status String @default("pending_review")

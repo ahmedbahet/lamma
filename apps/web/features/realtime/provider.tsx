@@ -9,6 +9,9 @@ import {
 import { events, durableEvent, presenceChanged, type EventEnvelope } from '@lamma/event-contracts';
 import { notices } from '@lamma/api-client';
 import { io } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
+const Connection = createContext<Socket | null>(null);
+export const useGameSocket = () => useContext(Connection);
 import { replay } from './replay';
 const Bus = createContext<Set<(event: EventEnvelope) => void> | null>(null);
 export function useSocketEvent(
@@ -53,6 +56,7 @@ export function UnreadBadge() {
   ) : null;
 }
 export function RealtimeProvider({ children }: { children: ReactNode }) {
+  const [connection, setConnection] = useState<Socket | null>(null);
   const [client] = useState(() => new QueryClient());
   const [bus] = useState(() => new Set<(event: EventEnvelope) => void>());
   useEffect(() => {
@@ -95,6 +99,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (result.data.eventType === events.presenceChanged) send(result.data);
       else void stream.live(result.data).catch(sync);
     });
+    setConnection(socket);
     socket.connect();
     const tick = setInterval(sync, 30000);
     return () => {
@@ -106,7 +111,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   }, [bus, client]);
   return (
     <QueryClientProvider client={client}>
-      <Bus.Provider value={bus}>{children}</Bus.Provider>
+      <Connection.Provider value={connection}>
+        <Bus.Provider value={bus}>{children}</Bus.Provider>
+      </Connection.Provider>
     </QueryClientProvider>
   );
 }
