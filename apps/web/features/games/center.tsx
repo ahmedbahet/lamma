@@ -101,6 +101,7 @@ export function Create({ slug }: { slug?: string }) {
     router = useRouter();
   const [game, setGame] = useState(choose(slug)),
     [accuracy, setAccuracy] = useState(false),
+    [category, setCategory] = useState(''),
     request = useRef('');
   const create = useMutation({
     mutationFn: () =>
@@ -113,7 +114,7 @@ export function Create({ slug }: { slug?: string }) {
           rounds: game === slugs[0] ? 10 : 2,
           timerMs: 15000,
           limit: 8,
-          categories: [],
+          categories: game === 'egyptian-movies' && category ? [category] : [],
           difficulty: 'easy',
           chat: false,
           spectators: false,
@@ -144,6 +145,20 @@ export function Create({ slug }: { slug?: string }) {
           </select>
         </label>
         <p>{game === slugs[0] ? c.trivia : game === slugs[1] ? c.friends : c.questionGame}</p>
+        {game === 'egyptian-movies' && (
+          <label>
+            {c.category}
+            <select
+              className="input"
+              value={category}
+              onChange={(event) => setCategory(event.currentTarget.value)}
+            >
+              <option value="">{c.allCategories}</option>
+              <option value="actors">{c.actors}</option>
+              <option value="periods">{c.periods}</option>
+            </select>
+          </label>
+        )}
         {game === slugs[0] && (
           <label>
             <input

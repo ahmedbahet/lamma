@@ -45,6 +45,7 @@ for (const [slug, count] of [
     try {
       await page.goto('/games/' + slug, { timeout: 90000 });
       await page.locator('a[href^="/games/create"]').click();
+      if (slug === 'egyptian-movies') await page.getByLabel('التصنيف').selectOption('actors');
       await button(page, 'اعمل أوضة').click();
       const input = page.getByLabel('كود الدعوة');
       await expect(input).toBeVisible({ timeout: 30000 });
