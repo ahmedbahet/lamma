@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. `realtime`: Socket.IO with Redis adapter, session-cookie auth on connect, a private room per user, server-side authorization for every room join, disconnect within seconds of session revocation.
+- [x] 1. `realtime`: Socket.IO with Redis adapter, session-cookie auth on connect, a private room per user, server-side authorization for every room join, disconnect within seconds of session revocation. — Socket.IO, Redis adapter, ioredis and test client link authenticated devices. Forged cookie, origin, guessed room, logout under five seconds, lint and types passed.
 - [ ] 2. Delivery: outbox → publisher → real-time fan-out. Durable per-user event stream with sequence numbers and a `sync since <sequence>` endpoint for missed events.
 - [ ] 3. Presence: Redis keys with TTL heartbeat; `presence.changed` filtered by privacy settings and blocks.
 - [ ] 4. Notifications: `notifications`, `notification_preferences`, `notification_deliveries`, `push_subscriptions`. Categories from §14.1; in-app + socket delivery; web push (VAPID) job; email through a provider interface (mailpit locally); quiet hours, dedupe, expiry; no sensitive previews by default.

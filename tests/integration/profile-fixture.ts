@@ -49,7 +49,7 @@ export async function fixture() {
         },
         body: JSON.stringify(body),
       });
-    return { id, username, request };
+    return { id, username, request, cookie };
   }
   async function close() {
     await app.close();
