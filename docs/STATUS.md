@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Shared question-game helpers extracted from trivia without changing behavior. — Linked localization for accepted text matching; 12 trivia, helper and Who Knows Me tests, game-module lint and root typecheck passed.
-- [ ] 2. Egyptian movies: categories, rising difficulty and text-only content.
+- [x] 2. Egyptian movies: categories, rising difficulty and text-only content. — Pure rules and fictional fixture tests passed (four tests, lint, types); registration, content and browser journey are pending step 7 and acceptance.
 - [ ] 3. Football quiz: source, review date and current-season flags.
 - [ ] 4. Guess emoji: accepted Arabic and English spellings.
 - [ ] 5. Finish the phrase: Egyptian sayings and spelling variants, no song lyrics.
