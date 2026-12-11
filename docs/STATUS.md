@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. Shared question-game helpers extracted from trivia without changing behavior.
+- [ ] 2. Egyptian movies: categories, rising difficulty and text-only content.
+- [ ] 3. Football quiz: source, review date and current-season flags.
+- [ ] 4. Guess emoji: accepted Arabic and English spellings.
+- [ ] 5. Finish the phrase: Egyptian sayings and spelling variants, no song lyrics.
+- [ ] 6. Riddles: optional hints reduce points; accepted answers.
+- [ ] 7. Twenty pending-review seeds per game; register all five in registry and game center.
 
 ## P05 completed steps
 
