@@ -12,7 +12,7 @@ import {
   type GameConfig,
   type Intent,
 } from '@lamma/game-engine';
-import { resolveGame, type Module } from '@lamma/game-modules';
+import { resolveGame, gameWithQuestions, needsQuestions, type Module } from '@lamma/game-modules';
 type DB = ReturnType<typeof database>;
 type State = Frame<unknown>;
 export type Match = Awaited<ReturnType<DB['gameMatch']['findUniqueOrThrow']>>;
@@ -27,6 +27,8 @@ export async function loadGame(tx: Transaction, roomId: string) {
   return {
     game: resolveGame(definition.slug, version.version),
     config: config.settings as GameConfig,
+    slug: definition.slug,
+    definitionId: definition.id,
   };
 }
 export async function recover(tx: Transaction, match: Match, game: Module) {
@@ -156,14 +158,58 @@ export class Runtime {
           data: { fence: { increment: 1 } },
         });
         if ((await this.redis.get(key)) !== token) throw Error('LEASE_LOST');
-        const { game, config } = await loadGame(tx, match.roomId);
+        const { game, config, slug, definitionId } = await loadGame(tx, match.roomId);
         if (match.phase === 'CREATED') {
           const players = await tx.gameRoomMember.findMany({
             where: { roomId: match.roomId, leftAt: null },
             select: { id: true },
             orderBy: { id: 'asc' },
           });
-          const frame = initialize(game, config, players, match.seed, this.clock);
+          let initialGame = game;
+          if (needsQuestions(slug)) {
+            const rows = await tx.questionBank.findMany({
+              where: {
+                definitionId,
+                OR:
+                  process.env.NODE_ENV === 'production'
+                    ? [{ status: 'approved' }]
+                    : [
+                        { status: 'approved' },
+                        {
+                          status: 'pending_review',
+                          importKey: { startsWith: 'p06-' },
+                          source: 'Synthetic test fixture',
+                        },
+                      ],
+              },
+              orderBy: { id: 'asc' },
+            });
+            const translations = await tx.questionTranslation.findMany({
+              where: { questionId: { in: rows.map((q) => q.id) }, locale: 'ar-EG' },
+            });
+            const byId = new Map(translations.map((t) => [t.questionId, t.content]));
+            initialGame = gameWithQuestions(
+              slug,
+              rows.flatMap((q) => {
+                const content = byId.get(q.id);
+                if (!content || typeof content !== 'object' || Array.isArray(content)) return [];
+                if (
+                  process.env.NODE_ENV === 'production' &&
+                  ['egyptian-movies', 'football-quiz'].includes(slug) &&
+                  !q.reviewedAt
+                )
+                  return [];
+                return [
+                  {
+                    ...content,
+                    source: q.source,
+                    reviewedAt: q.reviewedAt?.toISOString().slice(0, 10) ?? null,
+                  },
+                ];
+              }),
+            );
+          }
+          const frame = initialize(initialGame, config, players, match.seed, this.clock);
           await tx.gameSnapshot.create({
             data: { matchId: id, stateVersion: 0, frame: json(frame) },
           });

@@ -7,7 +7,7 @@ export type MovieQuestion = {
   options: { id: string; label: string }[];
   key: string;
   source: string;
-  reviewedAt: string;
+  reviewedAt: string | null;
 };
 export type State = {
   ids: string[];

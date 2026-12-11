@@ -14,7 +14,64 @@ export function resolveGame(id: string, version: string) {
 }
 import { trivia } from './egyptian-trivia';
 import { friends } from './who-knows-me';
+import { z } from 'zod';
+import { createMovies } from './egyptian-movies';
+import { createFootball } from './football-quiz';
+import { createEmoji } from './guess-emoji';
+import { createPhrase } from './finish-the-phrase';
+import { createRiddles } from './riddles';
+import { p06Slugs } from './p06-fixtures';
+
+const textQuestion = z.object({
+  id: z.string().min(1),
+  ar: z.string().min(1),
+  en: z.string().min(1),
+  accepted: z.array(z.string().min(1)).min(1),
+});
+const choiceQuestion = z
+  .object({
+    id: z.string().min(1),
+    ar: z.string().min(1),
+    en: z.string().min(1),
+    category: z.string().min(1),
+    difficulty: z.number().int(),
+    source: z.string().min(1),
+    reviewedAt: z.iso.date().nullable(),
+    options: z.array(z.object({ id: z.string().min(1), label: z.string().min(1) })).length(4),
+    key: z.string().min(1),
+  })
+  .refine(
+    (q) => new Set(q.options.map((o) => o.id)).size === 4 && q.options.some((o) => o.id === q.key),
+  );
+export function gameWithQuestions(slug: string, data: unknown[]): Module {
+  if (slug === 'egyptian-movies') return createMovies(z.array(choiceQuestion).parse(data));
+  if (slug === 'football-quiz')
+    return createFootball(
+      z.array(choiceQuestion.and(z.object({ currentSeason: z.boolean() }))).parse(data),
+    );
+  if (slug === 'guess-emoji') return createEmoji(z.array(textQuestion).parse(data));
+  if (slug === 'finish-the-phrase') return createPhrase(z.array(textQuestion).parse(data));
+  if (slug === 'riddles')
+    return createRiddles(
+      z
+        .array(
+          textQuestion.extend({ hint: z.object({ ar: z.string().min(1), en: z.string().min(1) }) }),
+        )
+        .parse(data),
+    );
+  throw Error('UNAVAILABLE');
+}
+export const needsQuestions = (slug: string) => (p06Slugs as readonly string[]).includes(slug);
 export const catalog = [
+  ...p06Slugs.map((id) => ({
+    id,
+    minPlayers: 2,
+    maxPlayers: 8,
+    minutes: 3,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['questions'],
+  })),
   {
     id: friends.id,
     minPlayers: 2,
@@ -36,3 +93,4 @@ export const catalog = [
 ];
 register(trivia);
 register(friends);
+for (const slug of p06Slugs) register(gameWithQuestions(slug, []));

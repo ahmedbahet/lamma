@@ -22,6 +22,11 @@ async function signIn(db: ReturnType<typeof database>, p: Page) {
 for (const [slug, count] of [
   ['egyptian-trivia', 10],
   ['who-knows-me', 2],
+  ['egyptian-movies', 2],
+  ['football-quiz', 2],
+  ['guess-emoji', 2],
+  ['finish-the-phrase', 2],
+  ['riddles', 2],
 ] as const)
   test('Arabic mobile match ' + slug, async ({ browser, page }) => {
     test.setTimeout(240000);
@@ -69,7 +74,9 @@ for (const [slug, count] of [
       for (let round = 1; round <= count; round++) {
         const match = page.getByTestId('match');
         await expect(match).toHaveAttribute('data-round', String(round), { timeout: 30000 });
-        const option = (p: Page) => p.locator('.choices button').first();
+        const textGame = ['guess-emoji', 'finish-the-phrase', 'riddles'].includes(slug);
+        const option = (p: Page) =>
+          textGame ? p.getByLabel('إجابتك') : p.locator('.choices button').first();
         await expect(option(page)).toBeEnabled({ timeout: 12000 });
         if (round === 2) {
           const seat = await match.getAttribute('data-me'),
@@ -82,12 +89,22 @@ for (const [slug, count] of [
           await expect(match).toHaveAttribute('data-score', score!);
           await expect(match).toHaveAttribute('data-deadline', deadline!);
         }
-        await option(page).click();
+        if (slug === 'riddles' && round === 1) {
+          await button(page, 'تلميح (يخصم ٥٠ نقطة)').click();
+          await expect(button(page, 'تلميح (يخصم ٥٠ نقطة)')).toHaveCount(0);
+        }
+        if (textGame) {
+          await option(page).fill('1');
+          await button(page, 'جاوب').click();
+        } else await option(page).click();
         await expect(page.getByText('إجابتك اتسجلت')).toBeVisible({ timeout: 5000 });
-        await option(peer).click({ timeout: 10000 });
+        if (textGame) {
+          await option(peer).fill('1');
+          await button(peer, 'جاوب').click();
+        } else await option(peer).click({ timeout: 10000 });
       }
       await expect(page.getByRole('heading', { name: 'النتيجة' })).toBeVisible({ timeout: 35000 });
-      if (count === 2) {
+      if (slug === 'who-knows-me') {
         await button(page, 'تحدّي لَمّة').click();
         const link = await page.getByLabel('افتح الدعوة').inputValue();
         expect(new URL(link).origin).toBe(origin);

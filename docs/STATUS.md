@@ -40,7 +40,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 4. Guess emoji: accepted Arabic and English spellings. — Six fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
 - [x] 5. Finish the phrase: Egyptian sayings and spelling variants, no song lyrics. — Six fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
 - [x] 6. Riddles: optional hints reduce points; accepted answers. — Seven fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
-- [ ] 7. Twenty pending-review seeds per game; register all five in registry and game center.
+- [ ] 7. Twenty pending-review seeds per game; register all five in registry and game center. — Wiring and fixture checks prepared; persisted-content integration and mobile journeys require verification.
 
 ## P05 completed steps
 

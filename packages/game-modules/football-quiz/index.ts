@@ -5,7 +5,7 @@ import type { MovieQuestion } from '../egyptian-movies/state';
 export type FootballQuestion = MovieQuestion & { currentSeason: boolean };
 const metadata = z.object({
   source: z.string().trim().min(1),
-  reviewedAt: z.iso.date(),
+  reviewedAt: z.iso.date().nullable(),
   currentSeason: z.boolean(),
 });
 
