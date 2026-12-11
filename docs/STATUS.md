@@ -8,7 +8,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 | Phase | Title | Status | Notes |
 |---|---|---|---|
-| P00 | Foundation and contracts | IN_PROGRESS | |
+| P00 | Foundation and contracts | IN_PROGRESS | All nine foundation steps implemented. Acceptance checks underway. |
 | P01 | Authentication and accounts | TODO | |
 | P02 | Permissions, profiles, media | TODO | |
 | P03 | Real-time backbone, notifications | TODO | |
@@ -42,7 +42,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 6. Outbox publisher in `worker` + BullMQ setup + one example job with idempotency and retry tests. — BullMQ runs bounded retries with durable event IDs and atomic receipts. Prisma generation, retry unit test, lint and types passed. Live concurrency test awaits Compose CI.
 - [x] 7. Web app shell: locale switch with RTL/LTR, dark/light/system theme, fonts, persistent header and five-tab bottom nav (Home, Games, Discover, Dating, Chats) with placeholder pages, desktop sidebar, PWA manifest and a service worker that never caches authenticated responses. — Tailwind, Lucide and bundled Cairo/Inter fonts support the responsive shell. UI tests, lint, types and the Edge journey passed, including RTL, themes and offline state.
 - [x] 8. CI workflow: lint, typecheck, unit, integration (compose services), build. — Restricted CI to PRs and main pushes. Trigger and required-command test, lint and types passed. Clean-run evidence follows on the PR.
-- [ ] 9. Docs: `docs/ARCHITECTURE.md` (one page), `docs/decisions/0001-stack.md`, fill the phase table in `docs/STATUS.md`.
+- [x] 9. Docs: `docs/ARCHITECTURE.md` (one page), `docs/decisions/0001-stack.md`, fill the phase table in `docs/STATUS.md`. — Documented startup, process boundaries, storage, retry semantics and stack choices. Verified all 23 phase rows and startup instructions.
+
+## P00 acceptance
+
+- Local pnpm dev returned HTTP 200 from all nine skeletons. Full Compose startup and queue delivery await CI because Docker is unavailable on this Windows checkout.
+- Edge passed Arabic RTL and English LTR navigation, dark/light/system preferences and offline feedback.
+- Clean checkout verification runs on the pull request.
 
 ## Backlog
 
