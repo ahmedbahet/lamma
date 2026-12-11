@@ -18,7 +18,8 @@
     "db:migrate": "pnpm --filter @lamma/database run migrate",
     "db:seed": "pnpm --filter @lamma/database run seed",
     "format": "prettier --write .",
-    "test:health": "tsx scripts/health.ts"
+    "test:health": "tsx scripts/health.ts",
+    "env:local": "node scripts/local-env.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
