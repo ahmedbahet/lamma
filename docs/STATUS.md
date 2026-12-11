@@ -36,7 +36,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 - [x] 1. `egyptian-trivia`: 10 questions, 4 options, 15 s, score `100 + floor(50 × remaining/limit)` for correct answers; accuracy-only mode flag; no repeat questions within a room. — Twelve engine and game tests, lint and types passed, including replay and hidden scores.
 - [x] 2. `who-knows-me`: rotating subject, private subject answer, predictions, reveal, skip without penalty. — Two seeded match tests, lint and types passed for private predictions, rotation and skips.
-- [ ] 3. Question admin API: CSV/JSON import into `question_bank` as `pending_review`; 50 seed trivia questions marked `pending_review`.
+- [x] 3. Question admin API: CSV/JSON import into `question_bank` as `pending_review`; 50 seed trivia questions marked `pending_review`. — Fifty bilingual pending seeds, CSV validation and concurrent MFA-gated imports passed on local PostgreSQL. Lint and types passed after widening seed types.
 - [ ] 4. Screens: `/games`, `/games/[slug]`, `/games/create`, `/game-room/[id]` (lobby + play), `/results/[id]`, `/games/history`.
 - [ ] 5. Lean guest route `/join/[token]`: nickname (Arabic, Latin, Franco digits) + warm-up question while waiting; minimal JS bundle.
 - [ ] 6. Results: rematch, challenge link that creates a new room with attribution to the sharer, server-rendered share card PNG with correct Arabic shaping, Open Graph tags on `/join/[token]`, Web Share API with download + copy fallback.

@@ -4,6 +4,20 @@ import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { results, createRoom, roomAction } from './games.repository';
+import { questionImport } from '@lamma/validation';
+import { importQuestions } from './questions.repository';
+@Controller('admin/questions')
+class QuestionsController {
+  constructor(@Inject(SessionService) readonly sessions: SessionService) {}
+  @Post('import')
+  upload(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id, _, sessionId) => {
+      validated(empty, req.query);
+      const input = validated(questionImport, req.body);
+      return this.sessions.repo.db.$transaction((tx) => importQuestions(tx, id, sessionId, input));
+    });
+  }
+}
 @Controller('rooms')
 class RoomsController {
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
@@ -60,5 +74,8 @@ class ResultsController {
     );
   }
 }
-@Module({ imports: [AuthModule], controllers: [RoomsController, ResultsController] })
+@Module({
+  imports: [AuthModule],
+  controllers: [RoomsController, ResultsController, QuestionsController],
+})
 export class GamesModule {}

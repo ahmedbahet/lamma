@@ -126,6 +126,7 @@ model GameResult {
 }
 
 model QuestionBank {
+ importKey String? @unique @map("import_key")
  id String @id @default(uuid(7)) @db.Uuid
  definitionId String @db.Uuid @map("definition_id")
  status String @default("pending_review")

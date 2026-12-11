@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { operation } from './profiles';
+import { imported, questionImport } from './questions';
 export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
@@ -83,6 +84,9 @@ export const gameDelivery = gameNotice.extend({
 });
 export const matchResults = z.strictObject({ scores: z.record(gameId, z.number().finite()) });
 export const gamePaths = {
+  '/api/v1/admin/questions/import': {
+    post: operation('importQuestions', imported, questionImport),
+  },
   '/api/v1/matches/{id}/results': {
     get: { ...operation('matchResults', matchResults), parameters },
   },

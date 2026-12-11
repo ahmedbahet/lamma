@@ -23,7 +23,7 @@ export async function respond(
   sessions: SessionService,
   req: Request,
   res: Response,
-  run: (id: string, guest: boolean) => Promise<unknown>,
+  run: (id: string, guest: boolean, sessionId: string) => Promise<unknown>,
   allowGuest = false,
 ) {
   res.statusCode = 200;
@@ -41,7 +41,7 @@ export async function respond(
         deviceLimit: 180,
         windowMs: 60000,
       });
-    const data = await run(id, !s.userId);
+    const data = await run(id, !s.userId, s.id);
     if (!res.writableEnded) res.end(JSON.stringify({ requestId, data }));
   } catch (error) {
     const status = {

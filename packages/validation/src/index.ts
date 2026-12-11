@@ -1,5 +1,6 @@
 import { gamePaths } from './games';
 export * from './games';
+export * from './questions';
 import { notificationPaths } from './notifications';
 export * from './notifications';
 import { streamPaths } from './stream';
