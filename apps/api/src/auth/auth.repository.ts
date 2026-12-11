@@ -5,6 +5,8 @@ import type { AuthInput } from '@lamma/validation';
 import { ChallengeRepository } from './challenge.repository';
 import { digest } from './challenge.service';
 import { requireActor, requireOwner } from './auth.policy';
+import { registrationState, transition } from './account.policy';
+import type { AccountState } from '@lamma/database';
 
 export class AuthRepository extends ChallengeRepository {
   constructor() {
@@ -56,6 +58,29 @@ export class AuthRepository extends ChallengeRepository {
       return this.rotate(tx, s, userId);
     });
   }
+  // Called only after the initiating module authorizes a privilege change.
+  async changeState(s: Session, to: AccountState, restrictedFeatures: string[] = []) {
+    const userId = requireActor(s);
+    return this.db.$transaction(async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      const state = transition(user.state, to);
+      if (state === 'RESTRICTED' && !restrictedFeatures.length) throw Error('INVALID_INPUT');
+      await tx.user.update({
+        where: { id: userId, state: user.state },
+        data: { state, restrictedFeatures: state === 'RESTRICTED' ? restrictedFeatures : [] },
+      });
+      await tx.session.updateMany({
+        where: { userId, id: { not: s.id }, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (['ACTIVE', 'RESTRICTED'].includes(state)) return this.rotate(tx, s, userId);
+      await tx.session.update({
+        where: { id: s.id, userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return null;
+    });
+  }
   async onModuleDestroy() {
     await this.db.$disconnect();
   }
@@ -105,7 +130,7 @@ export class AuthRepository extends ChallengeRepository {
       const phone = await this.consume(tx, s.id, input.id, 'register');
       const user = await tx.user.create({
         data: {
-          state: 'ACTIVE',
+          state: registrationState(),
           identities: {
             create: [
               { kind: 'phone', value: phone, verifiedAt: new Date() },
@@ -146,15 +171,13 @@ export class AuthRepository extends ChallengeRepository {
       take: limit + 1,
     });
     return {
-      items: rows
-        .slice(0, limit)
-        .map((row) => ({
-          id: row.id,
-          current: row.id === s.id,
-          createdAt: row.createdAt.toISOString(),
-          expiresAt: row.expiresAt.toISOString(),
-        })),
-      nextCursor: rows.length > limit ? rows[limit - 1]?.id : null,
+      items: rows.slice(0, limit).map((row) => ({
+        id: row.id,
+        current: row.id === s.id,
+        createdAt: row.createdAt.toISOString(),
+        expiresAt: row.expiresAt.toISOString(),
+      })),
+      nextCursor: rows.length > limit ? rows[limit - 1]!.id : null,
     };
   }
   async revoke(s: Session, id?: string) {
@@ -174,6 +197,10 @@ export class AuthRepository extends ChallengeRepository {
       const identity = await this.identity(tx, phone);
       if (!identity) return;
       const { userId } = identity;
+      const known = await tx.session.findFirst({
+        where: { userId, deviceHash: s.deviceHash, expiresAt: { gt: new Date() } },
+      });
+      if (!known) return;
       await tx.passwordCredential.update({ where: { userId }, data: { hash } });
       await tx.session.updateMany({
         where: { userId, revokedAt: null },

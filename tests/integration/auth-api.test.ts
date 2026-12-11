@@ -40,6 +40,13 @@ it('exercises registration, live verification, password login and session revoca
   try {
     await a.request('bootstrap');
     await b.request('bootstrap');
+    const before = a.headers();
+    const csrfDenied = await fetch(base + 'logout', {
+      method: 'POST',
+      headers: { ...before, origin: 'https://invalid.example', 'content-type': 'application/json' },
+      body: '{}',
+    });
+    expect(csrfDenied.status).toBe(403);
     const { id, code } = await a.request('verification/start', { phone, purpose: 'register' });
     ids.push(id);
     const query = '?id=' + id + '&purpose=register';
@@ -67,6 +74,16 @@ it('exercises registration, live verification, password login and session revoca
       marketing: false,
     });
     expect((await a.request('bootstrap')).authenticated).toBe(true);
+    expect((await fetch(base + 'sessions', { headers: before })).status).toBe(403);
+    const foreign = await db.session.create({
+      data: {
+        tokenHash: randomBytes(32).toString('hex'),
+        deviceHash: suffix,
+        expiresAt: new Date(Date.now() + 60000),
+      },
+    });
+    await a.request('sessions/revoke', { id: foreign.id }, 403);
+    await db.session.delete({ where: { id: foreign.id } });
     expect(await b.request('login', { phone, password: 'wrong' }, 400)).toEqual(
       await b.request('login', { phone: '+201000000001', password: 'wrong' }, 400),
     );
@@ -78,7 +95,10 @@ it('exercises registration, live verification, password login and session revoca
       id: devices.items.find((row: { current: boolean }) => !row.current).id,
     });
     await a.request('sessions', undefined, 403);
-    await b.request('logout', {});
+    await a.request('bootstrap');
+    await a.request('login', { phone, password });
+    await b.request('logout', { all: true });
+    await a.request('sessions', undefined, 403);
     expect((await b.request('bootstrap')).authenticated).toBe(false);
   } finally {
     await app.close();

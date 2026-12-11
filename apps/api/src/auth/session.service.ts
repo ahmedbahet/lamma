@@ -31,9 +31,18 @@ export class SessionService {
     const token = this.token(req);
     const existing = token && (await this.repo.active(token));
     if (existing) return { csrf: this.csrf(token), authenticated: !!existing.userId };
-    const device = randomBytes(32).toString('base64url');
+    const known = /(?:^|;\s*)lamma_device=([\w-]{43})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1];
+    const device = known ?? randomBytes(32).toString('base64url');
     const created = await this.repo.create(this.repo.db, digest(device));
     this.cookie(res, created.token);
+    if (!known)
+      res.appendHeader(
+        'Set-Cookie',
+        'lamma_device=' +
+          device +
+          '; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000' +
+          (this.config.NODE_ENV === 'production' ? '; Secure' : ''),
+      );
     return { csrf: this.csrf(created.token), authenticated: false };
   }
   async authenticate(req: IncomingMessage) {
