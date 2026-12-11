@@ -17,3 +17,11 @@ it('limits CI to pull requests and main pushes and runs every required check', (
     expect(workflow).toContain('run: pnpm ' + script + '\n');
   }
 });
+
+it('installs the pinned package manager before resolving workspace dependencies', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  expect(workflow).toContain('package-manager-cache: false');
+  expect(workflow).toMatch(
+    /npm install --global .*packageManager[\s\S]+pnpm install --frozen-lockfile/,
+  );
+});

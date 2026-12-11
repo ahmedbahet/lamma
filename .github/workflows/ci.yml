@@ -22,7 +22,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v4
+          package-manager-cache: false
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
       - run: pnpm install --frozen-lockfile --reporter=append-only
       - run: pnpm env:local
       - run: pnpm db:generate
@@ -45,5 +46,5 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: pnpm build
-      - if: always()
+      - if: always() && hashFiles('.env') != ''
         run: docker compose down --volumes
