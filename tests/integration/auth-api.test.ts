@@ -98,6 +98,14 @@ it('exercises registration, live verification, password login and session revoca
     );
     const devices = await b.request('sessions');
     expect(devices.items).toHaveLength(2);
+    const actor = await db.authIdentity.findFirstOrThrow({ where: { value: phone } });
+    const alerts = await db.outboxEvent.findMany({ where: { aggregateId: actor.userId } });
+    expect(alerts).toHaveLength(2);
+    expect(
+      alerts.every(
+        (row) => row.eventType === 'auth.login.new' && JSON.stringify(row.payload) === '{}',
+      ),
+    ).toBe(true);
     await b.request('sessions/revoke', {
       id: devices.items.find((row: { current: boolean }) => !row.current).id,
     });

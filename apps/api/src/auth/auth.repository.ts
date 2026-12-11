@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { usernameKey, type AuthInput } from '@lamma/validation';
 import { ChallengeRepository } from './challenge.repository';
 import { digest } from './challenge.service';
+import { recordLogin } from './events';
 import { requireActor, requireOwner } from './auth.policy';
 import { registrationState, transition } from './account.policy';
 import type { AccountState } from '@lamma/database';
@@ -112,7 +113,9 @@ export class AuthRepository extends ChallengeRepository {
       data: { revokedAt: new Date() },
     });
     if (!updated.count) throw Error('DENIED');
-    return this.create(tx, session.deviceHash, userId);
+    const created = await this.create(tx, session.deviceHash, userId);
+    if (session.userId !== userId) await recordLogin(tx, created.session);
+    return created;
   }
   identity(tx: Transaction, value: string) {
     return tx.authIdentity.findFirst({

@@ -91,6 +91,9 @@ export class AuthController {
       throw new ForbiddenException();
     });
     const { id, purpose } = this.auth.pipe.transform(req.query, 'verification/status');
+    await this.auth.risk.reserve('stream', session).catch(() => {
+      throw new ForbiddenException();
+    });
     const correlationId = randomUUIDv7();
     return timer(0, 1500).pipe(
       exhaustMap(() => this.auth.repo.status(session.id, id, purpose)),

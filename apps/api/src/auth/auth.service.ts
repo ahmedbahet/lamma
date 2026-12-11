@@ -7,6 +7,8 @@ import { AuthRepository } from './auth.repository';
 import { requireActor } from './auth.policy';
 import { ChallengeService } from './challenge.service';
 import { PasswordService } from './password.service';
+import { RateLimit, RiskService } from './risk.service';
+import { RiskRepository } from './risk.repository';
 export class AuthPipe {
   transform<K extends Operation>(raw: unknown, key: K) {
     const result = authRequests[key].safeParse(raw);
@@ -20,10 +22,18 @@ export class AuthService {
   readonly passwords = new PasswordService();
   readonly pipe = new AuthPipe();
   readonly challenges: ChallengeService;
+  readonly risk: RiskService;
   constructor(readonly repo: AuthRepository) {
     this.challenges = new ChallengeService(repo);
+    this.risk = new RiskService(new RiskRepository(repo.db));
   }
-  async run(key: Operation, raw: unknown, s: Session, setToken: (token: string) => void) {
+  @RateLimit()
+  async run(
+    key: Operation,
+    raw: unknown,
+    s: Session,
+    setToken: (token: string) => void,
+  ): Promise<unknown> {
     const parse = <K extends Operation>(k: K) => this.pipe.transform(raw, k);
     const ok = { ok: true };
     const repo = this.repo;

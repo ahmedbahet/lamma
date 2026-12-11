@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export const events = {
+  newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
   pageViewed: 'navigation.page_viewed',

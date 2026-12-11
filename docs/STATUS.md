@@ -43,7 +43,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 5. Sessions: HttpOnly secure cookie, rotation on login and privilege change, revocation, logout from all devices, CSRF protection. Account state machine from §3.5 with feature-specific restrictions. — Added device-bound recovery and privilege rotation. Lifecycle, feature restrictions, CSRF, stale cookies, foreign-session denial, logout-all, lint and types passed.
 - [x] 6. Passwords: Argon2id, minimum 15 characters, paste allowed, compromised-password check behind an interface (k-anonymity range API with an offline fallback list). — Used Node Argon2id and optional padded prefix lookup with offline fallback. Length, paste, hashing, mocked range, lint and types passed.
 - [x] 7. Usernames: 3–24 characters, normalized uniqueness, confusable-character check, reserved names, change cooldown. — Added Arabic and Latin username validation, reserved names and a 30-day cooldown. Confusable, concurrency, lint and type checks passed.
-- [ ] 8. Rate limits from §25.2, `security_events`, and a new-login alert written to the outbox.
+- [x] 8. Rate limits from §25.2, `security_events`, and a new-login alert written to the outbox. — Concurrent device, phone, session and polling limits, generic failures, transactional alerts, lint and types passed.
 - [ ] 9. Screens: `/welcome`, `/login`, `/auth/verify` (prefilled wa.me link, live status, anti-forwarding warning), `/register`, `/forgot-password`, `/reset-password`, `/onboarding` (skippable), `/settings/sessions`.
 - [ ] 10. [stretch] Passkey registration and login (WebAuthn) after first sign-in.
 
