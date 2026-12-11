@@ -41,7 +41,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 5. Guests: guest identity row with nullable `user_id` (claimable on registration), allowed only in private casual rooms. — Aligned expiry with the auth clock and UTC fixtures. Private-only joins, concurrent registration claim delivery, session rotation, auth regression, lint and types passed.
 - [x] 6. Socket protocol for `game.*` events; reconnect with last `stateVersion` returns a personalized snapshot. — Linked runtime, permissions and validation for authenticated commands and per-player views. Fixed a forbidden code field in room broadcasts. Socket isolation, duplicate submission, personalized replay, lint and types passed.
 - [x] 7. Results persisted exactly once (idempotency key per match) and exposed via `/matches/{id}/results`. — Eight simultaneous finishes produced one result and one notification event. HTTP member, outsider and block checks, lint and types passed.
-- [ ] 8. A tiny `test-counter` game module used only by engine tests.
+- [x] 8. A tiny `test-counter` game module used only by engine tests. — Added test-only Zod for strict counter intents. Two and four player runs, hidden views, real process kill, version 5 plus action replay, lint and types passed. Skipped unsupported versions before lease acquisition.
 
 ## P03 completed steps
 

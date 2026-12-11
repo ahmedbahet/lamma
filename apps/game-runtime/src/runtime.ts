@@ -305,12 +305,14 @@ export class Runtime {
           ],
         },
       },
-      select: { id: true, deadline: true, phase: true },
+      select: { id: true, roomId: true, deadline: true, phase: true },
     });
     const active = new Set(matches.map((m) => m.id));
     for (const id of this.owners.keys()) if (!active.has(id)) await this.drop(id);
-    for (const { id, deadline, phase } of matches) {
+    for (const { id, roomId, deadline, phase } of matches) {
       try {
+        // Skip versions this process cannot serve before competing for their leases.
+        if (!this.owners.has(id)) await loadGame(this.db, roomId);
         if (!(await this.acquire(id))) continue;
         if (phase === 'MATCH_FINISHED') await this.persist(id);
         else if (deadline && deadline.getTime() <= this.clock()) await this.advance(id);
