@@ -89,7 +89,12 @@ async function describe(tx: Transaction, roomId: string, memberId: string, code?
     ...(code ? { code } : {}),
     memberId,
     matchId: match?.id ?? null,
-    members: roster.map(({ id, host, ready }) => ({ id, host, ready })),
+    members: roster.map(({ id, host, ready, nickname }) => ({
+      id,
+      host,
+      ready,
+      ...(nickname ? { nickname } : {}),
+    })),
   });
 }
 async function rotate(tx: Transaction, roomId: string) {
@@ -171,6 +176,30 @@ export async function checkCode(tx: Transaction, roomId: string, code?: string) 
     }))
   )
     denied();
+}
+import type { GuestIntent } from '@lamma/validation';
+export async function guestEntry(tx: Transaction, id: string, guest: boolean, input: GuestIntent) {
+  if (input.op === 'join') {
+    const invite = await tx.gameInvite.findFirst({
+      where: { codeHash: hash(input.code), revokedAt: null, expiresAt: { gt: new Date() } },
+    });
+    if (!invite) return denied();
+    const room = await roomAction(tx, id, invite.roomId, { op: 'join', code: input.code }, guest);
+    if (!('memberId' in room) || room.kind !== 'PRIVATE_CASUAL') return denied();
+    await tx.gameRoomMember.update({
+      where: { id: room.memberId },
+      data: { nickname: input.nickname },
+    });
+    return { roomId: room.roomId };
+  }
+  const room = await roomAction(tx, id, input.roomId, { op: 'view' }, guest);
+  if (!('memberId' in room) || room.kind !== 'PRIVATE_CASUAL' || room.phase !== 'LOBBY')
+    return denied();
+  await tx.gameRoomMember.updateMany({
+    where: { id: room.memberId, warmupAnswer: null },
+    data: { warmupAnswer: input.option },
+  });
+  return { roomId: room.roomId, correct: 6 };
 }
 export async function roomAction(
   tx: Transaction,

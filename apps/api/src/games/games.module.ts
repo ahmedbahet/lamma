@@ -6,6 +6,8 @@ import { respond, validated, type Request, type Response } from '../profiles/pri
 import { results, createRoom, roomAction } from './games.repository';
 import { questionImport } from '@lamma/validation';
 import { importQuestions } from './questions.repository';
+import { guestEntry } from './games.repository';
+import { guestIntent, guestReply } from '@lamma/validation';
 @Controller('admin/questions')
 class QuestionsController {
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
@@ -20,6 +22,22 @@ class QuestionsController {
 }
 @Controller('rooms')
 class RoomsController {
+  @Post('guest')
+  guest(@Req() req: Request, @Res() res: Response) {
+    return respond(
+      this.sessions,
+      req,
+      res,
+      async (id, guest) => {
+        validated(empty, req.query);
+        const input = validated(guestIntent, req.body);
+        return guestReply.parse(
+          await this.sessions.repo.db.$transaction((tx) => guestEntry(tx, id, guest, input)),
+        );
+      },
+      true,
+    );
+  }
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
   @Post()
   create(@Req() req: Request, @Res() res: Response) {

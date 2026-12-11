@@ -66,6 +66,17 @@ it('binds a private seat to its anonymous session and claims it once after verif
       path = 'rooms/' + priv.roomId;
     expect((await post('rooms/' + pub.roomId, { op: 'join' })).status).toBe(404);
     expect((await post(path, { op: 'join' })).status).toBe(404);
+    const entry = { op: 'join', code: priv.code, nickname: 'نور 7amada' };
+    expect((await post('rooms/guest', { ...entry, nickname: '<script>' })).status).toBe(400);
+    expect((await post('rooms/guest', { ...entry, code: 'z'.repeat(32) })).status).toBe(404);
+    expect((await post('rooms/guest', entry)).status).toBe(200);
+    const warm = { op: 'warmup', roomId: priv.roomId, option: 'a' };
+    await Promise.all([post('rooms/guest', warm), post('rooms/guest', { ...warm, option: 'c' })]);
+    const seat = await db.gameRoomMember.findFirstOrThrow({
+      where: { roomId: priv.roomId, guestId: guest.id },
+    });
+    expect(seat.nickname).toBe(entry.nickname);
+    expect(['a', 'c']).toContain(seat.warmupAnswer);
     const join = { op: 'join', code: priv.code };
     const seats = await Promise.all(
       [1, 2].map(async () => {

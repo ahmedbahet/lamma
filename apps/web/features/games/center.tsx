@@ -219,7 +219,8 @@ export function Lobby({ id }: { id: string }) {
             {r.members.map((m, i) => (
               <div className="row" key={m.id}>
                 <span>
-                  {c.player} {i + 1} {m.id === me.id && c.you} {m.host && c.host}
+                  <bdi>{m.nickname ?? c.player + ' ' + (i + 1)}</bdi> {m.id === me.id && c.you}{' '}
+                  {m.host && c.host}
                 </span>
                 <strong className={m.ready ? 'highlight' : ''}>
                   {m.ready ? c.ready : c.unready}

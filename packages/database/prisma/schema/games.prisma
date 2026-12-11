@@ -43,6 +43,8 @@ model GameGuest {
 }
 
 model GameRoomMember {
+ nickname String? @db.VarChar(24)
+ warmupAnswer String? @map("warmup_answer")
  guestId String? @map("guest_id") @db.Uuid
  @@unique([roomId, guestId])
  // Claim all seats for a registered guest.

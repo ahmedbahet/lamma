@@ -5,6 +5,126 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/rooms/guest": {
+      "post": {
+        "operationId": "guestEntry",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "const": "join"
+                      },
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[\\w-]{32}$"
+                      },
+                      "nickname": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 24,
+                        "allOf": [
+                          {
+                            "pattern": "^[\\p{Script=Arabic}a-zA-Z0-9 ]+$"
+                          },
+                          {
+                            "pattern": "[\\p{L}]"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "code",
+                      "nickname"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "op": {
+                        "type": "string",
+                        "const": "warmup"
+                      },
+                      "roomId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "option": {
+                        "type": "string",
+                        "enum": [
+                          "a",
+                          "b",
+                          "c",
+                          "d"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "op",
+                      "roomId",
+                      "option"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "roomId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "correct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "roomId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/matches/history": {
       "get": {
         "operationId": "matchHistory",
@@ -542,6 +662,10 @@
                               },
                               "ready": {
                                 "type": "boolean"
+                              },
+                              "nickname": {
+                                "type": "string",
+                                "maxLength": 24
                               }
                             },
                             "required": [
@@ -718,6 +842,10 @@
                               },
                               "ready": {
                                 "type": "boolean"
+                              },
+                              "nickname": {
+                                "type": "string",
+                                "maxLength": 24
                               }
                             },
                             "required": [
@@ -991,6 +1119,10 @@
                                   },
                                   "ready": {
                                     "type": "boolean"
+                                  },
+                                  "nickname": {
+                                    "type": "string",
+                                    "maxLength": 24
                                   }
                                 },
                                 "required": [

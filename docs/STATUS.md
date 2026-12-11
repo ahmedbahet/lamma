@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. `who-knows-me`: rotating subject, private subject answer, predictions, reveal, skip without penalty. — Two seeded match tests, lint and types passed for private predictions, rotation and skips.
 - [x] 3. Question admin API: CSV/JSON import into `question_bank` as `pending_review`; 50 seed trivia questions marked `pending_review`. — Fifty bilingual pending seeds, CSV validation and concurrent MFA-gated imports passed on local PostgreSQL. Lint and types passed after widening seed types.
 - [x] 4. Screens: `/games`, `/games/[slug]`, `/games/create`, `/game-room/[id]` (lobby + play), `/results/[id]`, `/games/history`. — Both Arabic mobile matches reached results and history, including forced socket loss and seat, score and deadline recovery. History authorization, view validation, lint and types passed.
-- [ ] 5. Lean guest route `/join/[token]`: nickname (Arabic, Latin, Franco digits) + warm-up question while waiting; minimal JS bundle.
+- [x] 5. Lean guest route `/join/[token]`: nickname (Arabic, Latin, Franco digits) + warm-up question while waiting; minimal JS bundle. — Guest warm-up persisted in 9.856 s under 4× CPU and slow network throttling. Lobby, invalid invites, mixed nickname, concurrency, lint and types passed.
 - [ ] 6. Results: rematch, challenge link that creates a new room with attribution to the sharer, server-rendered share card PNG with correct Arabic shaping, Open Graph tags on `/join/[token]`, Web Share API with download + copy fallback.
 - [ ] 7. Analytics: `invite_opened`, `game_joined`, `warmup_answered`, `game_completed`, `challenge_shared`, `game_room_created`.
 

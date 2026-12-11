@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomUUIDv7, randomBytes, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { database } from '../../packages/database/src';
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -102,3 +102,81 @@ for (const [slug, count] of [
       await db.$disconnect();
     }
   });
+test('guest warm-up on a throttled phone', async ({ page, browser }) => {
+  test.setTimeout(180000);
+  const db = database(),
+    host = await browser.newPage(),
+    userId = await signIn(db, host);
+  let roomId = '';
+  try {
+    const csrf = (await (await host.request.get(origin + '/api/v1/auth/bootstrap')).json()).data
+      .csrf;
+    const room = (
+      await (
+        await host.request.post(origin + '/api/v1/rooms', {
+          headers: { origin, 'x-csrf-token': csrf },
+          data: {
+            requestId: randomUUIDv7(),
+            slug: 'egyptian-trivia',
+            version: '1',
+            kind: 'PRIVATE_CASUAL',
+            settings: {
+              limit: 4,
+              rounds: 10,
+              timerMs: 15000,
+              categories: [],
+              difficulty: 'easy',
+              spectators: false,
+              chat: false,
+            },
+          },
+        })
+      ).json()
+    ).data;
+    roomId = room.roomId;
+    const channel = await page.context().newCDPSession(page);
+    await channel.send('Network.enable');
+    await channel.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 300,
+      downloadThroughput: 90000,
+      uploadThroughput: 40000,
+    });
+    await channel.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const start = Date.now();
+    await page.goto('/join/' + room.code);
+    await page.getByLabel('اسمك في اللعبة').fill('نور 7amada');
+    await button(page, 'ادخل الأوضة').click();
+    await button(page, '٦').click();
+    await expect(page.getByRole('status')).toContainText('إجابتك اتسجلت');
+    const elapsed = Date.now() - start;
+    console.log('Warm-up ms', elapsed);
+    expect(elapsed).toBeLessThan(30000);
+    expect(
+      await db.gameRoomMember.count({
+        where: { roomId, nickname: 'نور 7amada', warmupAnswer: 'c' },
+      }),
+    ).toBe(1);
+    // End the slow-phone measurement before loading the full development app bundle.
+    await channel.detach();
+    await page.getByRole('link', { name: 'ادخل الأوضة' }).click();
+    await expect(page.getByText('نور 7amada')).toBeVisible({ timeout: 40000 });
+  } finally {
+    await host.close();
+    const room = roomId ? await db.gameRoom.findUnique({ where: { id: roomId } }) : null;
+    if (room) {
+      const guest = await db.gameRoomMember.findFirst({
+        where: { roomId, guestId: { not: null } },
+      });
+      await db.gameRoom.delete({ where: { id: roomId } });
+      await db.gameConfig.delete({ where: { id: room.configId } });
+      if (guest?.guestId) {
+        await db.gameGuest.delete({ where: { id: guest.guestId } });
+        await db.session.delete({ where: { id: guest.guestId } });
+      }
+    }
+    await db.session.deleteMany({ where: { userId } });
+    await db.user.delete({ where: { id: userId } });
+    await db.$disconnect();
+  }
+});

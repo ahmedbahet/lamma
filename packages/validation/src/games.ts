@@ -35,7 +35,14 @@ export const roomView = newRoom.omit({ requestId: true }).extend({
   memberId: gameId,
   matchId: gameId.nullable(),
   code: code.optional(),
-  members: z.array(z.strictObject({ id: gameId, host: z.boolean(), ready: z.boolean() })),
+  members: z.array(
+    z.strictObject({
+      id: gameId,
+      host: z.boolean(),
+      ready: z.boolean(),
+      nickname: z.string().max(24).optional(),
+    }),
+  ),
 });
 export const roomReply = z.union([roomView, z.strictObject({ left: z.literal(true) })]);
 const parameters = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(gameId) }];
@@ -101,7 +108,22 @@ export const partyView = z.strictObject({
 });
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;
+export const joinCode = code;
+export const nickname = z
+  .string()
+  .trim()
+  .min(1)
+  .max(24)
+  .regex(/^[\p{Script=Arabic}a-zA-Z0-9 ]+$/u)
+  .regex(/[\p{L}]/u);
+export const guestIntent = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('join'), code, nickname }),
+  z.strictObject({ op: z.literal('warmup'), roomId: gameId, option: z.enum(['a', 'b', 'c', 'd']) }),
+]);
+export type GuestIntent = z.infer<typeof guestIntent>;
+export const guestReply = z.strictObject({ roomId: gameId, correct: z.number().optional() });
 export const gamePaths = {
+  '/api/v1/rooms/guest': { post: operation('guestEntry', guestReply, guestIntent) },
   '/api/v1/matches/history': {
     get: {
       ...operation('matchHistory', historyPage),
