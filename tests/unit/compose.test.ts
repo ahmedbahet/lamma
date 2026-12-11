@@ -8,3 +8,12 @@ it('binds each published port to loopback and isolates queue storage', () => {
   expect(compose).toContain('noeviction');
   expect(compose).toContain('mc mb --ignore-existing');
 });
+
+it('lets the container evaluate the retry counter and checks even an already exited initializer', () => {
+  const compose = readFileSync('compose.yaml', 'utf8');
+  expect(compose).toContain('"$$attempt" -lt 60');
+  expect(compose).toContain('attempt=$$((attempt + 1))');
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  expect(workflow).toContain('docker compose ps -aq bucket-init');
+  expect(workflow).toContain('docker wait "$bucket_id"');
+});

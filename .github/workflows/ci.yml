@@ -34,8 +34,9 @@ jobs:
         run: |
           docker compose up -d
           docker compose up --wait --wait-timeout 120 postgres redis-cache redis-queue
-          docker compose wait bucket-init
-          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq bucket-init)")" = 0
+          bucket_id=$(docker compose ps -aq bucket-init)
+          test -n "$bucket_id"
+          test "$(docker wait "$bucket_id")" = 0
           curl -fsS --retry 15 --retry-connrefused http://127.0.0.1:9000/minio/health/ready
           curl -fsS --retry 15 --retry-connrefused http://127.0.0.1:8025/readyz
           curl -fsS --retry 15 --retry-connrefused http://127.0.0.1:7880/

@@ -49,7 +49,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - Local pnpm dev returned HTTP 200 from all nine skeletons. Full Compose startup and queue delivery await CI because Docker is unavailable on this Windows checkout.
 - Edge passed Arabic RTL and English LTR navigation, dark/light/system preferences and offline feedback.
 - Full local lint, typecheck, 10 unit tests and all nine builds passed. Local integration failed to reach PostgreSQL on 127.0.0.1:5432. Docker is unavailable.
-- The former repository rejected Actions startup due to billing. Its PR is untouched. On the new private origin, CI started and exposed a package-manager setup ordering failure. Disabled premature caching, installed the workspace-pinned pnpm and guarded teardown until local configuration exists.
+- The former repository rejected Actions startup due to billing. Its PR is untouched. On the new private origin, CI started and exposed a package-manager setup ordering failure. Disabled premature caching, installed the workspace-pinned pnpm and guarded teardown until local configuration exists. PostgreSQL and both Redis instances passed health checks. Escaped the bucket initializer counter and checked its container exit status even if it finished early.
 
 ## Backlog
 
