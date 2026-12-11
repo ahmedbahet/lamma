@@ -10,6 +10,12 @@
   },
   "dependencies": {
     "@lamma/config": "workspace:*",
+    "@lamma/api-client": "workspace:*",
+    "@lamma/validation": "workspace:*",
+    "@lamma/event-contracts": "workspace:*",
+    "@tanstack/react-query": "^5",
+    "react-hook-form": "^7",
+    "zustand": "^5",
     "next": "^16.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

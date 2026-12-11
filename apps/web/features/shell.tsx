@@ -94,7 +94,12 @@ export function Shell({
           {keys(tools).map((key) => {
             const Icon = tools[key];
             return (
-              <Link key={key} href={'/' + key} aria-label={t(key)} title={t(key)}>
+              <Link
+                key={key}
+                href={key === 'profile' ? '/settings/sessions' : '/' + key}
+                aria-label={t(key)}
+                title={t(key)}
+              >
                 <Icon />
               </Link>
             );
@@ -158,6 +163,9 @@ export function Placeholder({ page }: { page: keyof typeof icons }) {
           <section className="hero">
             <div>
               <h2>{t('tagline')}</h2>
+              <Link href="/welcome" className="button">
+                {t('auth.welcomeLink')}
+              </Link>
               <Link href="/games" className="button">
                 <Gamepad2 />
                 {t('play')}

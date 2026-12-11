@@ -8,10 +8,18 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     channel: process.platform === 'win32' ? 'msedge' : undefined,
   },
-  webServer: {
-    command: 'pnpm --filter @lamma/web dev',
-    url: 'http://127.0.0.1:3000/health',
-    timeout: 120000,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @lamma/api dev',
+      url: 'http://127.0.0.1:4000/health',
+      timeout: 120000,
+      reuseExistingServer: false,
+    },
+    {
+      command: 'pnpm --filter @lamma/web dev',
+      url: 'http://127.0.0.1:3000/health',
+      timeout: 120000,
+      reuseExistingServer: false,
+    },
+  ],
 });

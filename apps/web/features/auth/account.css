@@ -1,0 +1,175 @@
+body:has(.account-page) {
+  padding-inline: 0;
+}
+.account-page {
+  min-block-size: 100dvh;
+  display: grid;
+  align-content: center;
+  gap: var(--gap);
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: var(--gap);
+  padding-block-end: max(env(safe-area-inset-bottom), var(--gap));
+}
+.account-top,
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+.account-top a,
+.account-top button,
+.account-page .text-link,
+.account-page label:has(input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2 * var(--unit));
+  min-block-size: var(--touch);
+  color: var(--accent);
+  font-weight: 700;
+}
+.account-page .brand {
+  font-size: var(--heading);
+  color: var(--text);
+}
+.account-page .brand svg {
+  color: var(--accent);
+}
+.account-frame {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.account-frame .card {
+  border: 0;
+  padding: clamp(var(--gap), 4vw, calc(10 * var(--unit)));
+  min-inline-size: 0;
+  align-self: center;
+}
+.account-art {
+  isolation: isolate;
+  position: relative;
+  background: linear-gradient(140deg, var(--action), var(--hero));
+  color: var(--ink);
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  min-block-size: 9rem;
+  padding: var(--gap);
+}
+.account-art .friends {
+  position: absolute;
+  inset-inline-end: 1%;
+  inset-block-end: 6%;
+  inline-size: 45%;
+  max-block-size: 96%;
+}
+.account-art strong {
+  max-inline-size: 54%;
+  font-size: var(--heading);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.account-page h1 {
+  margin: 0 0 var(--gap);
+  font-size: var(--heading);
+  line-height: 1.5;
+}
+.account-stack,
+.account-page form {
+  display: grid;
+  gap: var(--gap);
+  min-inline-size: 0;
+}
+.account-page .field {
+  display: grid;
+  gap: var(--unit);
+  font-weight: 700;
+  min-inline-size: 0;
+}
+.account-page .input {
+  background: var(--background);
+  padding: calc(3 * var(--unit));
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-color: var(--muted);
+}
+.account-page .button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(2 * var(--unit));
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: center;
+  padding: calc(3 * var(--unit));
+}
+.account-page .quiet {
+  background: transparent;
+  border-color: var(--edge);
+  color: var(--accent);
+}
+.account-page .note,
+.account-page small {
+  font-size: var(--small);
+  color: var(--muted);
+}
+.account-page .notice,
+.account-page [role='alert'] {
+  border-inline-start: var(--unit) solid var(--rewards);
+  padding: calc(3 * var(--unit));
+  background: var(--background);
+  border-radius: var(--radius-sm);
+}
+.account-page .device {
+  padding-block: var(--gap);
+  border-block-end: 1px solid var(--edge);
+}
+.account-page input[type='checkbox'] {
+  accent-color: var(--action);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex-shrink: 0;
+}
+.account-page .check {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  color: var(--text);
+}
+.account-page .policy {
+  display: flex;
+  gap: var(--gap);
+  flex-wrap: wrap;
+  font-size: var(--small);
+}
+.account-page button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.account-page [role='status'] {
+  color: var(--accent);
+}
+@media (min-width: 760px) {
+  .account-frame {
+    grid-template-columns: 42% minmax(0, 1fr);
+    min-block-size: 34rem;
+  }
+  .account-art {
+    align-content: start;
+    padding: calc(8 * var(--unit));
+  }
+  .account-art strong {
+    font-size: var(--display);
+    max-inline-size: none;
+  }
+  .account-art .friends {
+    inline-size: 95%;
+    inset-inline-end: 2.5%;
+    inset-block-end: 8%;
+    max-block-size: 54%;
+  }
+}
