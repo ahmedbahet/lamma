@@ -1,4 +1,20 @@
 import { matchResults } from '@lamma/validation';
+import { historyPage } from '@lamma/validation';
+export async function history(tx: Transaction, id: string, cursor?: string) {
+  await eligible(tx, id, []);
+  const rows = await tx.$queryRaw<
+    { id: string; slug: string; score: number; date: Date }[]
+  >`SELECT m.id,d.slug,(r.result->'scores'->>p.id::text)::float8 AS score,r.created_at AS date
+FROM game_room_members p JOIN game_matches m ON m.room_id=p.room_id JOIN game_results r ON r.match_id=m.id
+JOIN game_rooms g ON g.id=p.room_id JOIN game_configs c ON g.config_id=c.id JOIN game_versions v ON v.id=c.version_id JOIN game_definitions d ON d.id=v.definition_id
+WHERE p.user_id=${id}::uuid AND p.left_at IS NULL AND m.phase='RESULTS_PERSISTED' AND (${cursor ?? null}::uuid IS NULL OR m.id<${cursor ?? null}::uuid)
+AND NOT EXISTS (SELECT 1 FROM game_room_members peer JOIN user_blocks b ON (b.owner_id=p.user_id AND b.target_id=peer.user_id) OR (b.target_id=p.user_id AND b.owner_id=peer.user_id) WHERE peer.room_id=p.room_id AND peer.left_at IS NULL)
+ORDER BY m.id DESC LIMIT 21`;
+  return historyPage.parse({
+    items: rows.slice(0, 20).map((r) => ({ ...r, date: r.date.toISOString() })),
+    nextCursor: rows.length > 20 ? rows[19]!.id : null,
+  });
+}
 export async function results(tx: Transaction, id: string, guest: boolean, matchId: string) {
   const match = await tx.gameMatch.findUnique({ where: { id: matchId } });
   if (!match || match.phase !== 'RESULTS_PERSISTED') return denied();
@@ -240,6 +256,11 @@ export async function roomAction(
         conflict();
       for (const id of otherIds) await eligible(tx, id, otherIds);
       resolveGame(game.slug, version.version);
+      if (game.slug === 'who-knows-me')
+        await tx.gameConfig.update({
+          where: { id: config.id },
+          data: { settings: { ...settings, rounds: roster.length } },
+        });
       await tx.gameMatch.create({ data: { roomId, seed: randomInt(2147483647) } });
       await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'STARTED' } });
       await tx.gameInvite.updateMany({

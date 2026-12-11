@@ -65,7 +65,11 @@ it('persists exactly one finish and returns only the authorized final scores', a
       scores: { [room.memberId]: 3, [peer.memberId]: 3 },
     });
     expect((await x.request(results)).status).toBe(404);
+    const history = async () => (await (await a.request('matches/history')).json()).data.items;
+    expect(await history()).toMatchObject([{ id: matchId, slug, score: 3 }]);
+    expect((await (await x.request('matches/history')).json()).data.items).toEqual([]);
     await db.userBlock.create({ data: { ownerId: b.id, targetId: a.id } });
+    expect(await history()).toEqual([]);
     expect((await a.request(results)).status).toBe(404);
   } finally {
     await owner.close();

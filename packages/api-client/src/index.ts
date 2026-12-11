@@ -7,3 +7,4 @@ export async function health(base: string) {
 }
 export * from './profiles';
 export * from './notifications';
+export * from './games';

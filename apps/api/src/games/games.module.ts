@@ -58,6 +58,13 @@ class RoomsController {
 }
 @Controller('matches')
 class ResultsController {
+  @Get('history')
+  list(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      const { cursor } = validated(historyQuery, req.query);
+      return this.sessions.repo.db.$transaction((tx) => history(tx, id, cursor));
+    });
+  }
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
   @Get(':id/results')
   get(@Req() req: Request, @Res() res: Response) {
@@ -79,3 +86,5 @@ class ResultsController {
   controllers: [RoomsController, ResultsController, QuestionsController],
 })
 export class GamesModule {}
+import { history } from './games.repository';
+import { historyQuery } from '@lamma/validation';

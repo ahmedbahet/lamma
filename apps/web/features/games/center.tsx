@@ -1,0 +1,336 @@
+'use client';
+import { useContext, useState, useRef, useEffect } from 'react';
+import { useGameSocket } from '../realtime/provider';
+import { gameDelivery } from '@lamma/validation';
+import { useQuery, useMutation, useInfiniteQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Brain, Users, ArrowUpRight, Trophy } from 'lucide-react';
+import { games } from '@lamma/api-client';
+import { gameCopy, load } from '@lamma/localization';
+import { Card, Button, Input, Skeleton } from '@lamma/ui';
+import type { RoomIntent } from '@lamma/validation';
+import { LocaleContext } from '../shell';
+import { Play, uuid } from './play';
+import './games.css';
+const slugs = ['egyptian-trivia', 'who-knows-me'] as const;
+const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
+function useCopy() {
+  const locale = useContext(LocaleContext);
+  return { c: gameCopy[locale], ...load(locale) };
+}
+function Failure({ error, retry }: { error: Error; retry: () => void }) {
+  const { t } = useCopy();
+  return (
+    <Card>
+      <p role="alert">
+        {['DENIED', 'NOT_FOUND'].includes(error.message) ? t('denied') : t('error')}
+      </p>
+      <Button onClick={retry}>{t('retry')}</Button>
+    </Card>
+  );
+}
+export function Center({ slug }: { slug?: string }) {
+  const { c, t } = useCopy();
+  return (
+    <section className="party">
+      <div className="hero">
+        <h1>{slug ? c[choose(slug)] : t('games')}</h1>
+        <p>{c.intro}</p>
+      </div>
+      {slugs
+        .filter((s) => !slug || slug === s)
+        .map((s) => {
+          const Icon = s === slugs[0] ? Brain : Users;
+          return (
+            <Link key={s} className="card" href={slug ? '/games/create?game=' + s : '/games/' + s}>
+              <div className="row highlight">
+                <Icon size={32} />
+                <span>{c.players}</span>
+                <ArrowUpRight />
+              </div>
+              <h2>{c[s]}</h2>
+              <p>{s === slugs[0] ? c.trivia : c.friends}</p>
+              <span className="button">{slug ? c.create : c.play}</span>
+            </Link>
+          );
+        })}
+      {!slug && (
+        <>
+          <div className="row">
+            <Link href="/games/create">{c.create}</Link>
+            <Link href="/games/history">
+              <Trophy />
+              {c.history}
+            </Link>
+          </div>
+          <form
+            action={(data) => {
+              const token = String(data.get('code')).trim();
+              if (/^[\w-]{32}$/.test(token)) location.assign('/join/' + token);
+            }}
+          >
+            <Input
+              name="code"
+              aria-label={c.code}
+              placeholder={c.code}
+              pattern={'[a-zA-Z0-9_\\-]{32}'}
+              required
+            />
+            <Button type="submit">{c.join}</Button>
+          </form>
+          <p>
+            {[c.quick, c.find, c.ranked].join(' · ')} — {t('soon')}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+export function Create({ slug }: { slug?: string }) {
+  const { c } = useCopy(),
+    router = useRouter();
+  const [game, setGame] = useState(choose(slug)),
+    [accuracy, setAccuracy] = useState(false),
+    request = useRef('');
+  const create = useMutation({
+    mutationFn: () =>
+      games.create({
+        slug: game,
+        requestId: (request.current ||= uuid()),
+        version: '1',
+        kind: 'PRIVATE_CASUAL',
+        settings: {
+          rounds: game === slugs[0] ? 10 : 2,
+          timerMs: 15000,
+          limit: 8,
+          categories: [],
+          difficulty: 'easy',
+          chat: false,
+          spectators: false,
+          accuracyOnly: accuracy,
+        },
+      }),
+    onSuccess: (r) => {
+      if (r.code) sessionStorage.setItem(r.roomId, r.code);
+      router.push('/game-room/' + r.roomId);
+    },
+  });
+  return (
+    <section className="party">
+      <h1>{c.create}</h1>
+      <Card>
+        <label>
+          {c.private}
+          <select
+            className="input"
+            value={game}
+            onChange={(e) => setGame(choose(e.currentTarget.value))}
+          >
+            {slugs.map((s) => (
+              <option key={s} value={s}>
+                {c[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>{c[game === slugs[0] ? 'trivia' : 'friends']}</p>
+        {game === slugs[0] && (
+          <label>
+            <input
+              type="checkbox"
+              checked={accuracy}
+              onChange={(e) => setAccuracy(e.target.checked)}
+            />
+            {c.accuracy}
+          </label>
+        )}
+        <Button disabled={create.isPending} onClick={() => create.mutate()}>
+          {c.create}
+        </Button>
+        {create.error && <Failure error={create.error} retry={() => create.mutate()} />}
+      </Card>
+    </section>
+  );
+}
+export function Lobby({ id }: { id: string }) {
+  const { c, t } = useCopy(),
+    [code, setCode] = useState(''),
+    [copied, setCopied] = useState(false);
+  const q = useQuery({
+    queryKey: ['games', 'room', id],
+    queryFn: async () => {
+      const r = await games.room(id);
+      setCode(sessionStorage.getItem(id) ?? '');
+      return r;
+    },
+    refetchInterval: (q) => (q.state.data?.matchId ? false : 1600),
+    refetchIntervalInBackground: true,
+    retry: false,
+  });
+  const socket = useGameSocket(),
+    refresh = q.refetch;
+  useEffect(() => {
+    if (!socket) return;
+    const listen = (name: string, raw: unknown) => {
+      const parsed = gameDelivery.safeParse(raw);
+      if (
+        parsed.success &&
+        parsed.data.eventType === name &&
+        parsed.data.aggregateId === id &&
+        parsed.data.payload.scope === 'room'
+      )
+        void refresh();
+    };
+    socket.onAny(listen);
+    return () => {
+      socket.offAny(listen);
+    };
+  }, [socket, id, refresh]);
+  const change = useMutation({
+    mutationFn: (a: RoomIntent) => games.room(id, a),
+    onSuccess: (r) => {
+      if (r.code) {
+        sessionStorage.setItem(id, r.code);
+        setCode(r.code);
+        setCopied(false);
+      }
+      void q.refetch();
+    },
+  });
+  if (q.error) return <Failure error={q.error} retry={() => void q.refetch()} />;
+  const r = q.data;
+  if (!r) return <Skeleton label={t('loading')} />;
+  const me = r.members.find((m) => m.id === r.memberId)!;
+  return (
+    <section className="party">
+      <h1>{c[choose(r.slug)]}</h1>
+      {r.matchId ? (
+        <Play room={r} />
+      ) : (
+        <>
+          <Card>
+            <div className="row">
+              <h2>{c.private}</h2>
+              <strong>
+                {r.members.length} / {r.settings.limit}
+              </strong>
+            </div>
+            {r.members.map((m, i) => (
+              <div className="row" key={m.id}>
+                <span>
+                  {c.player} {i + 1} {m.id === me.id && c.you} {m.host && c.host}
+                </span>
+                <strong className={m.ready ? 'highlight' : ''}>
+                  {m.ready ? c.ready : c.unready}
+                </strong>
+              </div>
+            ))}
+            <Button
+              disabled={change.isPending}
+              onClick={() => change.mutate({ op: 'ready', ready: !me.ready })}
+            >
+              {me.ready ? c.unready : c.ready}
+            </Button>
+            {me.host && (
+              <Button
+                disabled={
+                  change.isPending || r.members.length < 2 || r.members.some((m) => !m.ready)
+                }
+                onClick={() => change.mutate({ op: 'start' })}
+              >
+                {c.start}
+              </Button>
+            )}
+          </Card>
+          {me.host && (
+            <Card>
+              {code && (
+                <>
+                  <Input aria-label={c.code} readOnly value={code} />
+                  <Button
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(location.origin + '/join/' + code);
+                      setCopied(true);
+                    }}
+                  >
+                    {copied ? c.copied : c.copy}
+                  </Button>
+                </>
+              )}
+              <button onClick={() => change.mutate({ op: 'invite' })}>{c.invite}</button>
+            </Card>
+          )}
+          {change.error && (
+            <Failure error={change.error} retry={() => change.mutate(change.variables!)} />
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+export function Results({ id }: { id: string }) {
+  const { c, t } = useCopy();
+  const q = useQuery({
+    queryKey: ['games', 'results', id],
+    queryFn: () => games.results(id),
+    retry: false,
+  });
+  if (q.error) return <Failure error={q.error} retry={() => void q.refetch()} />;
+  if (!q.data) return <Skeleton label={t('loading')} />;
+  const ranking = Object.entries(q.data.scores)
+    .map(([id, score], i) => ({ id, score, i }))
+    .sort((a, b) => b.score - a.score);
+  return (
+    <section className="party">
+      <div className="hero">
+        <Trophy />
+        <h1>{c.results}</h1>
+      </div>
+      <Card>
+        {ranking.map(({ id, score, i }, rank) => (
+          <div key={id} className="row">
+            <span>
+              {rank + 1} · {c.player} {i + 1}
+            </span>
+            <strong>
+              {score} {c.points}
+            </strong>
+          </div>
+        ))}
+      </Card>
+      <Link href="/games">{t('games')}</Link>
+    </section>
+  );
+}
+export function History() {
+  const { c, t } = useCopy();
+  const q = useInfiniteQuery({
+    queryKey: ['games', 'history'],
+    queryFn: ({ pageParam }) => games.history(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (p) => p.nextCursor,
+    retry: false,
+  });
+  return (
+    <section className="party">
+      <h1>{c.history}</h1>
+      {q.error ? (
+        <Failure error={q.error} retry={() => void q.refetch()} />
+      ) : !q.data ? (
+        <Skeleton label={t('loading')} />
+      ) : !q.data.pages[0]?.items.length ? (
+        <p>{t('empty')}</p>
+      ) : (
+        q.data.pages.flatMap((p) =>
+          p.items.map((m) => (
+            <Link key={m.id} className="card" href={'/results/' + m.id}>
+              {c[choose(m.slug)]} · {m.date.slice(0, 10)} · {m.score} {c.points}
+            </Link>
+          )),
+        )
+      )}
+      {q.hasNextPage && <Button onClick={() => void q.fetchNextPage()}>{c.more}</Button>}
+    </section>
+  );
+}

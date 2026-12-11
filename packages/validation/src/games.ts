@@ -83,7 +83,31 @@ export const gameDelivery = gameNotice.extend({
   ]),
 });
 export const matchResults = z.strictObject({ scores: z.record(gameId, z.number().finite()) });
+export const historyQuery = z.strictObject({ cursor: gameId.optional() });
+export const historyPage = z.strictObject({
+  items: z.array(
+    z.strictObject({ id: gameId, slug: z.string(), score: z.number(), date: z.iso.datetime() }),
+  ),
+  nextCursor: gameId.nullable(),
+});
+export const partyView = z.strictObject({
+  ar: z.string(),
+  en: z.string(),
+  options: z.array(z.strictObject({ id: z.string(), label: z.string() })).length(4),
+  scores: matchResults.shape.scores,
+  answered: z.boolean(),
+  subject: gameId.optional(),
+  correct: z.string().nullable().optional(),
+});
+export type PartyView = z.infer<typeof partyView>;
+export type RoomView = z.infer<typeof roomView>;
 export const gamePaths = {
+  '/api/v1/matches/history': {
+    get: {
+      ...operation('matchHistory', historyPage),
+      parameters: [{ name: 'cursor', in: 'query', schema: z.toJSONSchema(gameId) }],
+    },
+  },
   '/api/v1/admin/questions/import': {
     post: operation('importQuestions', imported, questionImport),
   },
