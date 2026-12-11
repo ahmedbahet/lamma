@@ -1,5 +1,9 @@
 import { z } from 'zod';
+export const streamChannel = 'lamma:stream:v1';
 export const events = {
+  presenceChanged: 'presence.changed',
+  notificationCreated: 'notification.created',
+  notificationRequested: 'notification.requested',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
@@ -16,6 +20,47 @@ export const eventEnvelope = z.strictObject({
   payload: z.json(),
 });
 export type EventEnvelope = z.infer<typeof eventEnvelope>;
+export const presenceChanged = eventEnvelope.extend({
+  eventType: z.literal(events.presenceChanged),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({ online: z.boolean() }),
+});
+export const loginEvent = eventEnvelope.extend({
+  eventType: z.literal(events.newLogin),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
+export const categories = [
+  'social',
+  'messaging',
+  'games',
+  'dating',
+  'rooms',
+  'rewards',
+  'communities',
+  'security',
+  'system',
+] as const;
+export const notificationRequest = eventEnvelope.extend({
+  eventType: z.literal(events.notificationRequested),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({
+    category: z.enum(categories),
+    actorId: z.uuidv7().optional(),
+    conversationId: z.uuidv7().optional(),
+    expiresAt: z.iso.datetime(),
+  }),
+});
+export const notificationCreated = eventEnvelope.extend({
+  eventType: z.literal(events.notificationCreated),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({ id: z.uuidv7() }),
+});
+export const durableEvent = z.discriminatedUnion('eventType', [
+  loginEvent.extend({ sequence: z.int().positive() }),
+  notificationCreated.extend({ sequence: z.int().positive() }),
+]);
+export type DurableEvent = z.infer<typeof durableEvent>;
 export const verificationUpdated = eventEnvelope.extend({
   eventType: z.literal(events.verificationUpdated),
   schemaVersion: z.literal(1),

@@ -24,6 +24,10 @@ enum IdentityKind {
 }
 
 model User {
+  stream UserEvent[]
+  notifications Notification[]
+  notificationPreferences NotificationPreference?
+  subscriptions PushSubscription[]
   assets MediaAsset[]
   outgoingBlocks UserBlock[] @relation("BlockOwner")
   incomingBlocks UserBlock[] @relation("BlockTarget")

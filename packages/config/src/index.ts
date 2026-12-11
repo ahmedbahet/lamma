@@ -24,6 +24,18 @@ const schema = z
     WHATSAPP_APP_SECRET: z.string().optional(),
     PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
     AGE_ASSURANCE_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    VAPID_PUBLIC_KEY: z
+      .string()
+      .regex(/^[\w-]{87}$/)
+      .optional(),
+    VAPID_PRIVATE_KEY: z
+      .string()
+      .regex(/^[\w-]{43}$/)
+      .optional(),
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^mailto:[^\s@]+@[^\s@]+$/)
+      .optional(),
     EMAIL_PROVIDER: z.enum(['local', 'mock', 'disabled']).default('local'),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),

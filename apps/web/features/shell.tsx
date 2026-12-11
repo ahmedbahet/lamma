@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { type Locale, load } from '@lamma/localization';
 import { Card, EmptyState, OfflineBanner, ErrorState, Skeleton } from '@lamma/ui';
+import { RealtimeProvider, UnreadBadge } from './realtime/provider';
 import { Gathering } from './gathering';
 const navigation = {
   home: House,
@@ -76,76 +77,83 @@ export function Shell({
   }
   return (
     <LocaleContext.Provider value={language}>
-      <header>
-        <Link className="brand" href="/home">
-          <svg viewBox="0 0 40 40" width="36" aria-hidden="true">
-            <rect x="1" y="1" width="38" height="38" rx="14" fill="var(--primary)" />
-            <path
-              d="M10 21q10 16 20 0M15 13v3m10-3v3"
-              stroke="var(--ink)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </svg>
-          {t('brand')}
-        </Link>
-        <div className="tools">
-          {keys(tools).map((key) => {
-            const Icon = tools[key];
+      <RealtimeProvider>
+        <header>
+          <Link className="brand" href="/home">
+            <svg viewBox="0 0 40 40" width="36" aria-hidden="true">
+              <rect x="1" y="1" width="38" height="38" rx="14" fill="var(--primary)" />
+              <path
+                d="M10 21q10 16 20 0M15 13v3m10-3v3"
+                stroke="var(--ink)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+            {t('brand')}
+          </Link>
+          <div className="tools">
+            {keys(tools).map((key) => {
+              const Icon = tools[key];
+              return (
+                <Link
+                  key={key}
+                  href={key === 'profile' ? '/profile/me' : '/' + key}
+                  aria-label={t(key)}
+                  title={t(key)}
+                >
+                  <Icon />
+                  {key === 'notifications' && <UnreadBadge />}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="prefs">
+            <button type="button" onClick={toggle} aria-label={t('switchLanguage')}>
+              <Languages />
+              <span>{t('switchLanguage')}</span>
+            </button>
+            <label>
+              <Theme />
+              <select
+                value={mode}
+                aria-label={t('theme')}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  document.documentElement.dataset.theme = value;
+                  save('theme', value);
+                  setMode(value);
+                }}
+              >
+                {(['dark', 'light', 'system'] as const).map((v) => (
+                  <option key={v} value={v}>
+                    {t(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </header>
+        <nav aria-label={t('nav')}>
+          {keys(navigation).map((key) => {
+            const Icon = navigation[key];
             return (
               <Link
                 key={key}
-                href={key === 'profile' ? '/profile/me' : '/' + key}
-                aria-label={t(key)}
-                title={t(key)}
+                href={'/' + key}
+                aria-current={path === '/' + key ? 'page' : undefined}
               >
                 <Icon />
+                {t(key)}
               </Link>
             );
           })}
-        </div>
-        <div className="prefs">
-          <button type="button" onClick={toggle} aria-label={t('switchLanguage')}>
-            <Languages />
-            <span>{t('switchLanguage')}</span>
-          </button>
-          <label>
-            <Theme />
-            <select
-              value={mode}
-              aria-label={t('theme')}
-              onChange={(e) => {
-                const value = e.target.value;
-                document.documentElement.dataset.theme = value;
-                save('theme', value);
-                setMode(value);
-              }}
-            >
-              {(['dark', 'light', 'system'] as const).map((v) => (
-                <option key={v} value={v}>
-                  {t(v)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </header>
-      <nav aria-label={t('nav')}>
-        {keys(navigation).map((key) => {
-          const Icon = navigation[key];
-          return (
-            <Link key={key} href={'/' + key} aria-current={path === '/' + key ? 'page' : undefined}>
-              <Icon />
-              {t(key)}
-            </Link>
-          );
-        })}
-      </nav>
-      <main>
-        {offline && <OfflineBanner>{t('offline')}</OfflineBanner>}
-        {children}
-      </main>
+        </nav>
+        <main>
+          {offline && <OfflineBanner>{t('offline')}</OfflineBanner>}
+          {children}
+        </main>
+      </RealtimeProvider>
     </LocaleContext.Provider>
   );
 }

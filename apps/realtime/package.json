@@ -10,6 +10,15 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
-    "@lamma/config": "workspace:*"
+    "@lamma/event-contracts": "workspace:*",
+    "@lamma/config": "workspace:*",
+    "@lamma/database": "workspace:*",
+    "@lamma/permissions": "workspace:*",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "ioredis": "^6.1.1",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

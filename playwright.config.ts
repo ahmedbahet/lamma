@@ -10,6 +10,16 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: 'pnpm --filter @lamma/realtime dev',
+      url: 'http://127.0.0.1:4001/health',
+      timeout: 120000,
+    },
+    {
+      command: 'pnpm --filter @lamma/worker dev',
+      url: 'http://127.0.0.1:4003/health',
+      timeout: 120000,
+    },
+    {
       command: 'pnpm --filter @lamma/media-worker dev',
       url: 'http://127.0.0.1:4004/health',
       timeout: 120000,

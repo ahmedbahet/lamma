@@ -1,0 +1,10 @@
+model UserEvent {
+  eventId String @id @map("event_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  sequence Int
+  envelope Json
+  // Ordered sync for a single authenticated recipient.
+  @@unique([userId,sequence])
+  @@map("user_events")
+}

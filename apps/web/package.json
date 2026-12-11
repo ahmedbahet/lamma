@@ -9,27 +9,28 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
-    "@lamma/config": "workspace:*",
-    "@simplewebauthn/browser": "^13",
+    "@fontsource-variable/cairo": "^5",
+    "@fontsource-variable/inter": "^5",
     "@lamma/api-client": "workspace:*",
-    "@lamma/validation": "workspace:*",
+    "@lamma/config": "workspace:*",
     "@lamma/event-contracts": "workspace:*",
+    "@lamma/localization": "workspace:*",
+    "@lamma/ui": "workspace:*",
+    "@lamma/validation": "workspace:*",
+    "@simplewebauthn/browser": "^13",
     "@tanstack/react-query": "^5",
-    "react-hook-form": "^7",
-    "zustand": "^5",
+    "lucide-react": "^0.577.0",
     "next": "^16.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@lamma/ui": "workspace:*",
-    "@lamma/localization": "workspace:*",
-    "lucide-react": "^0.577.0",
-    "@fontsource-variable/cairo": "^5",
-    "@fontsource-variable/inter": "^5"
+    "react-hook-form": "^7",
+    "socket.io-client": "4.8.4",
+    "zustand": "^5"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4.2",
     "tailwindcss": "^4.2"
   }
 }
