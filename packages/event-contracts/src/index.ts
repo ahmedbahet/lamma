@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export const events = {
+  verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
   pageViewed: 'navigation.page_viewed',
 } as const;
@@ -14,6 +15,11 @@ export const eventEnvelope = z.strictObject({
   payload: z.json(),
 });
 export type EventEnvelope = z.infer<typeof eventEnvelope>;
+export const verificationUpdated = eventEnvelope.extend({
+  eventType: z.literal(events.verificationUpdated),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({ status: z.enum(['verified', 'expired']) }),
+});
 export const ping = eventEnvelope.extend({
   eventType: z.literal(events.foundationPing),
   schemaVersion: z.literal(1),

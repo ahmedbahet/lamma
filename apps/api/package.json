@@ -19,6 +19,7 @@
     "@lamma/validation": "workspace:*",
     "@lamma/auth-gateway": "workspace:*",
     "@lamma/database": "workspace:*",
-    "@lamma/permissions": "workspace:*"
+    "@lamma/permissions": "workspace:*",
+    "@lamma/event-contracts": "workspace:*"
   }
 }

@@ -72,6 +72,9 @@ importers:
       '@lamma/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@lamma/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
       '@lamma/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions

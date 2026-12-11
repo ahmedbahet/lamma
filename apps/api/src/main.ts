@@ -1,5 +1,6 @@
 import { healthResponse } from '@lamma/validation';
 import 'reflect-metadata';
+import { AuthModule } from './auth/auth.module';
 import { Controller, Get, Header, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { environment } from '@lamma/config';
@@ -11,9 +12,14 @@ class HealthController {
     return healthResponse.parse({ status: 'ok', service: 'api' });
   }
 }
-@Module({ controllers: [HealthController] })
+@Module({ controllers: [HealthController], imports: [AuthModule] })
 class ApiModule {}
-const { port } = environment('api');
-const app = await NestFactory.create(ApiModule, { logger: ['error', 'warn'] });
-app.setGlobalPrefix('api/v1', { exclude: ['health'] });
-await app.listen(port, '127.0.0.1');
+export async function createApi() {
+  const app = await NestFactory.create(ApiModule, { rawBody: true, logger: ['error', 'warn'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['health'] });
+  return app;
+}
+if (process.argv[1]?.replaceAll('\\', '/').match(/\/api\/src\/main\.(ts|js)$/)) {
+  const { port } = environment('api');
+  await (await createApi()).listen(port, '127.0.0.1');
+}

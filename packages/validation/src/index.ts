@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { authPaths } from './auth';
+export * from './auth';
 export const healthResponse = z.strictObject({
   status: z.literal('ok'),
   service: z.string().min(1),
@@ -17,6 +19,7 @@ export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
+    ...authPaths,
     '/health': {
       get: {
         operationId: 'health',
