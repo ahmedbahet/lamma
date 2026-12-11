@@ -1,0 +1,146 @@
+model GameDefinition {
+ id String @id @default(uuid(7)) @db.Uuid
+ slug String @unique
+ enabled Boolean @default(false)
+ @@map("game_definitions")
+}
+
+model GameVersion {
+ id String @id @default(uuid(7)) @db.Uuid
+ definitionId String @db.Uuid @map("definition_id")
+ version String
+ minPlayers Int @map("min_players")
+ maxPlayers Int @map("max_players")
+ guestsAllowed Boolean @map("guests_allowed") @default(false)
+ @@unique([definitionId, version])
+ @@map("game_versions")
+}
+
+model GameConfig {
+ id String @id @default(uuid(7)) @db.Uuid
+ versionId String @db.Uuid @map("version_id")
+ settings Json
+ @@map("game_configs")
+}
+
+model GameRoom {
+ id String @id @default(uuid(7)) @db.Uuid
+ configId String @unique @db.Uuid @map("config_id")
+ kind String
+ phase String @default("LOBBY")
+ createdAt DateTime @db.Timestamptz(3) @map("created_at") @default(now())
+ creatorId String @db.Uuid @map("creator_id")
+ requestId String @db.Uuid @map("request_id")
+ @@unique([creatorId, requestId])
+ @@map("game_rooms")
+}
+
+model GameRoomMember {
+ id String @id @default(uuid(7)) @db.Uuid
+ roomId String @db.Uuid @map("room_id")
+ userId String? @db.Uuid @map("user_id")
+ host Boolean @default(false)
+ ready Boolean @default(false)
+ joinedAt DateTime @db.Timestamptz(3) @map("joined_at") @default(now())
+ leftAt DateTime? @db.Timestamptz(3) @map("left_at")
+ kicked Boolean @default(false)
+ @@unique([roomId, userId])
+ // Find current rooms at disconnect.
+ @@index([userId, leftAt])
+ @@map("game_room_members")
+}
+
+model GameInvite {
+ id String @id @default(uuid(7)) @db.Uuid
+ roomId String @db.Uuid @map("room_id")
+ codeHash String @unique @map("code_hash")
+ expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+ revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+ // Revoke outstanding invitations for a room.
+ @@index([roomId, revokedAt])
+ @@map("game_invites")
+}
+
+model GameMatch {
+ id String @id @default(uuid(7)) @db.Uuid
+ roomId String @unique @db.Uuid @map("room_id")
+ phase String @default("CREATED")
+ stateVersion Int @map("state_version") @default(0)
+ deadline DateTime? @db.Timestamptz(3)
+ fence Int @default(0)
+ seed Int
+ createdAt DateTime @db.Timestamptz(3) @map("created_at") @default(now())
+ // Schedule active matches and recover overdue ones.
+ @@index([phase, deadline])
+ @@map("game_matches")
+}
+
+model GameRound {
+ id String @id @default(uuid(7)) @db.Uuid
+ matchId String @db.Uuid @map("match_id")
+ number Int
+ startedAt DateTime @db.Timestamptz(3) @map("started_at")
+ endedAt DateTime? @db.Timestamptz(3) @map("ended_at")
+ @@unique([matchId, number])
+ @@map("game_rounds")
+}
+
+model GameAction {
+ id String @id @default(uuid(7)) @db.Uuid
+ matchId String @db.Uuid @map("match_id")
+ stateVersion Int @map("state_version")
+ playerId String? @db.Uuid @map("player_id")
+ payload Json
+ occurredAt DateTime @db.Timestamptz(3) @map("occurred_at")
+ @@unique([matchId, stateVersion])
+ @@map("game_actions")
+}
+
+model GameSnapshot {
+ id String @id @default(uuid(7)) @db.Uuid
+ matchId String @db.Uuid @map("match_id")
+ stateVersion Int @map("state_version")
+ frame Json
+ @@unique([matchId, stateVersion])
+ @@map("game_snapshots")
+}
+
+model GameResult {
+ id String @id @default(uuid(7)) @db.Uuid
+ matchId String @unique @db.Uuid @map("match_id")
+ idempotencyKey String @unique @map("idempotency_key")
+ result Json
+ createdAt DateTime @db.Timestamptz(3) @map("created_at") @default(now())
+ @@map("game_results")
+}
+
+model QuestionBank {
+ id String @id @default(uuid(7)) @db.Uuid
+ definitionId String @db.Uuid @map("definition_id")
+ status String @default("pending_review")
+ category String
+ difficulty String
+ source String?
+ reviewedAt DateTime? @db.Timestamptz(3) @map("reviewed_at")
+ @@map("question_bank")
+}
+
+model QuestionTranslation {
+ id String @id @default(uuid(7)) @db.Uuid
+ questionId String @db.Uuid @map("question_id")
+ locale String
+ content Json
+ @@unique([questionId, locale])
+ @@map("question_translations")
+}
+
+model QuestionReview {
+ id String @id @default(uuid(7)) @db.Uuid
+ questionId String @db.Uuid @map("question_id")
+ reviewerId String @db.Uuid @map("reviewer_id")
+ decision String
+ createdAt DateTime @db.Timestamptz(3) @map("created_at") @default(now())
+ // Show the review history of a question.
+ @@index([questionId, createdAt])
+ @@map("question_reviews")
+}
