@@ -66,6 +66,15 @@ model PasswordCredential {
 }
 
 model UserProfile {
+  privacy UserPrivacySettings?
+  preferences ProfilePreferences?
+  statistics UserStatistics?
+  bio String @default("")
+  city String @default("")
+  gender String @default("")
+  interests String[] @default([])
+  title String @default("")
+  lastSeen DateTime? @map("last_seen") @db.Timestamptz(3)
   userId             String    @id @map("user_id") @db.Uuid
   user               User      @relation(fields: [userId], references: [id])
   username           String

@@ -5,6 +5,7 @@ import { SessionService } from './session.service';
 import { AuthController, WebhookController } from './auth.controller';
 @Module({
   controllers: [AuthController, WebhookController],
+  exports: [SessionService],
   providers: [
     AuthRepository,
     {

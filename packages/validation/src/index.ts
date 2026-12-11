@@ -1,3 +1,5 @@
+import { profilePaths } from './profiles';
+export * from './profiles';
 import { z } from 'zod';
 import { authPaths } from './auth';
 export * from './auth';
@@ -20,6 +22,7 @@ export const openApi = {
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
     ...authPaths,
+    ...profilePaths,
     '/health': {
       get: {
         operationId: 'health',
