@@ -2,11 +2,12 @@ import type { GameModule } from '@lamma/game-engine';
 import { z } from 'zod';
 import { createTextGame, type State as TextState, type TextQuestion } from '../guess-emoji';
 import { matchesText } from '../question-helpers';
+import { answerPoints } from '../guess-emoji/config';
+import { hintPenalty } from './config';
 
 export type Riddle = TextQuestion & { hint: { ar: string; en: string } };
 type State = Omit<TextState, 'deck'> & { deck: Riddle[]; hints: Record<string, boolean> };
 const hintAction = z.strictObject({ hint: z.literal(true) });
-const hintPenalty = 50;
 
 export function createRiddles(questions: readonly Riddle[]): GameModule<State, unknown, unknown> {
   const base = createTextGame('riddles', questions);
@@ -33,7 +34,7 @@ export function createRiddles(questions: readonly Riddle[]): GameModule<State, u
       const scores = { ...state.scores };
       for (const [id, text] of Object.entries(state.answers))
         if (matchesText(text, state.deck[state.index]!.accepted))
-          scores[id] = scores[id]! + 100 - (state.hints[id] ? hintPenalty : 0);
+          scores[id] = scores[id]! + answerPoints - (state.hints[id] ? hintPenalty : 0);
       return { ...state, scores, revealed: true };
     },
     nextRound: (state) => ({

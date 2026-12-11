@@ -1,6 +1,7 @@
 import type { GameModule } from '@lamma/game-engine';
 import { z } from 'zod';
 import { matchesText, shuffle } from '../question-helpers';
+import { answerPoints, settings } from './config';
 
 export type TextQuestion = { id: string; ar: string; en: string; accepted: string[] };
 export type State = {
@@ -11,7 +12,6 @@ export type State = {
   scores: Record<string, number>;
   revealed: boolean;
 };
-const settings = z.object({ rounds: z.int().min(1).max(20), timerMs: z.int().min(1000) });
 const answer = z.strictObject({ text: z.string().trim().min(1).max(200) });
 export function view(s: State, id: string) {
   const q = s.deck[s.index]!;
@@ -55,7 +55,7 @@ export function createTextGame(
     onDeadline(s) {
       const scores = { ...s.scores };
       for (const [id, text] of Object.entries(s.answers))
-        if (matchesText(text, s.deck[s.index]!.accepted)) scores[id] = scores[id]! + 100;
+        if (matchesText(text, s.deck[s.index]!.accepted)) scores[id] = scores[id]! + answerPoints;
       return { ...s, scores, revealed: true };
     },
     nextRound: (s) => ({ ...s, index: s.index + 1, answers: {}, revealed: false }),
