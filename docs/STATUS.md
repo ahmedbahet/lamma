@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P03
+Current phase: none
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -11,7 +11,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P00 | Foundation and contracts | DONE | [PR #1](https://github.com/ahmedbahet/lamma/pull/1) · All nine steps and clean CI acceptance passed. |
 | P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
 | P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
-| P03 | Real-time backbone, notifications | IN_PROGRESS | |
+| P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
 | P04 | Game engine, runtime, rooms | TODO | |
 | P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
 | P06 | Games A: question games | TODO | |
@@ -34,12 +34,26 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
+(none)
+
+## P03 completed steps
+
 - [x] 1. `realtime`: Socket.IO with Redis adapter, session-cookie auth on connect, a private room per user, server-side authorization for every room join, disconnect within seconds of session revocation. — Socket.IO, Redis adapter, ioredis and test client link authenticated devices. Forged cookie, origin, guessed room, logout under five seconds, lint and types passed.
 - [x] 2. Delivery: outbox → publisher → real-time fan-out. Durable per-user event stream with sequence numbers and a `sync since <sequence>` endpoint for missed events. — Linked cache Redis and shared event schemas. Concurrent redelivery, live drop, replay, isolation, validation, lint and types passed.
 - [x] 3. Presence: Redis keys with TTL heartbeat; `presence.changed` filtered by privacy settings and blocks. — Redis leases expire after 30 seconds. Multiple tabs, private defaults, two-way blocks, lint and types passed.
 - [x] 4. Notifications: `notifications`, `notification_preferences`, `notification_deliveries`, `push_subscriptions`. Categories from §14.1; in-app + socket delivery; web push (VAPID) job; email through a provider interface (mailpit locally); quiet hours, dedupe, expiry; no sensitive previews by default. — Added web-push and types for VAPID. Inbox, settings, quiet hours, suppression, retry-safe jobs, socket outbox, lint and types passed using test transports.
 - [x] 5. Web: real-time provider, `useSocketEvent`, reconnect with resync, `/notifications` center, header badge, push opt-in flow. — Linked Socket.IO client for live replay. Mobile Edge verified Arabic and English, offline resync, badge, settings, read, clear and denial. Fixed worker ESM import. Subscription ownership, opt-out, lint and types passed.
 - [x] 6. [stretch] k6 smoke script: 2,000 concurrent sockets locally. — Verified Grafana k6 v2.4.0 reached 2,000 simultaneous authenticated loopback sockets on one synthetic account. Lint and types passed.
+
+## P03 acceptance
+
+- Full lint, typecheck, 32 unit tests, 17 integration tests, nine uncached application builds and five Playwright journeys in Edge passed. Local fixtures used loopback PostgreSQL 17, two Redis instances and S3rver.
+- A real socket received sequences 1 and 4 around a disconnect. Sync recovered 2 and 3 once. Concurrent redelivery, overlapping pages, duplicate live messages and cross-account denial passed.
+- HTTP logout disconnected the authenticated socket in under five seconds. Forged sessions, foreign origins and guessed room names were denied. Multi-tab presence respected private defaults and blocks in both directions.
+- Disabled categories, mutes, expired requests, overnight UTC quiet hours and mandatory security alerts passed. The mobile journey verified reconnect, unread count, read, clear, persisted settings, English and signed-out denial.
+- The worker sent one synthetic email to local Mailpit v1.27. Push opt-in, ownership and opt-out used synthetic API inputs. BullMQ ran against test transports. No real push service was contacted.
+- The browser run exposed a worker import error, fixed and verified through the real entry point. A delivery test initially shared a database with the browser worker. It passed in isolation and in the full integration suite.
+- [Realtime](decisions/0005-realtime.md) and [delivery](decisions/0006-notification-delivery.md) record defaults. No open P03 acceptance defects. Production email and web push configuration remain external. Existing production media restrictions and disabled features are unchanged.
 
 ## P02 completed steps
 
@@ -116,6 +130,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | WhatsApp Cloud API number and use-case approval | Ahmed | open |
 | SMS verification provider (fallback) | Ahmed | open |
 | Production email provider and reviewed Terms and Privacy copy | Ahmed | open |
+| Production VAPID keys and contact | Ahmed | open, web push unavailable until configured |
 | Paymob merchant approval | Ahmed | open |
 | Egyptian legal review (data protection, telecom, dating) | Ahmed | open |
 | Age-assurance vendor | Ahmed | open |
