@@ -114,6 +114,18 @@ importers:
       '@lamma/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@lamma/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@lamma/game-engine':
+        specifier: workspace:*
+        version: link:../../packages/game-engine
+      '@lamma/game-modules':
+        specifier: workspace:*
+        version: link:../../packages/game-modules
+      ioredis:
+        specifier: ^6.1.1
+        version: 6.1.1(supports-color@7.2.0)
 
   apps/media-worker:
     dependencies:
@@ -311,6 +323,12 @@ importers:
         version: 4.6.7
 
   packages/game-engine: {}
+
+  packages/game-modules:
+    dependencies:
+      '@lamma/game-engine':
+        specifier: workspace:*
+        version: link:../game-engine
 
   packages/localization: {}
 

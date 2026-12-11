@@ -15,6 +15,10 @@ export async function catalog(db: ReturnType<typeof database>, slug = randomUUID
   });
   async function close() {
     const configs = await db.gameConfig.findMany({ where: { versionId: version.id } });
+    const rooms = await db.gameRoom.findMany({
+      where: { configId: { in: configs.map((c) => c.id) } },
+    });
+    await db.gameMatch.deleteMany({ where: { roomId: { in: rooms.map((r) => r.id) } } });
     await db.gameRoom.deleteMany({ where: { configId: { in: configs.map((c) => c.id) } } });
     await db.gameConfig.deleteMany({ where: { versionId: version.id } });
     await db.questionBank.deleteMany({ where: { definitionId: definition.id } });

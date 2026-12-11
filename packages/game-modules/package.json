@@ -1,0 +1,9 @@
+{
+  "name": "@lamma/game-modules",
+  "private": true,
+  "type": "module",
+  "exports": "./registry.ts",
+  "dependencies": {
+    "@lamma/game-engine": "workspace:*"
+  }
+}
