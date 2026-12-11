@@ -10,6 +10,10 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
-    "@lamma/config": "workspace:*"
+    "@lamma/config": "workspace:*",
+    "bullmq": "^5.70",
+    "@lamma/database": "workspace:*",
+    "@lamma/observability": "workspace:*",
+    "@lamma/event-contracts": "workspace:*"
   }
 }

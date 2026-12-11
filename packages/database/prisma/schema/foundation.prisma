@@ -1,13 +1,14 @@
 model OutboxEvent {
-  id            String    @id @default(uuid(7)) @db.Uuid
-  eventType     String    @map("event_type")
-  aggregateId   String    @map("aggregate_id") @db.Uuid
-  correlationId String    @map("correlation_id") @db.Uuid
-  schemaVersion Int       @map("schema_version")
+  receipt       ExampleReceipt?
+  id            String          @id @default(uuid(7)) @db.Uuid
+  eventType     String          @map("event_type")
+  aggregateId   String          @map("aggregate_id") @db.Uuid
+  correlationId String          @map("correlation_id") @db.Uuid
+  schemaVersion Int             @map("schema_version")
   sequence      Int?
-  payload       Json      @db.JsonB
-  occurredAt    DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(3)
-  publishedAt   DateTime? @map("published_at") @db.Timestamptz(3)
+  payload       Json            @db.JsonB
+  occurredAt    DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  publishedAt   DateTime?       @map("published_at") @db.Timestamptz(3)
 
   // Poll pending records in occurrence order.
   @@index([publishedAt, occurredAt])
