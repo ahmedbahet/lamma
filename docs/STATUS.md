@@ -8,7 +8,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 | Phase | Title | Status | Notes |
 |---|---|---|---|
-| P00 | Foundation and contracts | IN_PROGRESS | All nine foundation steps implemented. Acceptance checks underway. |
+| P00 | Foundation and contracts | BLOCKED | Steps 1–9 pushed on phase/P00-codex. PR #1 awaits GitHub Actions billing resolution and passing checks. |
 | P01 | Authentication and accounts | TODO | |
 | P02 | Permissions, profiles, media | TODO | |
 | P03 | Real-time backbone, notifications | TODO | |
@@ -48,7 +48,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 - Local pnpm dev returned HTTP 200 from all nine skeletons. Full Compose startup and queue delivery await CI because Docker is unavailable on this Windows checkout.
 - Edge passed Arabic RTL and English LTR navigation, dark/light/system preferences and offline feedback.
-- Clean checkout verification runs on the pull request.
+- Full local lint, typecheck, 10 unit tests and all nine builds passed. Local integration failed to reach PostgreSQL on 127.0.0.1:5432. Docker is unavailable.
+- [PR #1](https://github.com/ahmedelbahet/lamma/pull/1) remains draft. [GitHub Actions](https://github.com/ahmedelbahet/lamma/actions/runs/48687442701) rejected startup before any jobs ran due to an account payment or spending limit. Resume P00 on phase/P00-codex after owner resolution. Verify Compose, migration, seed, exactly-once retry and all clean checks before completion or merge.
 
 ## Backlog
 
@@ -60,6 +61,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 | Item | Owner | Status |
 |---|---|---|
+| GitHub Actions billing or spending limit prevents P00 checks | Ahmed | open |
 | WhatsApp Cloud API number and use-case approval | Ahmed | open |
 | SMS verification provider (fallback) | Ahmed | open |
 | Paymob merchant approval | Ahmed | open |
