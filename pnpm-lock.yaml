@@ -63,9 +63,18 @@ importers:
 
   apps/api:
     dependencies:
+      '@lamma/auth-gateway':
+        specifier: workspace:*
+        version: link:../auth-gateway
       '@lamma/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@lamma/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@lamma/permissions':
+        specifier: workspace:*
+        version: link:../../packages/permissions
       '@lamma/validation':
         specifier: workspace:*
         version: link:../../packages/validation

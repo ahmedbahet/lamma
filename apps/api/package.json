@@ -16,6 +16,9 @@
     "@nestjs/platform-express": "^11.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8",
-    "@lamma/validation": "workspace:*"
+    "@lamma/validation": "workspace:*",
+    "@lamma/auth-gateway": "workspace:*",
+    "@lamma/database": "workspace:*",
+    "@lamma/permissions": "workspace:*"
   }
 }

@@ -1,3 +1,6 @@
+export function ownsResource(actorId: string, ownerId: string | null) {
+  return Boolean(actorId) && actorId === ownerId;
+}
 export interface AccessRequest {
   readonly actorId: string;
   readonly resourceId: string;
