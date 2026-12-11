@@ -3,7 +3,7 @@ import { environment } from '../packages/config/src/index';
 const [service, mode] = process.argv.slice(2);
 if ((service !== 'web' && service !== 'admin') || (mode !== 'dev' && mode !== 'start'))
   throw new Error('Invalid Next.js command');
-if (mode === 'start') process.env.NODE_ENV = 'production';
+if (mode === 'start') Object.assign(process.env, { NODE_ENV: 'production' });
 const { port } = environment(service);
 const requireApp = createRequire(process.cwd() + '/package.json');
 const cli = requireApp.resolve('next/dist/bin/next');

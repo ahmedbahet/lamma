@@ -1,0 +1,12 @@
+{
+  "name": "@lamma/observability",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "zod": "^4.2"
+  }
+}

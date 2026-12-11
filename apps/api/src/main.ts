@@ -1,3 +1,4 @@
+import { healthResponse } from '@lamma/validation';
 import 'reflect-metadata';
 import { Controller, Get, Header, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -7,7 +8,7 @@ class HealthController {
   @Get('health')
   @Header('Cache-Control', 'no-store')
   health() {
-    return { status: 'ok', service: 'api' };
+    return healthResponse.parse({ status: 'ok', service: 'api' });
   }
 }
 @Module({ controllers: [HealthController] })

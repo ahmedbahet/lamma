@@ -37,7 +37,7 @@ const schema = z
       ].every((v) => v === 'disabled'),
     'Local providers are forbidden in production',
   );
-export function environment(service: Service, env: NodeJS.ProcessEnv = process.env) {
+export function environment(service: Service, env: Record<string,string | undefined> = process.env) {
   const result = schema.safeParse(env);
   const key = service.toUpperCase().replaceAll('-', '_') + '_PORT';
   const port = z.coerce
@@ -49,3 +49,10 @@ export function environment(service: Service, env: NodeJS.ProcessEnv = process.e
   if (!result.success || !port.success) throw new Error('Invalid service environment: ' + service);
   return { ...result.data, port: port.data };
 }
+
+export const productionDefaults = Object.freeze({
+  dating: false,
+  payments: false,
+  calls: false,
+  voice_rooms: false,
+});
