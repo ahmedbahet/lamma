@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P02 IN_PROGRESS
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -10,7 +10,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 |---|---|---|---|
 | P00 | Foundation and contracts | DONE | [PR #1](https://github.com/ahmedbahet/lamma/pull/1) · All nine steps and clean CI acceptance passed. |
 | P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
-| P02 | Permissions, profiles, media | TODO | |
+| P02 | Permissions, profiles, media | IN_PROGRESS | |
 | P03 | Real-time backbone, notifications | TODO | |
 | P04 | Game engine, runtime, rooms | TODO | |
 | P05 | Trivia, Who Knows Me, guest join, sharing | TODO | |
@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. `packages/permissions`: policy engine (subject, action, resource), staff and community roles, feature-specific account restrictions, block and mute checks. Tables `user_blocks`, `user_mutes`.
+- [ ] 2. Profiles: full `user_profiles`, `user_privacy_settings`, `profile_preferences`, `user_statistics`. `GET/PATCH /profiles/me`, `GET /profiles/{username}` with field-level visibility.
+- [ ] 3. Media: `media_assets` with the §24.1 state machine, `POST /media/uploads` (presigned, quarantine bucket, size limits), `POST /media/uploads/{id}/complete`, content sniffing by file bytes.
+- [ ] 4. `media-worker`: validate, strip EXIF, Sharp variants (512px profile, 1600px long edge, WebP thumbnail), HEIC when supported, status updates; abandoned-upload cleanup job (24 h).
+- [ ] 5. Media authorization service and signed delivery URLs whose expiry follows access rules.
+- [ ] 6. Gallery: 10 numbered slots reserved in a transaction, one primary profile photo (partial unique index), upload, replace, reorder, delete, per-photo visibility.
+- [ ] 7. Screens: `/u/[username]`, `/profile/me`, `/profile/edit`, `/profile/gallery` (crop, rotate, progress, retry, drag to reorder).
 
 ## P01 completed steps
 
