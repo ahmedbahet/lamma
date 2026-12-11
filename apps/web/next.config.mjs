@@ -3,7 +3,10 @@ export default {
   async rewrites() {
     const api =
       process.env.API_URL?.replace('://localhost:', '://127.0.0.1:') ?? 'http://127.0.0.1:4000';
-    return [{ source: '/api/v1/auth/:path*', destination: api + '/api/v1/auth/:path*' }];
+    return ['auth', 'profiles', 'gallery', 'media'].map((name) => ({
+      source: '/api/v1/' + name + '/:path*',
+      destination: api + '/api/v1/' + name + '/:path*',
+    }));
   },
   devIndicators: false,
   agentRules: false,

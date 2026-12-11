@@ -1,0 +1,28 @@
+model UserPrivacySettings {
+ userId String @id @map("user_id") @db.Uuid
+ profile UserProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)
+ audience Audience @default(PUBLIC)
+ fields Json @default("{}")
+ @@map("user_privacy_settings")
+}
+enum Audience {
+ PUBLIC
+ FRIENDS
+ PRIVATE
+}
+model ProfilePreferences {
+ userId String @id @map("user_id") @db.Uuid
+ profile UserProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)
+ theme String @default("system")
+ @@map("profile_preferences")
+}
+model UserStatistics {
+ userId String @id @map("user_id") @db.Uuid
+ profile UserProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)
+ friends Int @default(0)
+ games Int @default(0)
+ wins Int @default(0)
+ xp Int @default(0)
+ level Int @default(1)
+ @@map("user_statistics")
+}

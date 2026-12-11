@@ -1,3 +1,9 @@
+import { galleryPaths } from './gallery';
+export * from './gallery';
+import { mediaPaths, deliveryPaths } from './media';
+export * from './media';
+import { profilePaths } from './profiles';
+export * from './profiles';
 import { z } from 'zod';
 import { authPaths } from './auth';
 export * from './auth';
@@ -20,6 +26,10 @@ export const openApi = {
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
     ...authPaths,
+    ...profilePaths,
+    ...mediaPaths,
+    ...galleryPaths,
+    ...deliveryPaths,
     '/health': {
       get: {
         operationId: 'health',

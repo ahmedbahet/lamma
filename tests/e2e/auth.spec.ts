@@ -55,6 +55,7 @@ test('Arabic account journey with recovery and another active browser', async ({
   await expect(page.getByText('تم تأكيد الإيميل')).toBeVisible();
   await link(page, 'تخطي والذهاب للرئيسية').click();
   await link(page, 'الملف الشخصي').click();
+  await link(page, 'الأجهزة المتصلة').click();
   await button(page, 'تسجيل الخروج').click({ timeout: 20000 });
   await page.waitForURL('**/welcome');
   await signIn(page, password);
@@ -62,6 +63,7 @@ test('Arabic account journey with recovery and another active browser', async ({
   try {
     await signIn(other, password);
     await link(page, 'الملف الشخصي').click();
+    await link(page, 'الأجهزة المتصلة').click();
     await button(page, 'إنهاء الجلسة').click();
     await expect(page.getByText('تم إنهاء الجلسة')).toBeVisible();
     await other.goto('/settings/sessions');
@@ -70,6 +72,10 @@ test('Arabic account journey with recovery and another active browser', async ({
     await page.waitForURL('**/welcome');
     await link(page, 'تسجيل الدخول').click();
     await link(page, 'نسيت كلمة السر؟').click();
+    const retryRecovery = button(page, 'حاول تاني');
+    await expect(field(page, 'phone').or(retryRecovery)).toBeVisible({ timeout: 30000 });
+    if (await retryRecovery.isVisible()) await retryRecovery.click();
+    await expect(field(page, 'phone')).toBeVisible({ timeout: 20000 });
     await field(page, 'phone').fill(phone);
     await button(page, 'كمّل بواتساب').click();
     await confirm();
@@ -93,6 +99,7 @@ test('Arabic account journey with recovery and another active browser', async ({
     });
     try {
       await link(page, 'الملف الشخصي').click();
+      await link(page, 'الأجهزة المتصلة').click();
       await field(page, 'password').fill(replacement);
       await button(page, 'إضافة مفتاح مرور').click();
       await expect(page.getByText('تم حفظ مفتاح المرور')).toBeVisible({ timeout: 30000 });
@@ -102,6 +109,7 @@ test('Arabic account journey with recovery and another active browser', async ({
       await button(page, 'الدخول بمفتاح مرور').click();
       await page.waitForURL('**/home', { timeout: 30000 });
       await link(page, 'الملف الشخصي').click();
+      await link(page, 'الأجهزة المتصلة').click();
       await expect(page.getByText('الجهاز ده')).toBeVisible();
     } finally {
       await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
