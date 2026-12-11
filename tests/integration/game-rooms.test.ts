@@ -70,3 +70,43 @@ it('authorizes private invites, serializes capacity and start, and transfers onl
     await f.close();
   }
 }, 30000);
+
+it('does not start a question match without enough eligible content', async () => {
+  const f = await fixture();
+  let roomId = '';
+  try {
+    const [host, peer] = await Promise.all([f.account(), f.account()]);
+    const response = await host.request('rooms', 'POST', {
+      slug: 'egyptian-movies',
+      version: '1',
+      requestId: randomUUIDv7(),
+      kind: 'PRIVATE_CASUAL',
+      settings: {
+        limit: 2,
+        rounds: 2,
+        timerMs: 15000,
+        categories: ['missing'],
+        difficulty: 'easy',
+        chat: false,
+        spectators: false,
+      },
+    });
+    expect(response.status).toBe(201);
+    const room = (await response.json()).data;
+    roomId = room.roomId;
+    const path = 'rooms/' + roomId;
+    expect((await peer.request(path, 'POST', { op: 'join', code: room.code })).ok).toBe(true);
+    await Promise.all(
+      [host, peer].map((u) => u.request(path, 'POST', { op: 'ready', ready: true })),
+    );
+    expect((await host.request(path, 'POST', { op: 'start' })).status).toBe(409);
+    expect(await f.db.gameMatch.count({ where: { roomId } })).toBe(0);
+  } finally {
+    if (roomId) {
+      const room = await f.db.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
+      await f.db.gameRoom.delete({ where: { id: roomId } });
+      await f.db.gameConfig.delete({ where: { id: room.configId } });
+    }
+    await f.close();
+  }
+}, 30000);

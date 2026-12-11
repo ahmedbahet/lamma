@@ -2,7 +2,7 @@ import { randomUUIDv7 } from 'node:crypto';
 import { track } from '@lamma/analytics';
 import { events, gameMetrics } from '@lamma/event-contracts';
 import type { Redis } from 'ioredis';
-import type { Transaction, database } from '@lamma/database';
+import { questionContent, type Transaction, type database } from '@lamma/database';
 import {
   initialize,
   tick,
@@ -166,49 +166,11 @@ export class Runtime {
             orderBy: { id: 'asc' },
           });
           let initialGame = game;
-          if (needsQuestions(slug)) {
-            const rows = await tx.questionBank.findMany({
-              where: {
-                definitionId,
-                OR:
-                  process.env.NODE_ENV === 'production'
-                    ? [{ status: 'approved' }]
-                    : [
-                        { status: 'approved' },
-                        {
-                          status: 'pending_review',
-                          importKey: { startsWith: 'p06-' },
-                          source: 'Synthetic test fixture',
-                        },
-                      ],
-              },
-              orderBy: { id: 'asc' },
-            });
-            const translations = await tx.questionTranslation.findMany({
-              where: { questionId: { in: rows.map((q) => q.id) }, locale: 'ar-EG' },
-            });
-            const byId = new Map(translations.map((t) => [t.questionId, t.content]));
+          if (needsQuestions(slug))
             initialGame = gameWithQuestions(
               slug,
-              rows.flatMap((q) => {
-                const content = byId.get(q.id);
-                if (!content || typeof content !== 'object' || Array.isArray(content)) return [];
-                if (
-                  process.env.NODE_ENV === 'production' &&
-                  ['egyptian-movies', 'football-quiz'].includes(slug) &&
-                  !q.reviewedAt
-                )
-                  return [];
-                return [
-                  {
-                    ...content,
-                    source: q.source,
-                    reviewedAt: q.reviewedAt?.toISOString().slice(0, 10) ?? null,
-                  },
-                ];
-              }),
+              await questionContent(tx, definitionId, slug, process.env.NODE_ENV === 'production'),
             );
-          }
           const frame = initialize(initialGame, config, players, match.seed, this.clock);
           await tx.gameSnapshot.create({
             data: { matchId: id, stateVersion: 0, frame: json(frame) },

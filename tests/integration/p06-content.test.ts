@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import { randomUUIDv7 } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { database } from '../../packages/database/src';
 import { p06Slugs } from '../../packages/game-modules/p06-fixtures';
 import { resolveGame } from '../../packages/game-modules/registry';
 import { Runtime, recover } from '../../apps/game-runtime/src/runtime';
 import { Redis } from '../../apps/game-runtime/src/cache';
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 it.each(p06Slugs)(
   'loads pending %s seed content into an authoritative snapshot',
