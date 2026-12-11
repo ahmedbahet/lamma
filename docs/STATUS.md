@@ -41,7 +41,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 5. `compose.yaml`: postgres, redis-cache, redis-queue, minio + bucket init, mailpit, livekit (dev). `.env.example` from spec §27.3. — Added loopback-only services and generated local credentials. Port test, lint and types passed. Docker runtime verification is deferred to CI.
 - [x] 6. Outbox publisher in `worker` + BullMQ setup + one example job with idempotency and retry tests. — BullMQ runs bounded retries with durable event IDs and atomic receipts. Prisma generation, retry unit test, lint and types passed. Live concurrency test awaits Compose CI.
 - [x] 7. Web app shell: locale switch with RTL/LTR, dark/light/system theme, fonts, persistent header and five-tab bottom nav (Home, Games, Discover, Dating, Chats) with placeholder pages, desktop sidebar, PWA manifest and a service worker that never caches authenticated responses. — Tailwind, Lucide and bundled Cairo/Inter fonts support the responsive shell. UI tests, lint, types and the Edge journey passed, including RTL, themes and offline state.
-- [ ] 8. CI workflow: lint, typecheck, unit, integration (compose services), build.
+- [x] 8. CI workflow: lint, typecheck, unit, integration (compose services), build. — Restricted CI to PRs and main pushes. Trigger and required-command test, lint and types passed. Clean-run evidence follows on the PR.
 - [ ] 9. Docs: `docs/ARCHITECTURE.md` (one page), `docs/decisions/0001-stack.md`, fill the phase table in `docs/STATUS.md`.
 
 ## Backlog
