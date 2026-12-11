@@ -1,3 +1,5 @@
+import { readProfile } from '../profiles/profiles.repository';
+import { access } from '../profiles/profiles.policy';
 import type { Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import { actor } from '../profiles/profiles.repository';
@@ -36,18 +38,31 @@ export function finish(db: Transaction, id: string, format: string | null, diges
     data: { format, digest, state: format ? 'UPLOADED' : 'REJECTED' },
   });
 }
+
 export async function canRead(db: Transaction, viewer: string, id: string) {
   const asset = await db.mediaAsset.findFirst({
     where: { id, state: 'READY' },
-    select: { ownerId: true },
+    include: { photo: true, owner: { select: { profile: { select: { username: true } } } } },
   });
+  const a = await actor(db, viewer);
   if (
     !asset ||
-    !allows(await actor(db, viewer), 'media', {
+    !allows(a, 'media', {
       ownerId: asset.ownerId,
       blocked: false,
-      audience: 'PRIVATE',
+      audience: asset.photo?.audience ?? 'PRIVATE',
     })
+  )
+    throw Error('NOT_FOUND');
+  if (viewer === asset.ownerId) return;
+  const username = asset.owner.profile?.username;
+  if (!username || !asset.photo) throw Error('NOT_FOUND');
+  const p = await readProfile(db, viewer, username);
+  if (
+    !p ||
+    p.userId !== asset.ownerId ||
+    !access(a, p) ||
+    !access(a, p, asset.photo.slot === 0 ? 'avatar' : 'gallery')
   )
     throw Error('NOT_FOUND');
 }

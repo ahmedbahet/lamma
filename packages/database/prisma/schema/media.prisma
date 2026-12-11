@@ -8,6 +8,8 @@ enum MediaState {
  DELETED
 }
 model MediaAsset {
+ photo UserPhoto?
+ @@unique([id,ownerId])
  id String @id @default(uuid(7)) @db.Uuid
  ownerId String @map("owner_id") @db.Uuid
  owner User @relation(fields:[ownerId],references:[id])
@@ -23,4 +25,15 @@ model MediaAsset {
  // Worker recovery and cleanup by age.
  @@index([state,updatedAt])
  @@map("media_assets")
+}
+model UserPhoto {
+ assetId String @id @map("asset_id") @db.Uuid
+ ownerId String @map("owner_id") @db.Uuid
+ asset MediaAsset @relation(fields:[assetId,ownerId],references:[id,ownerId])
+ slot Int
+ caption String @default("")
+ audience Audience @default(PRIVATE)
+ @@unique([assetId,ownerId])
+ @@unique([ownerId,slot])
+ @@map("user_photos")
 }

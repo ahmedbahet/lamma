@@ -25,6 +25,7 @@ export async function respond(
   res: Response,
   run: (id: string) => Promise<unknown>,
 ) {
+  res.statusCode = 200;
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Content-Type', 'application/json');
   const requestId = randomUUIDv7();

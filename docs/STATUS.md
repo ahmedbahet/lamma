@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. Media: `media_assets` with the §24.1 state machine, `POST /media/uploads` (presigned, quarantine bucket, size limits), `POST /media/uploads/{id}/complete`, content sniffing by file bytes. — Added aws4fetch for S3 signing. Byte limits, idempotency, foreign ownership, signed PUT and completion passed locally with S3rver, lint and types passed.
 - [x] 4. `media-worker`: validate, strip EXIF, Sharp variants (512px profile, 1600px long edge, WebP thumbnail), HEIC when supported, status updates; abandoned-upload cleanup job (24 h). — Linked database, BullMQ and Sharp for durable jobs and bounded image decoding. GPS and EXIF removal, dimensions, Redis processing, cleanup, lint and types passed. Production holds images for safety review.
 - [x] 5. Media authorization service and signed delivery URLs whose expiry follows access rules. — Viewer, object, variant, expiry, deletion, private HTTP denial, lint and types passed. Grants last at most two minutes.
-- [ ] 6. Gallery: 10 numbered slots reserved in a transaction, one primary profile photo (partial unique index), upload, replace, reorder, delete, per-photo visibility.
+- [x] 6. Gallery: 10 numbered slots reserved in a transaction, one primary profile photo (partial unique index), upload, replace, reorder, delete, per-photo visibility. — Eleven parallel uploads yielded ten slots and one conflict. Separate primary, reorder, edit, replace, block, link revocation, delete, lint and types passed.
 - [ ] 7. Screens: `/u/[username]`, `/profile/me`, `/profile/edit`, `/profile/gallery` (crop, rotate, progress, retry, drag to reorder).
 
 ## P01 completed steps

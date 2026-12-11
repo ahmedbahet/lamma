@@ -1,3 +1,5 @@
+import { galleryPaths } from './gallery';
+export * from './gallery';
 import { mediaPaths, deliveryPaths } from './media';
 export * from './media';
 import { profilePaths } from './profiles';
@@ -26,6 +28,7 @@ export const openApi = {
     ...authPaths,
     ...profilePaths,
     ...mediaPaths,
+    ...galleryPaths,
     ...deliveryPaths,
     '/health': {
       get: {
