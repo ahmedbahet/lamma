@@ -101,6 +101,11 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
       where: { definitionId: definition.id, version: input.version },
     })) ?? denied();
   resolveGame(definition.slug, version.version);
+  if (
+    definition.slug === 'egyptian-trivia' &&
+    (input.settings.rounds !== 10 || input.settings.timerMs !== 15000)
+  )
+    throw Error('INVALID_INPUT');
   if (input.settings.limit < version.minPlayers || input.settings.limit > version.maxPlayers)
     throw Error('INVALID_INPUT');
   const config = await tx.gameConfig.create({

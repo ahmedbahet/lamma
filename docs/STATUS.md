@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. `egyptian-trivia`: 10 questions, 4 options, 15 s, score `100 + floor(50 × remaining/limit)` for correct answers; accuracy-only mode flag; no repeat questions within a room.
+- [x] 1. `egyptian-trivia`: 10 questions, 4 options, 15 s, score `100 + floor(50 × remaining/limit)` for correct answers; accuracy-only mode flag; no repeat questions within a room. — Twelve engine and game tests, lint and types passed, including replay and hidden scores.
 - [ ] 2. `who-knows-me`: rotating subject, private subject answer, predictions, reveal, skip without penalty.
 - [ ] 3. Question admin API: CSV/JSON import into `question_bank` as `pending_review`; 50 seed trivia questions marked `pending_review`.
 - [ ] 4. Screens: `/games`, `/games/[slug]`, `/games/create`, `/game-room/[id]` (lobby + play), `/results/[id]`, `/games/history`.

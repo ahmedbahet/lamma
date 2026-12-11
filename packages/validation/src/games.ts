@@ -4,6 +4,7 @@ export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
 export const roomSettings = z.strictObject({
+  accuracyOnly: z.boolean().optional(),
   limit: z.int().min(1).max(100),
   rounds: z.int().min(1).max(100),
   timerMs: z.int().min(1000).max(3600000),

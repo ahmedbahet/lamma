@@ -12,3 +12,16 @@ export function resolveGame(id: string, version: string) {
   if (!game) throw Error('UNAVAILABLE');
   return game;
 }
+import { trivia } from './egyptian-trivia';
+export const catalog = [
+  {
+    id: trivia.id,
+    minPlayers: 2,
+    maxPlayers: 8,
+    minutes: 3,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['numbers', 'words', 'logic'],
+  },
+];
+register(trivia);
