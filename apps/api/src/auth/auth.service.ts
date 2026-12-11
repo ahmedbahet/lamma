@@ -8,6 +8,7 @@ import { requireActor } from './auth.policy';
 import { ChallengeService } from './challenge.service';
 import { PasswordService } from './password.service';
 import { RateLimit, RiskService } from './risk.service';
+import { PasskeyService } from './passkey.service';
 import { RiskRepository } from './risk.repository';
 export class AuthPipe {
   transform<K extends Operation>(raw: unknown, key: K) {
@@ -103,6 +104,13 @@ export class AuthService {
         return ok;
       case 'sessions':
         return repo.sessions(s, parse(key));
+      case 'passkeys/options':
+        return new PasskeyService(repo, this.config.WEB_URL).options(s, parse(key), this.passwords);
+      case 'passkeys/complete': {
+        const created = await new PasskeyService(repo, this.config.WEB_URL).complete(s, parse(key));
+        setToken(created.token);
+        return ok;
+      }
       case 'username':
         await repo.rename(s, parse(key), this.passwords);
         return ok;

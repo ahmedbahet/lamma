@@ -17,6 +17,7 @@ import { Gathering } from '../gathering';
 import { useSocketEvent } from '../realtime/useSocketEvent';
 import { submit, useAccount } from './api';
 import { useChallenge } from './store';
+import { passkey } from './passkeys';
 
 export type Screen =
   'welcome' | 'login' | 'verify' | 'register' | 'forgotTitle' | 'reset' | 'onboarding' | 'sessions';
@@ -317,6 +318,17 @@ function Form({ screen, t, work }: { screen: Screen; t: Labels; work: Work }) {
       </Button>
       {screen === 'login' && (
         <>
+          <Button
+            className="quiet"
+            onClick={() =>
+              work(async () => {
+                await passkey('login');
+                location.assign('/home');
+              })
+            }
+          >
+            {t('auth.useKey')}
+          </Button>
           <a className="text-link" href="/forgot-password">
             {t('auth.forgot')}
           </a>
@@ -471,6 +483,8 @@ function Onboard({ t, work }: { t: Labels; work: Work }) {
 }
 function Devices({ t, locale, work }: { t: Labels; locale: Locale; work: Work }) {
   const [revoked, setRevoked] = useState(false);
+  const [added, setAdded] = useState(false);
+  const form = useForm<{ password: string }>();
   const list = useInfiniteQuery({
     queryKey: ['auth', 'sessions'],
     initialPageParam: '',
@@ -524,6 +538,33 @@ function Devices({ t, locale, work }: { t: Labels; locale: Locale; work: Work })
         <Button className="quiet" onClick={() => list.fetchNextPage()}>
           {t('auth.more')}
         </Button>
+      )}
+      {added ? (
+        <p role="status">{t('auth.keyAdded')}</p>
+      ) : (
+        <form
+          onSubmit={form.handleSubmit(({ password }) =>
+            work(async () => {
+              await passkey('register', password);
+              form.reset();
+              setAdded(true);
+              await list.refetch();
+            }),
+          )}
+        >
+          <label className="field">
+            {t('auth.password')}
+            <Input
+              required
+              type="password"
+              autoComplete="current-password"
+              {...form.register('password')}
+            />
+          </label>
+          <Button className="quiet" type="submit">
+            {t('auth.addKey')}
+          </Button>
+        </form>
       )}
       <Button onClick={() => logout(false)}>
         <LogOut />

@@ -22,7 +22,28 @@ export const register = z
     marketing: z.boolean(),
   })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'] });
+const mode = z.enum(['register', 'login']);
+const encoded = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]+$/)
+  .max(65536);
+const credential = z.looseObject({
+  id: encoded,
+  rawId: encoded,
+  type: z.literal('public-key'),
+  clientExtensionResults: z.record(z.string(), z.json()),
+  response: z.looseObject({
+    clientDataJSON: encoded,
+    authenticatorData: encoded.optional(),
+    signature: encoded.optional(),
+    attestationObject: encoded.optional(),
+    userHandle: encoded.nullish(),
+    transports: z.array(z.string()).optional(),
+  }),
+});
 export const authRequests = {
+  'passkeys/options': z.strictObject({ mode, password: password.optional() }),
+  'passkeys/complete': z.strictObject({ mode, credential }),
   bootstrap: empty,
   'verification/start': z.strictObject({ phone, purpose }),
   'verification/status': challenge,
@@ -53,6 +74,8 @@ const issued = z.strictObject({
   recipient: z.string().nullable(),
 });
 export const authResponses = {
+  'passkeys/options': z.looseObject({ challenge: encoded, timeout: z.number().optional() }),
+  'passkeys/complete': ok,
   bootstrap: z.strictObject({ csrf: z.string(), authenticated: z.boolean(), mock: z.boolean() }),
   'verification/start': issued,
   'recovery/start': issued,

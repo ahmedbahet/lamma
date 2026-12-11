@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+test.use({ baseURL: 'http://localhost:3000' });
 const device = { viewport: { width: 390, height: 844 } };
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
@@ -78,6 +79,34 @@ test('Arabic account journey with recovery and another active browser', async ({
     await button(page, 'تغيير كلمة السر').click();
     await expect(page.getByText(/الجهاز معروف/)).toBeVisible();
     await signIn(page, replacement);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('WebAuthn.enable');
+    const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    });
+    try {
+      await link(page, 'الملف الشخصي').click();
+      await field(page, 'password').fill(replacement);
+      await button(page, 'إضافة مفتاح مرور').click();
+      await expect(page.getByText('تم حفظ مفتاح المرور')).toBeVisible({ timeout: 30000 });
+      await button(page, 'تسجيل الخروج').click();
+      await page.waitForURL('**/welcome');
+      await link(page, 'تسجيل الدخول').click();
+      await button(page, 'الدخول بمفتاح مرور').click();
+      await page.waitForURL('**/home', { timeout: 30000 });
+      await link(page, 'الملف الشخصي').click();
+      await expect(page.getByText('الجهاز ده')).toBeVisible();
+    } finally {
+      await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
+      await cdp.detach();
+    }
   } finally {
     await other.close();
   }
