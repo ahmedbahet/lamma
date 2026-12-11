@@ -1,4 +1,6 @@
 :root {
+  --hero: #49208c;
+  --background-fixed: #100d16;
   color-scheme: dark;
   --background: #100d16;
   --surface: #211b2e;
@@ -22,8 +24,8 @@
   --small: 0.875rem;
   --heading: 1.5rem;
   --display: clamp(2rem, 5vw, 3.5rem);
-  --latin: Inter, system-ui, sans-serif;
-  --arabic: Cairo, system-ui, sans-serif;
+  --latin: 'Inter Variable', Inter, system-ui, sans-serif;
+  --arabic: 'Cairo Variable', Cairo, system-ui, sans-serif;
   --touch: 44px;
 }
 :root[data-theme='light'] {

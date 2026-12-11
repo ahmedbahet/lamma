@@ -1,6 +1,7 @@
 export const messages = {
   'ar-EG': {
     brand: 'لَمّة',
+    play: 'يلا نلعب',
     home: 'الرئيسية',
     games: 'الألعاب',
     discover: 'اكتشف',
@@ -29,6 +30,7 @@ export const messages = {
   },
   en: {
     brand: 'Lamma',
+    play: 'Let’s play',
     home: 'Home',
     games: 'Games',
     discover: 'Discover',
