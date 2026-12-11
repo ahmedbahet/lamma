@@ -1,0 +1,163 @@
+enum AccountState {
+  UNVERIFIED
+  PHONE_VERIFIED
+  REGISTRATION_PENDING
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+  DEACTIVATED
+  DELETION_PENDING
+  DELETED
+}
+
+enum VerificationPurpose {
+  register
+  login
+  recovery
+  phone_change
+  email
+}
+
+enum IdentityKind {
+  phone
+  email
+}
+
+model User {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  state              AccountState        @default(UNVERIFIED)
+  restrictedFeatures String[]            @default([]) @map("restricted_features")
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  identities         AuthIdentity[]
+  password           PasswordCredential?
+  profile            UserProfile?
+  sessions           Session[]
+  passkeys           Passkey[]
+  consents           ConsentRecord[]
+  events             SecurityEvent[]
+
+  @@map("users")
+}
+
+model AuthIdentity {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  user       User         @relation(fields: [userId], references: [id])
+  kind       IdentityKind
+  value      String
+  verifiedAt DateTime?    @map("verified_at") @db.Timestamptz(3)
+
+  @@unique([userId, kind])
+  @@unique([kind, value])
+  @@map("auth_identities")
+}
+
+model PasswordCredential {
+  userId    String   @id @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  hash      String
+  changedAt DateTime @updatedAt @map("changed_at") @db.Timestamptz(3)
+
+  @@map("password_credentials")
+}
+
+model UserProfile {
+  userId             String    @id @map("user_id") @db.Uuid
+  user               User      @relation(fields: [userId], references: [id])
+  username           String
+  normalizedUsername String    @unique @map("normalized_username")
+  usernameChangedAt  DateTime? @map("username_changed_at") @db.Timestamptz(3)
+  displayName        String    @map("display_name")
+  privateName        String    @map("private_name")
+  birthDate          DateTime  @map("birth_date") @db.Date
+
+  @@map("user_profiles")
+}
+
+model Session {
+  id            String                  @id @default(uuid(7)) @db.Uuid
+  userId        String?                 @map("user_id") @db.Uuid
+  user          User?                   @relation(fields: [userId], references: [id])
+  tokenHash     String                  @unique @map("token_hash")
+  deviceHash    String                  @map("device_hash")
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt     DateTime                @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime?               @map("revoked_at") @db.Timestamptz(3)
+  challenges    VerificationChallenge[]
+  webauthnHash  String?                 @map("webauthn_hash")
+  webauthnUntil DateTime?               @map("webauthn_until") @db.Timestamptz(3)
+
+  // Active devices for an account, newest first.
+  @@index([userId, revokedAt, createdAt])
+  @@map("sessions")
+}
+
+model VerificationChallenge {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  sessionId  String              @map("session_id") @db.Uuid
+  session    Session             @relation(fields: [sessionId], references: [id])
+  purpose    VerificationPurpose
+  target     String
+  codeHash   String              @unique @map("code_hash")
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime            @map("expires_at") @db.Timestamptz(3)
+  verifiedAt DateTime?           @map("verified_at") @db.Timestamptz(3)
+  consumedAt DateTime?           @map("consumed_at") @db.Timestamptz(3)
+
+  // A new start replaces the previous challenge, including expired ones.
+  @@unique([sessionId, purpose])
+  @@map("verification_challenges")
+}
+
+model Passkey {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id])
+  credentialId String   @unique @map("credential_id")
+  publicKey    Bytes    @map("public_key")
+  counter      BigInt   @default(0)
+  transports   String[]
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Credentials for passkey registration exclusions.
+  @@index([userId])
+  @@map("passkeys")
+}
+
+model ConsentRecord {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id])
+  kind       String
+  version    String
+  accepted   Boolean
+  recordedAt DateTime @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  @@unique([userId, kind, version])
+  @@map("consent_records")
+}
+
+model SecurityEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id])
+  action      String
+  subjectHash String   @map("subject_hash")
+  deviceHash  String   @map("device_hash")
+  occurredAt  DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  // Rolling limits per subject and device.
+  @@index([action, subjectHash, occurredAt])
+  @@index([action, deviceHash, occurredAt])
+  @@map("security_events")
+}
+
+model WebhookReceipt {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  provider   String
+  messageId  String   @map("message_id")
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@unique([provider, messageId])
+  @@map("webhook_receipts")
+}

@@ -1,4 +1,5 @@
 import { healthResponse } from '@lamma/validation';
+export * from './auth';
 export async function health(base: string) {
   const response = await fetch(new URL('/health', base), { cache: 'no-store' });
   if (!response.ok) throw Error('HEALTH_CHECK_FAILED');

@@ -9,7 +9,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | Phase | Title | Status | Notes |
 |---|---|---|---|
 | P00 | Foundation and contracts | DONE | [PR #1](https://github.com/ahmedbahet/lamma/pull/1) · All nine steps and clean CI acceptance passed. |
-| P01 | Authentication and accounts | TODO | |
+| P01 | Authentication and accounts | DONE | All ten steps, including WebAuthn, and local acceptance passed. |
 | P02 | Permissions, profiles, media | TODO | |
 | P03 | Real-time backbone, notifications | TODO | |
 | P04 | Game engine, runtime, rooms | TODO | |
@@ -35,6 +35,27 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P01 completed steps
+
+- [x] 1. Models: `users`, `auth_identities`, `password_credentials`, `verification_challenges`, `sessions`, `passkeys` (table only), `consent_records`, `security_events`, `webhook_receipts`, and the registration fields of `user_profiles` (username, display_name, private_name, birth_date). — Prisma generation, fresh PostgreSQL migration, concurrent identity and receipt test, lint and types passed.
+- [x] 2. `VerificationProvider` interface in `auth-gateway` with: `MockProvider` (dev/test only, refuses to boot in production), `WhatsAppCloudAdapter` (signed webhook check, message parsing, dedupe by provider message ID), `SmsProvider` interface with a stub. — Added Zod for gateway input validation. Signed synthetic webhook, tampering, recipient, duplicate, production mock and SMS refusal tests, lint and types passed.
+- [x] 3. Challenge service: 128-bit URL-safe code, stored hashed, 5-minute TTL, purpose-bound (register, login, recovery, phone change), one active per session and purpose, atomic single use, sender must equal the E.164 phone given at start, generic responses that don't reveal whether a phone exists. — Connected workspace database, permissions and gateway packages. PostgreSQL expiry, sender, purpose, replacement, cross-session, concurrent consumption and replay tests, lint and types passed.
+- [x] 4. Endpoints: `/auth/verification/start|status|complete`, `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/sessions` (list, revoke), `/auth/recovery/start|complete`. Real-time `auth.verification.updated` with polling fallback. — Connected the event contract package for live SSE and polling. HTTP registration, signed-in devices, revocation, generic login failures, lint and types passed.
+- [x] 5. Sessions: HttpOnly secure cookie, rotation on login and privilege change, revocation, logout from all devices, CSRF protection. Account state machine from §3.5 with feature-specific restrictions. — Added device-bound recovery and privilege rotation. Lifecycle, feature restrictions, CSRF, stale cookies, foreign-session denial, logout-all, lint and types passed.
+- [x] 6. Passwords: Argon2id, minimum 15 characters, paste allowed, compromised-password check behind an interface (k-anonymity range API with an offline fallback list). — Used Node Argon2id and optional padded prefix lookup with offline fallback. Length, paste, hashing, mocked range, lint and types passed.
+- [x] 7. Usernames: 3–24 characters, normalized uniqueness, confusable-character check, reserved names, change cooldown. — Added Arabic and Latin username validation, reserved names and a 30-day cooldown. Confusable, concurrency, lint and type checks passed.
+- [x] 8. Rate limits from §25.2, `security_events`, and a new-login alert written to the outbox. — Concurrent device, phone, session and polling limits, generic failures, transactional alerts, lint and types passed.
+- [x] 9. Screens: `/welcome`, `/login`, `/auth/verify` (prefilled wa.me link, live status, anti-forwarding warning), `/register`, `/forgot-password`, `/reset-password`, `/onboarding` (skippable), `/settings/sessions`. — Added React Query for server state, React Hook Form for forms and Zustand for in-memory challenges. Eight loading states, two mobile Edge journeys, lint and types passed.
+- [x] 10. [stretch] Passkey registration and login (WebAuthn) after first sign-in. — Added SimpleWebAuthn server and browser libraries for origin, signature and user verification. Virtual Edge enrollment and login, replay contention, anonymous denial, lint and types passed.
+
+## P01 acceptance
+
+- Passed local lint, typecheck, 21 unit tests, 7 PostgreSQL/Redis integration tests, all 9 app builds and 3 Playwright journeys in Edge. Isolated loopback PostgreSQL and Redis replaced Docker locally.
+- The 390×844 Arabic journey entered from home, verified a mock message, registered, confirmed email separately, signed out, logged in by password and revoked another browser. Recovery and virtual WebAuthn enrollment and sign-in also passed. English, offline, retry and missing-proof states passed.
+- PostgreSQL rejected expired, replayed, wrong-purpose, wrong-sender and cross-session challenges. Concurrent consumption, rate limits and generic login failures passed. The signed synthetic WhatsApp fixture rejected tampering and duplicate delivery. Production refused the mock.
+- No open P01 acceptance defects. See [authentication decisions](decisions/0002-authentication.md) for recognized-device recovery, session expiry, the 30-day username cooldown and the browser event stream.
+- Production WhatsApp, SMS, email delivery and legal copy remain pending. Development uses mock messages and test-only legal notices. The password range lookup is opt-in and tests used an offline list and mocked transport. New login alerts are queued for later notification delivery.
 
 ## P00 completed steps
 
@@ -69,6 +90,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 |---|---|---|
 | WhatsApp Cloud API number and use-case approval | Ahmed | open |
 | SMS verification provider (fallback) | Ahmed | open |
+| Production email provider and reviewed Terms and Privacy copy | Ahmed | open |
 | Paymob merchant approval | Ahmed | open |
 | Egyptian legal review (data protection, telecom, dating) | Ahmed | open |
 | Age-assurance vendor | Ahmed | open |

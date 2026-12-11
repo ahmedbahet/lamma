@@ -18,7 +18,10 @@ const schema = z
     ADMIN_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3001'),
     API_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
     REALTIME_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4001'),
-    VERIFICATION_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    VERIFICATION_PROVIDER: z.enum(['mock', 'disabled', 'whatsapp']).default('mock'),
+    WHATSAPP_RECIPIENT: z.string().optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+    WHATSAPP_APP_SECRET: z.string().optional(),
     PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
     AGE_ASSURANCE_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
     EMAIL_PROVIDER: z.enum(['local', 'mock', 'disabled']).default('local'),
@@ -28,16 +31,27 @@ const schema = z
   })
   .refine(
     (e) =>
+      e.VERIFICATION_PROVIDER !== 'whatsapp' ||
+      (!!e.WHATSAPP_APP_SECRET &&
+        !!e.WHATSAPP_PHONE_NUMBER_ID &&
+        /^[1-9]\d{7,14}$/.test(e.WHATSAPP_RECIPIENT ?? '')),
+    'WhatsApp configuration missing',
+  )
+  .refine(
+    (e) =>
       e.NODE_ENV !== 'production' ||
       [
-        e.VERIFICATION_PROVIDER,
+        e.VERIFICATION_PROVIDER === 'whatsapp' ? 'disabled' : e.VERIFICATION_PROVIDER,
         e.PAYMENT_PROVIDER,
         e.AGE_ASSURANCE_PROVIDER,
         e.EMAIL_PROVIDER,
       ].every((v) => v === 'disabled'),
     'Local providers are forbidden in production',
   );
-export function environment(service: Service, env: Record<string,string | undefined> = process.env) {
+export function environment(
+  service: Service,
+  env: Record<string, string | undefined> = process.env,
+) {
   const result = schema.safeParse(env);
   const key = service.toUpperCase().replaceAll('-', '_') + '_PORT';
   const port = z.coerce
