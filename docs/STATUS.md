@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P05
+Current phase: none
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -13,7 +13,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P02 | Permissions, profiles, media | DONE_WITH_ISSUES | All four acceptance checks passed locally. Production scanning and moderation remain pending. |
 | P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
 | P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
-| P05 | Trivia, Who Knows Me, guest join, sharing | IN_PROGRESS | |
+| P05 | Trivia, Who Knows Me, guest join, sharing | DONE | Seven steps and all four local acceptance checks passed. |
 | P06 | Games A: question games | TODO | |
 | P07 | Games B: social games | TODO | |
 | P08 | Games C: board and skill games | TODO | |
@@ -34,6 +34,10 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
+(none)
+
+## P05 completed steps
+
 - [x] 1. `egyptian-trivia`: 10 questions, 4 options, 15 s, score `100 + floor(50 × remaining/limit)` for correct answers; accuracy-only mode flag; no repeat questions within a room. — Twelve engine and game tests, lint and types passed, including replay and hidden scores.
 - [x] 2. `who-knows-me`: rotating subject, private subject answer, predictions, reveal, skip without penalty. — Two seeded match tests, lint and types passed for private predictions, rotation and skips.
 - [x] 3. Question admin API: CSV/JSON import into `question_bank` as `pending_review`; 50 seed trivia questions marked `pending_review`. — Fifty bilingual pending seeds, CSV validation and concurrent MFA-gated imports passed on local PostgreSQL. Lint and types passed after widening seed types.
@@ -41,6 +45,15 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 5. Lean guest route `/join/[token]`: nickname (Arabic, Latin, Franco digits) + warm-up question while waiting; minimal JS bundle. — Guest warm-up persisted in 9.856 s under 4× CPU and slow network throttling. Lobby, invalid invites, mixed nickname, concurrency, lint and types passed.
 - [x] 6. Results: rematch, challenge link that creates a new room with attribution to the sharer, server-rendered share card PNG with correct Arabic shaping, Open Graph tags on `/join/[token]`, Web Share API with download + copy fallback. — Linked Sharp for server PNG rendering. Arabic snapshot, attribution, denial, concurrent retries, mobile copy, Open Graph, rematch, lint and types passed.
 - [x] 7. Analytics: `invite_opened`, `game_joined`, `warmup_answered`, `game_completed`, `challenge_shared`, `game_room_created`. — Linked shared analytics to API and runtime. All six event names, strict privacy, authorization, idempotent worker redelivery, lint and types passed.
+
+## P05 acceptance
+
+- Full lint, typecheck, 50 unit tests, 25 integration tests and all nine builds passed. The initial build reused three tasks. The final web rebuild reused eight. Local test infrastructure used isolated PostgreSQL, two Redis instances and S3rver on loopback.
+- Eight Playwright tests passed in one run with local Edge and the same test servers started separately following memory pressure. Restarted the affected processes and enabled localhost PUT preflight on the disposable bucket. No production configuration changed.
+- Guest invite to persisted warm-up took 2.394 s on the final 390×844 run at 4× CPU throttling, 300 ms latency and 90 KB/s download. An earlier cold run took 9.856 s. Excluded invitation paths from Next development logging and verified zero such entries on rerun.
+- Both games reached results and history after a forced round-two WebSocket disconnect. Reconnected clients recovered the same seat, score and absolute deadline. Seeded simulations and strict personalized views kept answer keys, predictions and scoring changes private until reveal.
+- Inspected the 1200×630 Arabic card and verified it by visual snapshot. Challenge attribution, share fallback, Open Graph and fresh rematch rooms passed. Native OS sharing was not invoked.
+- No open P05 acceptance defects. Human review of all 50 pending questions and staff MFA provisioning remain external to this phase. Production seeds leave the games disabled. No staff privileges are seeded.
 
 ## P04 completed steps
 

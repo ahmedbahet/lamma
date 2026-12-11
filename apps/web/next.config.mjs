@@ -1,5 +1,7 @@
 export default {
   poweredByHeader: false,
+  // Invitation tokens are bearer credentials, including during local testing.
+  logging: { incomingRequests: { ignore: [/^\/join(?:\/|$)/i] } },
   async rewrites() {
     const api =
       process.env.API_URL?.replace('://localhost:', '://127.0.0.1:') ?? 'http://127.0.0.1:4000';
