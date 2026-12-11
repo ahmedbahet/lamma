@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  assets MediaAsset[]
   outgoingBlocks UserBlock[] @relation("BlockOwner")
   incomingBlocks UserBlock[] @relation("BlockTarget")
   outgoingMutes UserMute[] @relation("MuteOwner")

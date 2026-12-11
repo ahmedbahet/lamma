@@ -4,12 +4,14 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./storage": "./src/storage.ts",
     "./health": "./src/health.ts"
   },
   "scripts": {
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "aws4fetch": "^1.0.20",
     "zod": "^4.2"
   }
 }

@@ -1,3 +1,4 @@
+import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { healthResponse } from '@lamma/validation';
 import 'reflect-metadata';
@@ -13,7 +14,7 @@ class HealthController {
     return healthResponse.parse({ status: 'ok', service: 'api' });
   }
 }
-@Module({ controllers: [HealthController], imports: [AuthModule, ProfilesModule] })
+@Module({ controllers: [HealthController], imports: [AuthModule, ProfilesModule, MediaModule] })
 class ApiModule {}
 export async function createApi() {
   const app = await NestFactory.create(ApiModule, { rawBody: true, logger: ['error', 'warn'] });

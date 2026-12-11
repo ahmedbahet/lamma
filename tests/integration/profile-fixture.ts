@@ -54,6 +54,7 @@ export async function fixture() {
   async function close() {
     await app.close();
     const userId = { in: ids };
+    await db.mediaAsset.deleteMany({ where: { ownerId: userId } });
     await db.userBlock.deleteMany({ where: { ownerId: userId } });
     await db.securityEvent.deleteMany({ where: { userId } });
     await db.session.deleteMany({ where: { userId } });

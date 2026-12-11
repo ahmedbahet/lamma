@@ -1,0 +1,38 @@
+import type { Transaction } from '@lamma/database';
+import { allows } from '@lamma/permissions';
+import { actor } from '../profiles/profiles.repository';
+export async function authorize(db: Transaction, ownerId: string) {
+  if (!allows(await actor(db, ownerId), 'media', { ownerId, blocked: false }))
+    throw Error('DENIED');
+}
+export async function reserve(db: Transaction, ownerId: string, key: string, bytes: number) {
+  await db.$queryRaw`SELECT 1 FROM users WHERE id=${ownerId}::uuid FOR UPDATE`;
+  await authorize(db, ownerId);
+  const previous = await db.mediaAsset.findUnique({ where: { ownerId_key: { ownerId, key } } });
+  if (previous) {
+    if (
+      previous.bytes !== bytes ||
+      previous.state !== 'UPLOAD_PENDING' ||
+      Date.now() - previous.createdAt.getTime() > 23 * 3600000
+    )
+      throw Error('CONFLICT');
+    return previous;
+  }
+  const count = await db.mediaAsset.count({
+    where: { ownerId, createdAt: { gte: new Date(Date.now() - 86400000) } },
+  });
+  if (count >= 60) throw Error('RATE_LIMITED');
+  return db.mediaAsset.create({ data: { ownerId, key, bytes } });
+}
+export async function owned(db: Transaction, ownerId: string, id: string) {
+  await authorize(db, ownerId);
+  const asset = await db.mediaAsset.findFirst({ where: { ownerId, id } });
+  if (!asset) throw Error('NOT_FOUND');
+  return asset;
+}
+export function finish(db: Transaction, id: string, format: string | null, digest: string) {
+  return db.mediaAsset.updateMany({
+    where: { id, state: 'UPLOAD_PENDING' },
+    data: { format, digest, state: format ? 'UPLOADED' : 'REJECTED' },
+  });
+}

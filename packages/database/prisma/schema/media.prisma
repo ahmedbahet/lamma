@@ -1,0 +1,26 @@
+enum MediaState {
+ UPLOAD_PENDING
+ UPLOADED
+ PROCESSING
+ REJECTED
+ REVIEW_REQUIRED
+ READY
+ DELETED
+}
+model MediaAsset {
+ id String @id @default(uuid(7)) @db.Uuid
+ ownerId String @map("owner_id") @db.Uuid
+ owner User @relation(fields:[ownerId],references:[id])
+ key String @db.Uuid
+ bytes Int
+ digest String?
+ format String?
+ state MediaState @default(UPLOAD_PENDING)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+ purgedAt DateTime? @map("purged_at") @db.Timestamptz(3)
+ @@unique([ownerId,key])
+ // Worker recovery and cleanup by age.
+ @@index([state,updatedAt])
+ @@map("media_assets")
+}
