@@ -11,9 +11,16 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   if (!joinCode.safeParse((await params).token).success)
     return new Response(t('denied'), { status: 404 });
   const theme = await readFile(process.cwd() + '/../../packages/design-tokens/theme.css', 'utf8');
+  const image = new URL(
+    '/game-card/' + locale + '.png',
+    process.env.WEB_URL ?? 'http://localhost:3000',
+  ).href;
   return new Response(
     `<!doctype html><html lang="${locale}" dir="${dir}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website"><meta property="og:title" content="${escape(c.challenge)}">
+<meta property="og:description" content="${escape(c.play)}"><meta property="og:image" content="${escape(image)}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escape(c.challenge)}">
 <title>${escape(c.challenge)}</title><style>${theme}
 *{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--text);font:500 var(--body)/1.7 var(--${dir === 'rtl' ? 'arabic' : 'latin'})}
 main{margin:auto;padding:clamp(1rem,5vw,3rem);max-inline-size:32rem}

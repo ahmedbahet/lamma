@@ -76,6 +76,15 @@ class RoomsController {
 }
 @Controller('matches')
 class ResultsController {
+  @Post(':id/replay')
+  replay(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      validated(empty, req.query);
+      const matchId = validated(gameId, req.params.id),
+        input = validated(replayRequest, req.body);
+      return this.sessions.repo.db.$transaction((tx) => replayRoom(tx, id, matchId, input));
+    });
+  }
   @Get('history')
   list(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, (id) => {
@@ -104,5 +113,7 @@ class ResultsController {
   controllers: [RoomsController, ResultsController, QuestionsController],
 })
 export class GamesModule {}
+import { replayRequest } from '@lamma/validation';
+import { replayRoom } from './games.repository';
 import { history } from './games.repository';
 import { historyQuery } from '@lamma/validation';

@@ -5,11 +5,15 @@ import {
   roomIntent,
   gameId,
   matchResults,
+  replayRequest,
+  type ReplayRequest,
   historyPage,
   type RoomIntent,
   type CreateRoom,
 } from '@lamma/validation';
 export const games = {
+  replay: (id: string, input: ReplayRequest) =>
+    call('matches/' + gameId.parse(id) + '/replay', roomView, replayRequest.parse(input)),
   create: (input: CreateRoom) => call('rooms', roomView, newRoom.parse(input)),
   room: (id: string, intent?: RoomIntent) =>
     call('rooms/' + gameId.parse(id), roomView, intent ? roomIntent.parse(intent) : undefined),

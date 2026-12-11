@@ -122,7 +122,15 @@ export const guestIntent = z.discriminatedUnion('op', [
 ]);
 export type GuestIntent = z.infer<typeof guestIntent>;
 export const guestReply = z.strictObject({ roomId: gameId, correct: z.number().optional() });
+export const replayRequest = z.strictObject({
+  requestId: gameId,
+  kind: z.enum(['rematch', 'challenge']),
+});
+export type ReplayRequest = z.infer<typeof replayRequest>;
 export const gamePaths = {
+  '/api/v1/matches/{id}/replay': {
+    post: { ...operation('replayMatch', roomView, replayRequest), parameters },
+  },
   '/api/v1/rooms/guest': { post: operation('guestEntry', guestReply, guestIntent) },
   '/api/v1/matches/history': {
     get: {

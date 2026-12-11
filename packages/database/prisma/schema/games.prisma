@@ -24,6 +24,10 @@ model GameConfig {
 }
 
 model GameRoom {
+ sourceMatchId String? @db.Uuid @map("source_match_id")
+ replayKind String? @map("replay_kind")
+ // Find invitations attributed to an earlier match.
+ @@index([sourceMatchId])
  id String @id @default(uuid(7)) @db.Uuid
  configId String @unique @db.Uuid @map("config_id")
  kind String

@@ -87,12 +87,32 @@ for (const [slug, count] of [
         await option(peer).click({ timeout: 10000 });
       }
       await expect(page.getByRole('heading', { name: 'النتيجة' })).toBeVisible({ timeout: 35000 });
+      if (count === 2) {
+        await button(page, 'تحدّي لَمّة').click();
+        const link = await page.getByLabel('افتح الدعوة').inputValue();
+        expect(new URL(link).origin).toBe(origin);
+        const og = await page.request.get(link);
+        expect(await og.text()).toContain('property="og:image"');
+        const card = await page.request.get(origin + '/game-card/ar-EG.png');
+        expect(card.headers()['content-type']).toContain('image/png');
+        await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+        await button(page, 'انسخ الرابط').click();
+        await expect(page.getByText('اتنسخ')).toBeVisible();
+        await button(page, 'العب تاني').click();
+        await expect(page.getByLabel('كود الدعوة')).toBeVisible({ timeout: 15000 });
+        expect(page.url().endsWith(roomId)).toBe(false);
+      }
       await page.goto('/games/history');
       await expect(page.locator('a[href^="/results/"]')).toHaveCount(1);
     } finally {
       await peer.close();
       if (roomId) {
         const room = await db.gameRoom.findUnique({ where: { id: roomId } });
+        const replays = await db.gameRoom.findMany({
+          where: { creatorId: { in: ids }, sourceMatchId: { not: null } },
+        });
+        await db.gameRoom.deleteMany({ where: { id: { in: replays.map((r) => r.id) } } });
+        await db.gameConfig.deleteMany({ where: { id: { in: replays.map((r) => r.configId) } } });
         await db.gameMatch.deleteMany({ where: { roomId } });
         await db.gameRoom.deleteMany({ where: { id: roomId } });
         if (room) await db.gameConfig.deleteMany({ where: { id: room.configId } });

@@ -1,4 +1,40 @@
 import { matchResults } from '@lamma/validation';
+import type { ReplayRequest } from '@lamma/validation';
+export async function replayRoom(
+  tx: Transaction,
+  id: string,
+  matchId: string,
+  input: ReplayRequest,
+) {
+  const source = await tx.gameMatch.findUnique({ where: { id: matchId } });
+  if (!source || source.phase !== 'RESULTS_PERSISTED') return denied();
+  const old = await roomAction(tx, id, source.roomId, { op: 'view' });
+  if (!('memberId' in old)) return denied();
+  const created = await createRoom(tx, id, {
+    requestId: input.requestId,
+    kind: 'PRIVATE_CASUAL',
+    slug: old.slug,
+    version: old.version,
+    settings: old.settings,
+  });
+  if (!('memberId' in created)) return denied();
+  if (!created.code) {
+    const retry = await lock(tx, created.roomId);
+    if (
+      retry.sourceMatchId !== matchId ||
+      retry.replayKind !== input.kind ||
+      retry.phase !== 'LOBBY' ||
+      !created.members.some((m) => m.id === created.memberId && m.host)
+    )
+      return conflict();
+    return describe(tx, created.roomId, created.memberId, await rotate(tx, created.roomId));
+  }
+  await tx.gameRoom.update({
+    where: { id: created.roomId },
+    data: { sourceMatchId: matchId, replayKind: input.kind },
+  });
+  return created;
+}
 import { historyPage } from '@lamma/validation';
 export async function history(tx: Transaction, id: string, cursor?: string) {
   await eligible(tx, id, []);

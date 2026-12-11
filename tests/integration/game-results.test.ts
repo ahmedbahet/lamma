@@ -68,7 +68,23 @@ it('persists exactly one finish and returns only the authorized final scores', a
     const history = async () => (await (await a.request('matches/history')).json()).data.items;
     expect(await history()).toMatchObject([{ id: matchId, slug, score: 3 }]);
     expect((await (await x.request('matches/history')).json()).data.items).toEqual([]);
+    const replay = 'matches/' + matchId + '/replay',
+      body = { requestId: randomUUIDv7(), kind: 'challenge' };
+    expect((await x.request(replay, 'POST', body)).status).toBe(404);
+    const attempts = await Promise.all([
+      b.request(replay, 'POST', body),
+      b.request(replay, 'POST', body),
+    ]);
+    const rooms = await Promise.all(attempts.map(async (r) => (await r.json()).data));
+    expect(rooms[0].roomId).toBe(rooms[1].roomId);
+    expect(await db.gameRoom.findUnique({ where: { id: rooms[0].roomId } })).toMatchObject({
+      creatorId: b.id,
+      sourceMatchId: matchId,
+      replayKind: 'challenge',
+      kind: 'PRIVATE_CASUAL',
+    });
     await db.userBlock.create({ data: { ownerId: b.id, targetId: a.id } });
+    expect((await a.request(replay, 'POST', body)).status).toBe(404);
     expect(await history()).toEqual([]);
     expect((await a.request(results)).status).toBe(404);
   } finally {

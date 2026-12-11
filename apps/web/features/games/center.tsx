@@ -11,6 +11,7 @@ import { gameCopy, load } from '@lamma/localization';
 import { Card, Button, Input, Skeleton } from '@lamma/ui';
 import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
+import { Share } from './share';
 import { Play, uuid } from './play';
 import './games.css';
 const slugs = ['egyptian-trivia', 'who-knows-me'] as const;
@@ -300,6 +301,7 @@ export function Results({ id }: { id: string }) {
           </div>
         ))}
       </Card>
+      <Share id={id} />
       <Link href="/games">{t('games')}</Link>
     </section>
   );
