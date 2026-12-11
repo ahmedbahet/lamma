@@ -1,7 +1,8 @@
 import type { GameModule } from '@lamma/game-engine';
 import { config } from './config';
 import { answer } from './actions';
-import { shuffle, type State } from './state';
+import type { State } from './state';
+import { matchesChoice, shuffle } from '../question-helpers';
 import { questions } from './content';
 import { points } from './scoring';
 import { view } from './view';
@@ -43,7 +44,7 @@ export const trivia: GameModule<State, unknown, ReturnType<typeof view>> = {
   onDeadline(s) {
     const scores = { ...s.scores };
     for (const [id, a] of Object.entries(s.answers))
-      if (a.option === s.deck[s.index]!.key)
+      if (matchesChoice(a.option, s.deck[s.index]!.key))
         scores[id] = scores[id]! + points(a.remaining, s.timerMs, s.accuracyOnly);
     return { ...s, scores, revealed: true };
   },

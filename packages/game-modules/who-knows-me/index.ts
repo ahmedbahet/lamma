@@ -1,5 +1,5 @@
 import type { GameModule } from '@lamma/game-engine';
-import { shuffle } from '../egyptian-trivia/state';
+import { shuffle } from '../question-helpers';
 import { action } from './actions';
 import { config } from './config';
 import { prompts } from './content';
