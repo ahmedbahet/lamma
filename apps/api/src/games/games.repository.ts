@@ -1,0 +1,203 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import type { Transaction, database } from '@lamma/database';
+import { resolveGame } from '@lamma/game-modules';
+import { roomSettings, roomView, type CreateRoom, type RoomIntent } from '@lamma/validation';
+import { mayUseFeature, ownsResource } from '@lamma/permissions';
+const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+const denied = (): never => {
+  throw Error('NOT_FOUND');
+};
+const conflict = (): never => {
+  throw Error('CONFLICT');
+};
+async function lock(tx: Transaction, id: string) {
+  await tx.$queryRaw`SELECT id FROM game_rooms WHERE id=${id}::uuid FOR UPDATE`;
+  return (await tx.gameRoom.findUnique({ where: { id } })) ?? denied();
+}
+async function members(tx: Transaction, roomId: string) {
+  return tx.gameRoomMember.findMany({
+    where: { roomId, leftAt: null },
+    orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
+  });
+}
+export async function eligible(tx: Transaction, id: string, others: string[]) {
+  const actor = await tx.user.findUnique({ where: { id } });
+  if (!actor || !mayUseFeature(actor, 'games')) denied();
+  if (
+    others.length &&
+    (await tx.userBlock.findFirst({
+      where: {
+        OR: [
+          { ownerId: id, targetId: { in: others } },
+          { targetId: id, ownerId: { in: others } },
+        ],
+      },
+    }))
+  )
+    denied();
+}
+async function describe(tx: Transaction, roomId: string, memberId: string, code?: string) {
+  const room = await tx.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
+  const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
+  const version = await tx.gameVersion.findUniqueOrThrow({ where: { id: config.versionId } });
+  const game = await tx.gameDefinition.findUniqueOrThrow({ where: { id: version.definitionId } });
+  const roster = await members(tx, roomId);
+  const match = await tx.gameMatch.findUnique({ where: { roomId } });
+  return roomView.parse({
+    roomId,
+    kind: room.kind,
+    phase: room.phase,
+    slug: game.slug,
+    version: version.version,
+    settings: config.settings,
+    code,
+    memberId,
+    matchId: match?.id ?? null,
+    members: roster.map(({ id, host, ready }) => ({ id, host, ready })),
+  });
+}
+async function rotate(tx: Transaction, roomId: string) {
+  await tx.gameInvite.updateMany({
+    where: { roomId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  const code = randomBytes(24).toString('base64url');
+  await tx.gameInvite.create({
+    data: { roomId, codeHash: hash(code), expiresAt: new Date(Date.now() + 3600000) },
+  });
+  return code;
+}
+export async function createRoom(tx: Transaction, userId: string, input: CreateRoom) {
+  await eligible(tx, userId, []);
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${input.requestId},0))`;
+  const existing = await tx.gameRoom.findUnique({
+    where: { creatorId_requestId: { creatorId: userId, requestId: input.requestId } },
+  });
+  if (existing) return roomAction(tx, userId, existing.id, { op: 'view' });
+  const definition =
+    (await tx.gameDefinition.findFirst({ where: { slug: input.slug, enabled: true } })) ?? denied();
+  const version =
+    (await tx.gameVersion.findFirst({
+      where: { definitionId: definition.id, version: input.version },
+    })) ?? denied();
+  resolveGame(definition.slug, version.version);
+  if (input.settings.limit < version.minPlayers || input.settings.limit > version.maxPlayers)
+    throw Error('INVALID_INPUT');
+  const config = await tx.gameConfig.create({
+    data: { versionId: version.id, settings: input.settings },
+  });
+  const room = await tx.gameRoom.create({
+    data: { creatorId: userId, requestId: input.requestId, configId: config.id, kind: input.kind },
+  });
+  const host = await tx.gameRoomMember.create({ data: { roomId: room.id, userId, host: true } });
+  return describe(
+    tx,
+    room.id,
+    host.id,
+    input.kind === 'PRIVATE_CASUAL' ? await rotate(tx, room.id) : undefined,
+  );
+}
+async function transfer(tx: Transaction, roomId: string, former: string) {
+  const successor = (await members(tx, roomId)).find((m) => m.id !== former && m.userId);
+  if (!successor) return false;
+  await tx.gameRoomMember.update({ where: { id: former }, data: { host: false } });
+  await tx.gameRoomMember.update({ where: { id: successor.id }, data: { host: true } });
+  await tx.gameInvite.updateMany({
+    where: { roomId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  return true;
+}
+export async function disconnected(db: ReturnType<typeof database>, userId: string) {
+  const hosts = await db.gameRoomMember.findMany({ where: { userId, host: true, leftAt: null } });
+  for (const host of hosts)
+    await db.$transaction(async (tx) => {
+      const room = await lock(tx, host.roomId);
+      if (
+        room.phase === 'LOBBY' &&
+        (await tx.gameRoomMember.findFirst({ where: { id: host.id, host: true } }))
+      )
+        await transfer(tx, room.id, host.id);
+    });
+}
+export async function checkCode(tx: Transaction, roomId: string, code?: string) {
+  if (
+    !code ||
+    !(await tx.gameInvite.findFirst({
+      where: { roomId, codeHash: hash(code), revokedAt: null, expiresAt: { gt: new Date() } },
+    }))
+  )
+    denied();
+}
+export async function roomAction(
+  tx: Transaction,
+  userId: string,
+  roomId: string,
+  input: RoomIntent,
+) {
+  const room = await lock(tx, roomId);
+  const roster = await members(tx, roomId);
+  const otherIds = roster.flatMap((m) => (m.userId ? [m.userId] : []));
+  await eligible(tx, userId, otherIds);
+  const member = roster.find((m) => ownsResource(userId, m.userId));
+  if (input.op === 'view' && member) return describe(tx, roomId, member.id);
+  if (room.phase !== 'LOBBY' || !['PUBLIC_CASUAL', 'PRIVATE_CASUAL'].includes(room.kind))
+    return denied();
+  const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
+  const settings = roomSettings.parse(config.settings);
+  if (input.op === 'join') {
+    if (member) return describe(tx, roomId, member.id);
+    if (room.kind === 'PRIVATE_CASUAL') await checkCode(tx, roomId, input.code);
+    if (roster.length >= settings.limit) conflict();
+    const where = { roomId_userId: { roomId, userId } };
+    if ((await tx.gameRoomMember.findUnique({ where }))?.kicked) denied();
+    const joined = await tx.gameRoomMember.upsert({
+      where,
+      create: { roomId, userId },
+      update: { leftAt: null, ready: false, joinedAt: new Date() },
+    });
+    return describe(tx, roomId, joined.id);
+  }
+  if (!member) return denied();
+  let code: string | undefined;
+  if (input.op === 'ready')
+    await tx.gameRoomMember.update({ where: { id: member.id }, data: { ready: input.ready } });
+  else if (input.op === 'leave' || input.op === 'kick') {
+    const target = input.op === 'kick' ? roster.find((m) => m.id === input.memberId) : member;
+    if (!target || (input.op === 'kick' && (!member.host || target.host))) return denied();
+    if (target.host && !(await transfer(tx, roomId, target.id)))
+      await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'CLOSED' } });
+    await tx.gameRoomMember.update({
+      where: { id: target.id },
+      data: { host: false, leftAt: new Date(), kicked: input.op === 'kick' },
+    });
+    if (input.op === 'leave') return { left: true as const };
+  } else {
+    if (!member.host) return denied();
+    if (input.op === 'invite' || input.op === 'revoke') {
+      if (room.kind !== 'PRIVATE_CASUAL') denied();
+      if (input.op === 'invite') code = await rotate(tx, roomId);
+      else
+        await tx.gameInvite.updateMany({
+          where: { roomId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+    } else if (input.op === 'start') {
+      const version = await tx.gameVersion.findUniqueOrThrow({ where: { id: config.versionId } });
+      const game = await tx.gameDefinition.findUniqueOrThrow({
+        where: { id: version.definitionId },
+      });
+      if (!game.enabled || roster.length < version.minPlayers || roster.some((m) => !m.ready))
+        conflict();
+      for (const id of otherIds) await eligible(tx, id, otherIds);
+      resolveGame(game.slug, version.version);
+      await tx.gameMatch.create({ data: { roomId, seed: randomInt(2147483647) } });
+      await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'STARTED' } });
+      await tx.gameInvite.updateMany({
+        where: { roomId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+  }
+  return describe(tx, roomId, member.id, code);
+}

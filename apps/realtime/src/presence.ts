@@ -1,3 +1,4 @@
+import { disconnected } from '@lamma/api/rooms';
 import { randomUUIDv7 } from 'node:crypto';
 import type { Server } from 'socket.io';
 import type { Redis } from 'ioredis';
@@ -62,6 +63,8 @@ export function presence(io: Server, db: ReturnType<typeof database>, redis: Red
   async function deliver(message: string) {
     const event = presenceChanged.parse(JSON.parse(message));
     const ownerId = event.aggregateId;
+    if (!event.payload.online && !(await redis.zcard('presence:user:' + ownerId)))
+      await disconnected(db, ownerId);
     const ids = [...new Set<string>([...io.sockets.sockets.values()].map((s) => s.data.userId))];
     if (!ids.length) return;
     const profile = await db.userProfile.findUnique({

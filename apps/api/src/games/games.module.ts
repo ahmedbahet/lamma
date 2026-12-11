@@ -1,0 +1,38 @@
+import { Module, Controller, Get, Post, Req, Res, Inject } from '@nestjs/common';
+import { empty, gameId, newRoom, roomIntent, roomReply } from '@lamma/validation';
+import { AuthModule } from '../auth/auth.module';
+import { SessionService } from '../auth/session.service';
+import { respond, validated, type Request, type Response } from '../profiles/private-http';
+import { createRoom, roomAction } from './games.repository';
+@Controller('rooms')
+class RoomsController {
+  constructor(@Inject(SessionService) readonly sessions: SessionService) {}
+  @Post()
+  create(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      validated(empty, req.query);
+      const input = validated(newRoom, req.body);
+      return this.sessions.repo.db.$transaction((tx) => createRoom(tx, id, input));
+    });
+  }
+  @Get(':id')
+  get(@Req() req: Request, @Res() res: Response) {
+    return this.run(req, res);
+  }
+  @Post(':id')
+  post(@Req() req: Request, @Res() res: Response) {
+    return this.run(req, res);
+  }
+  private run(req: Request, res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      const roomId = validated(gameId, req.params.id);
+      const input = validated(roomIntent, req.method === 'GET' ? { op: 'view' } : req.body);
+      return roomReply.parse(
+        await this.sessions.repo.db.$transaction((tx) => roomAction(tx, id, roomId, input)),
+      );
+    });
+  }
+}
+@Module({ imports: [AuthModule], controllers: [RoomsController] })
+export class GamesModule {}
