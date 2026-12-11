@@ -13,7 +13,17 @@ export function resolveGame(id: string, version: string) {
   return game;
 }
 import { trivia } from './egyptian-trivia';
+import { friends } from './who-knows-me';
 export const catalog = [
+  {
+    id: friends.id,
+    minPlayers: 2,
+    maxPlayers: 8,
+    minutes: 3,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['friends'],
+  },
   {
     id: trivia.id,
     minPlayers: 2,
@@ -25,3 +35,4 @@ export const catalog = [
   },
 ];
 register(trivia);
+register(friends);

@@ -101,6 +101,7 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
       where: { definitionId: definition.id, version: input.version },
     })) ?? denied();
   resolveGame(definition.slug, version.version);
+  if (definition.slug === 'who-knows-me' && input.settings.rounds > 8) throw Error('INVALID_INPUT');
   if (
     definition.slug === 'egyptian-trivia' &&
     (input.settings.rounds !== 10 || input.settings.timerMs !== 15000)
