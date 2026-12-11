@@ -40,7 +40,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 4. Rooms and lobby: create, join, leave, ready, start, kick, host transfer on disconnect, room types from §5.4 (casual private and public now; others as types only). Invite codes: unguessable, revocable, rate-limited. — Linked the registry and shared room operations to API and realtime. HTTP capacity, revocation, block, kick, handover, concurrent start, lint and types passed.
 - [x] 5. Guests: guest identity row with nullable `user_id` (claimable on registration), allowed only in private casual rooms. — Aligned expiry with the auth clock and UTC fixtures. Private-only joins, concurrent registration claim delivery, session rotation, auth regression, lint and types passed.
 - [x] 6. Socket protocol for `game.*` events; reconnect with last `stateVersion` returns a personalized snapshot. — Linked runtime, permissions and validation for authenticated commands and per-player views. Fixed a forbidden code field in room broadcasts. Socket isolation, duplicate submission, personalized replay, lint and types passed.
-- [ ] 7. Results persisted exactly once (idempotency key per match) and exposed via `/matches/{id}/results`.
+- [x] 7. Results persisted exactly once (idempotency key per match) and exposed via `/matches/{id}/results`. — Eight simultaneous finishes produced one result and one notification event. HTTP member, outsider and block checks, lint and types passed.
 - [ ] 8. A tiny `test-counter` game module used only by engine tests.
 
 ## P03 completed steps

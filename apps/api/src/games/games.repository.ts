@@ -1,3 +1,11 @@
+import { matchResults } from '@lamma/validation';
+export async function results(tx: Transaction, id: string, guest: boolean, matchId: string) {
+  const match = await tx.gameMatch.findUnique({ where: { id: matchId } });
+  if (!match || match.phase !== 'RESULTS_PERSISTED') return denied();
+  await roomAction(tx, id, match.roomId, { op: 'view' }, guest);
+  const row = await tx.gameResult.findUniqueOrThrow({ where: { matchId } });
+  return matchResults.parse(row.result);
+}
 import { gameEvents } from '@lamma/event-contracts';
 async function notice(tx: Transaction, aggregateId: string, eventType: string, memberId: string) {
   await tx.outboxEvent.create({

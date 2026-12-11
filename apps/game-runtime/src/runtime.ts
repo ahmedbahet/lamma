@@ -66,7 +66,7 @@ const release =
   "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end return 0";
 const lock = (id: string) => 'game:lease:' + id;
 import { mayUseFeature, ownsResource } from '@lamma/permissions';
-import { gameCommand } from '@lamma/validation';
+import { matchResults, gameCommand } from '@lamma/validation';
 import { gameEvents, commandChannel } from '@lamma/event-contracts';
 export async function seat(tx: Transaction, roomId: string, sessionId: string) {
   const session = await tx.session.findFirst({
@@ -238,7 +238,7 @@ export class Runtime {
       if (intent) types.push(gameEvents.accepted);
       else if (next.phase === 'ROUND_ACTIVE') types.push(gameEvents.started);
       else if (next.phase === 'ROUND_RESULTS') types.push(gameEvents.ended);
-      else if (next.phase === 'MATCH_FINISHED') types.push(gameEvents.finished);
+
       await tx.outboxEvent.createMany({
         data: types.map((eventType) => ({
           aggregateId: id,
@@ -255,19 +255,65 @@ export class Runtime {
       return next;
     });
   }
+  async persist(id: string) {
+    const owner = this.owners.get(id);
+    if (!owner) throw Error('NOT_OWNER');
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM game_matches WHERE id=${id}::uuid FOR UPDATE`;
+      const match = await tx.gameMatch.findUniqueOrThrow({ where: { id } });
+      if (match.phase === 'RESULTS_PERSISTED') return false;
+      if (
+        match.phase !== 'MATCH_FINISHED' ||
+        owner.fence !== match.fence ||
+        (await this.redis.get(lock(id))) !== owner.token
+      )
+        throw Error('NOT_OWNER');
+      const { game } = await loadGame(tx, match.roomId);
+      const frame = await recover(tx, match, game);
+      const result = matchResults.parse(game.getResult(frame.state));
+      if (Object.keys(result.scores).some((key) => !frame.players.some((p) => p.id === key)))
+        throw Error('INVALID_RESULT');
+      const stateVersion = frame.stateVersion + 1;
+      const final = { ...frame, ...transition(frame, 'RESULTS_PERSISTED'), stateVersion };
+      await tx.gameResult.create({ data: { matchId: id, idempotencyKey: 'match:' + id, result } });
+      await tx.gameSnapshot.create({ data: { matchId: id, stateVersion, frame: json(final) } });
+      await tx.gameMatch.update({ where: { id }, data: { stateVersion, phase: final.phase } });
+      await tx.gameRoom.update({ where: { id: match.roomId }, data: { phase: 'CLOSED' } });
+      await tx.outboxEvent.create({
+        data: {
+          aggregateId: id,
+          correlationId: randomUUIDv7(),
+          eventType: gameEvents.finished,
+          schemaVersion: 1,
+          payload: { scope: 'match', stateVersion },
+        },
+      });
+      return true;
+    });
+  }
   async scan() {
     const matches = await this.db.gameMatch.findMany({
       where: {
-        phase: { in: ['CREATED', 'COUNTDOWN', 'ROUND_ACTIVE', 'ROUND_RESOLVING', 'ROUND_RESULTS'] },
+        phase: {
+          in: [
+            'CREATED',
+            'COUNTDOWN',
+            'ROUND_ACTIVE',
+            'ROUND_RESOLVING',
+            'ROUND_RESULTS',
+            'MATCH_FINISHED',
+          ],
+        },
       },
-      select: { id: true, deadline: true },
+      select: { id: true, deadline: true, phase: true },
     });
     const active = new Set(matches.map((m) => m.id));
     for (const id of this.owners.keys()) if (!active.has(id)) await this.drop(id);
-    for (const { id, deadline } of matches) {
+    for (const { id, deadline, phase } of matches) {
       try {
-        if ((await this.acquire(id)) && deadline && deadline.getTime() <= this.clock())
-          await this.advance(id);
+        if (!(await this.acquire(id))) continue;
+        if (phase === 'MATCH_FINISHED') await this.persist(id);
+        else if (deadline && deadline.getTime() <= this.clock()) await this.advance(id);
       } catch {
         /* A bad or unavailable module must not stall other matches. */
       }

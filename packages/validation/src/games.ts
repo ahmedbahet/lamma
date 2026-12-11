@@ -80,7 +80,11 @@ export const gameDelivery = gameNotice.extend({
     }),
   ]),
 });
+export const matchResults = z.strictObject({ scores: z.record(gameId, z.number().finite()) });
 export const gamePaths = {
+  '/api/v1/matches/{id}/results': {
+    get: { ...operation('matchResults', matchResults), parameters },
+  },
   '/api/v1/rooms': { post: operation('createRoom', roomView, newRoom) },
   '/api/v1/rooms/{id}': {
     get: { ...operation('room', roomView), parameters },
