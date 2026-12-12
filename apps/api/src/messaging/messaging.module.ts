@@ -18,11 +18,12 @@ import {
   messagePageQuery,
   messageRequestIntent,
   messageSend,
+  invitationRoom,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
-import { sendMessage } from './messaging.repository';
+import { sendMessage, joinChatInvitation } from './messaging.repository';
 import { recoverMessages } from './recovery.repository';
 import { respondToRequest } from './requests.repository';
 import { acknowledge, changeMessage, preferences } from './actions.repository';
@@ -174,6 +175,21 @@ class MessagingController {
         sendMessage(tx, actor, id, input),
       );
       return messageAck.parse(ack);
+    });
+  }
+
+  @Post(':id/messages/:messageId/join')
+  join(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      validated(empty, req.body);
+      const id = validated(chatId, req.params.id);
+      const messageId = validated(chatId, req.params.messageId);
+      return invitationRoom.parse(
+        await this.sessions.repo.db.$transaction((tx) =>
+          joinChatInvitation(tx, actor, id, messageId),
+        ),
+      );
     });
   }
 }

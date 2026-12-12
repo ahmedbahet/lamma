@@ -82,6 +82,8 @@ model Message {
   clientId String @map("client_id") @db.Uuid
   sequence Int
   ciphertext Bytes?
+  interactiveKind String? @map("interactive_kind")
+  interactiveTargetId String? @map("interactive_target_id") @db.Uuid
   replyToId String? @map("reply_to_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   editedAt DateTime? @map("edited_at") @db.Timestamptz(3)

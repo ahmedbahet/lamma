@@ -10,8 +10,13 @@ export const messageSend = z
     text: chatText.optional(),
     replyToId: chatId.optional(),
     attachmentId: chatId.optional(),
+    inviteRoomId: chatId.optional(),
   })
-  .refine((message) => !!(message.text || message.attachmentId));
+  .refine(
+    (message) =>
+      !!(message.text || message.attachmentId || message.inviteRoomId) &&
+      !(message.attachmentId && message.inviteRoomId),
+  );
 export type MessageSend = z.infer<typeof messageSend>;
 export const messageAck = z.strictObject({
   id: chatId,
@@ -27,6 +32,8 @@ export const messagePageQuery = z
   .refine((q) => q.after === undefined || q.before === undefined);
 export type MessagePageQuery = z.output<typeof messagePageQuery>;
 export const chatEmoji = z.enum(['👍', '❤️', '😂', '😮', '😢', '🙌']);
+export const interactiveMessage = z.enum(['gameInvitation', 'storyReply', 'virtualGift']);
+export const invitationRoom = z.strictObject({ roomId: chatId });
 export const messageView = z.strictObject({
   id: chatId,
   sequence: z.int().positive(),
@@ -34,6 +41,7 @@ export const messageView = z.strictObject({
   senderName: z.string(),
   clientId: chatId.nullable(),
   text: z.string().nullable(),
+  interactive: interactiveMessage.optional(),
   attachment: z
     .strictObject({
       id: chatId,
@@ -144,6 +152,12 @@ export type GroupChatIntent = z.infer<typeof groupChatIntent>;
 const id = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(chatId) };
 const messageId = { ...id, name: 'messageId' };
 export const messagingPaths = {
+  '/api/v1/chats/{id}/messages/{messageId}/join': {
+    post: {
+      ...operation('joinChatInvitation', invitationRoom, z.strictObject({})),
+      parameters: [id, messageId],
+    },
+  },
   '/api/v1/chats': {
     get: {
       ...operation('listChats', chatList),

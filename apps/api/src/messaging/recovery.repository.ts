@@ -1,5 +1,10 @@
 import type { Transaction } from '@lamma/database';
-import { chatEmoji, type MessagePageQuery, type MessageView } from '@lamma/validation';
+import {
+  chatEmoji,
+  interactiveMessage,
+  type MessagePageQuery,
+  type MessageView,
+} from '@lamma/validation';
 import { decryptText, messageKey } from './cipher';
 import { context } from './messaging.policy';
 
@@ -82,6 +87,9 @@ export async function recoverMessages(
         senderName: row.sender.profile?.displayName ?? '',
         clientId: own ? row.clientId : null,
         text: row.ciphertext ? decryptText((key ??= messageKey()), row, row.ciphertext) : null,
+        interactive: row.interactiveKind
+          ? interactiveMessage.parse(row.interactiveKind)
+          : undefined,
         attachment:
           !row.deletedAt && row.attachment?.asset.state === 'READY'
             ? {

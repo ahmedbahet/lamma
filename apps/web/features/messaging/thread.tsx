@@ -242,6 +242,12 @@ function Conversation({
                   compose.setFocus('text');
                 }}
                 change={(input) => action.mutate(() => chats.change(id, item.id, input))}
+                join={() =>
+                  action.mutate(async () => {
+                    const { roomId } = await chats.joinInvitation(id, item.id);
+                    router.push('/game-room/' + roomId);
+                  })
+                }
               />
             ))}
             {pending && (

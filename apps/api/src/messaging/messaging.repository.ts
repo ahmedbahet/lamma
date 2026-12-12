@@ -3,6 +3,7 @@ import type { MessageSend } from '@lamma/validation';
 import { encryptText, messageKey } from './cipher';
 import { chatChanged } from './events';
 import { context, type ChatContext } from './messaging.policy';
+import { chatInviteForRoom, enterFromChat } from '../games/games.repository';
 
 export async function sendMessage(
   tx: Transaction,
@@ -34,6 +35,7 @@ export async function commitMessage(
       conversation.nextSequence !== 1 ||
       (input.text?.length ?? 0) > 500 ||
       input.attachmentId ||
+      input.inviteRoomId ||
       input.replyToId)
   )
     throw Error('DENIED');
@@ -50,6 +52,21 @@ export async function commitMessage(
       select: { id: true },
     });
     if (!reply) throw Error('NOT_FOUND');
+  }
+  let invitationId: string | undefined;
+  if (input.inviteRoomId) {
+    const recipients = await tx.conversationMember.findMany({
+      where: { conversationId, removedAt: null, userId: { not: senderId } },
+      select: { userId: true },
+    });
+    invitationId = (
+      await chatInviteForRoom(
+        tx,
+        senderId,
+        input.inviteRoomId,
+        recipients.map(({ userId }) => userId),
+      )
+    ).id;
   }
   if (input.attachmentId) {
     // Serialize sending with retirement of abandoned uploads.
@@ -73,6 +90,8 @@ export async function commitMessage(
       sequence: conversation.nextSequence,
       ciphertext: encryptText(messageKey(), identity, input.text ?? ''),
       attachment: input.attachmentId ? { create: { assetId: input.attachmentId } } : undefined,
+      interactiveKind: invitationId ? 'gameInvitation' : undefined,
+      interactiveTargetId: invitationId,
       replyToId: input.replyToId,
     },
     select,
@@ -83,4 +102,27 @@ export async function commitMessage(
   });
   await chatChanged(tx, conversationId, senderId, blocked, ack);
   return ack;
+}
+
+export async function joinChatInvitation(
+  tx: Transaction,
+  userId: string,
+  conversationId: string,
+  messageId: string,
+) {
+  const { member, blocked } = await context(tx, userId, conversationId, true);
+  const message = await tx.message.findFirst({
+    where: {
+      id: messageId,
+      conversationId,
+      interactiveKind: 'gameInvitation',
+      deletedAt: null,
+      sequence: { gte: member.joinedSequence },
+      senderId: { notIn: [...blocked] },
+      receipts: { none: { userId, hiddenAt: { not: null } } },
+    },
+    select: { interactiveTargetId: true },
+  });
+  if (!message?.interactiveTargetId) throw Error('NOT_FOUND');
+  return enterFromChat(tx, userId, message.interactiveTargetId);
 }

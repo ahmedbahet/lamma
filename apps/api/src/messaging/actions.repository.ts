@@ -56,7 +56,13 @@ export async function changeMessage(
     if (!authored) throw Error('DENIED');
     await tx.message.update({
       where: { id: messageId },
-      data: { ciphertext: null, deletedAt: now, pinnedAt: null },
+      data: {
+        ciphertext: null,
+        interactiveKind: null,
+        interactiveTargetId: null,
+        deletedAt: now,
+        pinnedAt: null,
+      },
     });
     await tx.messageReaction.deleteMany({ where: { conversationId, messageId } });
   } else if (input.action === 'pin') {

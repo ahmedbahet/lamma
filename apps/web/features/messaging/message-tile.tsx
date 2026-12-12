@@ -16,6 +16,7 @@ export function MessageTile({
   reply,
   edit,
   change,
+  join,
 }: {
   item: MessageView;
   own: boolean;
@@ -26,6 +27,7 @@ export function MessageTile({
   reply: () => void;
   edit: () => void;
   change: (action: MessageIntent) => void;
+  join: () => void;
 }) {
   const c = useChatCopy();
   return (
@@ -46,6 +48,12 @@ export function MessageTile({
       )}
       <p dir="auto">{item.deleted ? c.deleted : item.text}</p>
       {item.attachment && <Attachment attachment={item.attachment} disabled={disabled} />}
+      {item.interactive === 'gameInvitation' && (
+        <Button disabled={disabled || locked} onClick={join}>
+          {c.gameInvitation}
+        </Button>
+      )}
+      {item.interactive && item.interactive !== 'gameInvitation' && <p>{c[item.interactive]}</p>}
       <div className="chat-meta">
         {item.editedAt && !item.deleted && <small>{c.edited}</small>}
         {own && !!item.deliveredTo && <small>{item.readBy ? c.read : c.delivered}</small>}
