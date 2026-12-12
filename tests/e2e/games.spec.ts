@@ -147,6 +147,36 @@ test('Arabic mobile match would-you-rather', async ({ browser, page }) => {
   await expect(page.getByText('الأصوات 1', { exact: true })).toHaveCount(4);
 });
 
+test('Arabic mobile match most-likely-to', async ({ browser, page }) => {
+  test.setTimeout(180000);
+  const peers = await Promise.all(
+    [0, 1].map(() => browser.newPage({ viewport: { width: 390, height: 844 } })),
+  );
+  const pages = [page, ...peers];
+  await socialMatch(pages, 'most-likely-to', async () => {
+    const seat = await page.getByTestId('match').getAttribute('data-me');
+    await button(page, 'شيل اسمي من الاختيارات').click({ timeout: 12000 });
+    await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+    for (const [i, p] of peers.entries()) {
+      await button(p, 'موافق اسمي يظهر').click({ timeout: 12000 });
+      if (i === 0) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+    }
+    for (const round of [1, 2]) {
+      await expect(page.getByTestId('match')).toHaveAttribute('data-round', String(round), {
+        timeout: 12000,
+      });
+      for (const [i, p] of pages.entries()) {
+        await expect(p.locator('[data-seat]')).toHaveCount(2, { timeout: 12000 });
+        await expect(p.locator('[data-seat="' + seat + '"]')).toHaveCount(0);
+        await p.locator('[data-seat]').first().click({ timeout: 12000 });
+        if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+      }
+      await expect(page.getByText('الأصوات 3', { exact: false })).toBeVisible();
+    }
+  });
+  await expect(page.getByText('الأصوات 3', { exact: true })).toHaveCount(2);
+});
+
 for (const [slug, count] of [
   ['egyptian-trivia', 10],
   ['who-knows-me', 2],

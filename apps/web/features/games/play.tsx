@@ -103,6 +103,7 @@ export function Play({ room }: { room: RoomView }) {
   const active = phase === 'ROUND_ACTIVE',
     remaining = Math.max(0, Math.min(room.settings.timerMs, (deadline ?? 0) - now));
   const locked = !active || v.answered || pending === stateVersion || !remaining;
+  const actionsLocked = !active || pending === stateVersion || !remaining;
   const options = v.bluff?.options ?? v.options;
   const chosen = options?.find((option) => option.id === v.correct);
   return (
@@ -145,17 +146,30 @@ export function Play({ room }: { room: RoomView }) {
             </p>
           )}
           <h2>{(locale === 'en' ? v.en : v.ar) || (v.social && c.pickPrompt)}</h2>
+          {v.social?.message && <p>{c[v.social.message]}</p>}
           {v.bluff?.stage === 'bluff' && <p>{c.bluffWrite}</p>}
           {v.bluff?.stage === 'vote' && <p>{c.bluffVote}</p>}
           <div className="choices">
             {v.social?.controls.map((option) => (
-              <Button key={option} disabled={locked} onClick={() => send({ option })}>
+              <Button key={option} disabled={actionsLocked} onClick={() => send({ option })}>
                 {c[option]}
               </Button>
             ))}
             {v.social?.options?.map((option) => (
-              <Button key={option.id} disabled={locked} onClick={() => send({ option: option.id })}>
-                <bdi>{locale === 'en' ? option.en : option.ar}</bdi>
+              <Button
+                key={option.id}
+                data-seat={option.seat ? option.id : undefined}
+                disabled={locked}
+                onClick={() => send({ option: option.id })}
+              >
+                <bdi>
+                  {option.seat
+                    ? (room.members.find((member) => member.id === option.id)?.nickname ??
+                      c.player + ' ' + option.seat)
+                    : locale === 'en'
+                      ? option.en
+                      : option.ar}
+                </bdi>
                 {option.votes !== undefined && (
                   <span>
                     {' '}

@@ -1,5 +1,10 @@
 export const gameCopy = {
   'ar-EG': {
+    'most-likely-to': 'مين أكتر واحد؟',
+    likelyGame: 'صوّت على مواقف خفيفة. إنت اللي تقرر لو اسمك يظهر في الاختيارات.',
+    nominationPrompt: 'تحب تبقى من ضمن اختيارات التصويت؟',
+    joinNominations: 'موافق اسمي يظهر',
+    optOut: 'شيل اسمي من الاختيارات',
     'would-you-rather': 'لو خيّروك',
     ratherGame: 'اختار بين احتمالين وشوف اختيارات المجموعة بعد التصويت.',
     votes: 'الأصوات',
@@ -80,6 +85,11 @@ export const gameCopy = {
     play: 'العب مع صحابك',
   },
   en: {
+    'most-likely-to': 'Most Likely To',
+    likelyGame: 'Vote on lighthearted scenarios. You choose whether others can nominate you.',
+    nominationPrompt: 'Would you like to be eligible for nominations?',
+    joinNominations: 'Include me in nominations',
+    optOut: 'Keep me out of nominations',
     'would-you-rather': 'Would You Rather',
     ratherGame: 'Choose a scenario and see how the group votes.',
     votes: 'Votes',

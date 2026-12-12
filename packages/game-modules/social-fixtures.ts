@@ -1,4 +1,19 @@
 export function socialFixtures(slug: string) {
+  if (slug === 'most-likely-to')
+    return [
+      {
+        id: 'picnic',
+        category: 'social',
+        ar: 'مين ممكن ينظّم فسحة في الجنينة؟',
+        en: 'Who is most likely to organize a park picnic?',
+      },
+      {
+        id: 'museum',
+        category: 'social',
+        ar: 'مين ممكن يكتشف متحف صغير في شارع جانبي؟',
+        en: 'Who is most likely to discover a tiny museum on a side street?',
+      },
+    ];
   if (slug === 'would-you-rather')
     return [
       {

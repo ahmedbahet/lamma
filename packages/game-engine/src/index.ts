@@ -1,6 +1,6 @@
 export type Player = { id: string };
 export type GameConfig = { rounds: number; timerMs: number; [key: string]: unknown };
-export type PollOption = { id: string; ar: string; en: string; votes: number };
+export type PollOption = { id: string; ar: string; en: string; seat?: number; votes: number };
 export type PollResult = { ar: string; en: string; options: PollOption[] };
 export type GameResult = { scores: Record<string, number>; polls?: PollResult[] };
 export type ValidationResult = { valid: true } | { valid: false; reason: string };

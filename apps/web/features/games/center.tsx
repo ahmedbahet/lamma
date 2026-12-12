@@ -25,15 +25,18 @@ const slugs = [
   'bluff-master',
   'truth-or-dare',
   'would-you-rather',
+  'most-likely-to',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
 const playerLimits: Record<string, { min: number; max: number }> = {
   'bluff-master': { min: 3, max: 10 },
   'truth-or-dare': { min: 2, max: 10 },
   'would-you-rather': { min: 2, max: 20 },
+  'most-likely-to': { min: 3, max: 15 },
 };
 const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
+  if (slug === 'most-likely-to') return c.likelyGame;
   if (slug === 'would-you-rather') return c.ratherGame;
   if (slug === 'truth-or-dare') return c.truthGame;
   if (slug === 'bluff-master') return c.bluffGame;
@@ -354,7 +357,13 @@ export function Results({ id }: { id: string }) {
             <h2>{locale === 'en' ? poll.en : poll.ar}</h2>
             {poll.options.map((option) => (
               <div className="row" key={option.id}>
-                <bdi>{locale === 'en' ? option.en : option.ar}</bdi>
+                <bdi>
+                  {option.seat
+                    ? c.player + ' ' + option.seat
+                    : locale === 'en'
+                      ? option.en
+                      : option.ar}
+                </bdi>
                 <strong>
                   {c.votes} {option.votes}
                 </strong>

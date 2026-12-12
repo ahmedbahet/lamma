@@ -94,6 +94,7 @@ const pollOption = z.strictObject({
   id: z.string(),
   ar: z.string(),
   en: z.string(),
+  seat: z.int().positive().optional(),
   votes: z.int().nonnegative(),
 });
 export const matchResults = z.strictObject({
@@ -131,8 +132,9 @@ export const partyView = z.strictObject({
   hint: z.strictObject({ ar: z.string(), en: z.string() }).optional(),
   social: z
     .strictObject({
-      controls: z.array(z.enum(['truth', 'dare', 'done', 'skip'])),
+      controls: z.array(z.enum(['truth', 'dare', 'done', 'skip', 'joinNominations', 'optOut'])),
       options: z.array(pollOption.partial({ votes: true })).optional(),
+      message: z.literal('nominationPrompt').optional(),
     })
     .optional(),
   bluff: z
