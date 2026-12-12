@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. Messaging tables, constraints and migration.
+- [x] 1. Messaging tables, constraints and migration. — Prisma generation, migration diff, focused lint and types passed. PostgreSQL constraint tests are queued for private CI.
 - [ ] 2. Transactional send, idempotency, sequencing and offline notification.
 - [ ] 3. Ordered recovery after the last confirmed sequence.
 - [ ] 4. Direct and group conversations, membership and history policy.

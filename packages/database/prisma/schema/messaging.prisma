@@ -1,0 +1,162 @@
+enum ConversationKind {
+  DIRECT
+  GROUP
+}
+
+enum ConversationAccess {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum MessageRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REPORTED
+}
+
+model Conversation {
+  id String @id @default(uuid(7)) @db.Uuid
+  kind ConversationKind
+  name String?
+  creatorId String @map("creator_id") @db.Uuid
+  creationKey String? @map("creation_key") @db.Uuid
+  lowId String? @map("low_id") @db.Uuid
+  highId String? @map("high_id") @db.Uuid
+  nextSequence Int @default(1) @map("next_sequence")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  creator User @relation("ConversationCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  low User? @relation("ConversationLow", fields: [lowId], references: [id], onDelete: Restrict)
+  high User? @relation("ConversationHigh", fields: [highId], references: [id], onDelete: Restrict)
+  members ConversationMember[]
+  messages Message[]
+  request MessageRequest?
+
+  @@unique([lowId, highId])
+  @@unique([creatorId, creationKey])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String @map("conversation_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  joinedSequence Int @default(1) @map("joined_sequence")
+  removedAt DateTime? @map("removed_at") @db.Timestamptz(3)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role ConversationRole?
+  receipts MessageReceipt[]
+  reactions MessageReaction[]
+  read ConversationRead?
+  preference ConversationPreference?
+  outgoingRequest MessageRequest? @relation("ChatRequestSender")
+  incomingRequest MessageRequest? @relation("ChatRequestRecipient")
+
+  @@id([conversationId, userId])
+  // Resolve a viewer's inbox and active memberships.
+  @@index([userId, removedAt, conversationId])
+  @@map("conversation_members")
+}
+
+model ConversationRole {
+  conversationId String @map("conversation_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  access ConversationAccess
+  member ConversationMember @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@map("conversation_roles")
+}
+
+model Message {
+  id String @id @default(uuid(7)) @db.Uuid
+  conversationId String @map("conversation_id") @db.Uuid
+  senderId String @map("sender_id") @db.Uuid
+  clientId String @map("client_id") @db.Uuid
+  sequence Int
+  ciphertext Bytes?
+  replyToId String? @map("reply_to_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  editedAt DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  pinnedAt DateTime? @map("pinned_at") @db.Timestamptz(3)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  replyTo Message? @relation("MessageReplies", fields: [conversationId, replyToId], references: [conversationId, id], onDelete: NoAction)
+  replies Message[] @relation("MessageReplies")
+  receipts MessageReceipt[]
+  reactions MessageReaction[]
+
+  @@unique([conversationId, id])
+  @@unique([conversationId, senderId, clientId])
+  @@unique([conversationId, sequence])
+  @@map("messages")
+}
+
+model MessageReaction {
+  conversationId String @map("conversation_id") @db.Uuid
+  messageId String @map("message_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  emoji String
+  message Message @relation(fields: [conversationId, messageId], references: [conversationId, id], onDelete: Cascade)
+  member ConversationMember @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
+
+  @@id([conversationId, messageId, userId])
+  @@map("message_reactions")
+}
+
+model MessageReceipt {
+  conversationId String @map("conversation_id") @db.Uuid
+  messageId String @map("message_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(3)
+  hiddenAt DateTime? @map("hidden_at") @db.Timestamptz(3)
+  message Message @relation(fields: [conversationId, messageId], references: [conversationId, id], onDelete: Cascade)
+  member ConversationMember @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
+
+  @@id([conversationId, messageId, userId])
+  @@map("message_receipts")
+}
+
+model ConversationRead {
+  conversationId String @map("conversation_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  sequence Int
+  sharedSequence Int? @map("shared_sequence")
+  member ConversationMember @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@map("conversation_reads")
+}
+
+model MessageRequest {
+  conversationId String @id @map("conversation_id") @db.Uuid
+  senderId String @map("sender_id") @db.Uuid
+  recipientId String @map("recipient_id") @db.Uuid
+  status MessageRequestStatus @default(PENDING)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender ConversationMember @relation("ChatRequestSender", fields: [conversationId, senderId], references: [conversationId, userId], onDelete: Cascade)
+  recipient ConversationMember @relation("ChatRequestRecipient", fields: [conversationId, recipientId], references: [conversationId, userId], onDelete: Cascade)
+
+  @@unique([conversationId, senderId])
+  @@unique([conversationId, recipientId])
+  // Enforce the rolling limit on sent message requests.
+  @@index([senderId, createdAt])
+  @@map("message_requests")
+}
+
+model ConversationPreference {
+  conversationId String @map("conversation_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  archived Boolean @default(false)
+  muted Boolean @default(false)
+  mutedUntil DateTime? @map("muted_until") @db.Timestamptz(3)
+  shareReads Boolean @default(false) @map("share_reads")
+  member ConversationMember @relation(fields: [conversationId, userId], references: [conversationId, userId], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@map("conversation_preferences")
+}

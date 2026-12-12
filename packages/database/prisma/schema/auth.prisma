@@ -24,6 +24,11 @@ enum IdentityKind {
 }
 
 model User {
+  conversationsCreated Conversation[] @relation("ConversationCreator")
+  directConversationsLow Conversation[] @relation("ConversationLow")
+  directConversationsHigh Conversation[] @relation("ConversationHigh")
+  conversationMembers ConversationMember[]
+  messages Message[]
   friendsLow Friendship[] @relation("FriendLow")
   friendsHigh Friendship[] @relation("FriendHigh")
   sentFriendRequests FriendRequest[] @relation("RequestSender")
