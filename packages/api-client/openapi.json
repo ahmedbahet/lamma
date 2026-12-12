@@ -3414,6 +3414,18 @@
                               "title": {
                                 "type": "string"
                               },
+                              "avatarId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "peer": {
                                 "anyOf": [
                                   {
@@ -3492,6 +3504,7 @@
                               "viewerId",
                               "kind",
                               "title",
+                              "avatarId",
                               "peer",
                               "role",
                               "request",
@@ -3792,6 +3805,18 @@
                         "title": {
                           "type": "string"
                         },
+                        "avatarId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "peer": {
                           "anyOf": [
                             {
@@ -3908,6 +3933,7 @@
                         "viewerId",
                         "kind",
                         "title",
+                        "avatarId",
                         "peer",
                         "role",
                         "request",
@@ -3976,6 +4002,32 @@
                     "required": [
                       "action",
                       "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "avatar"
+                      },
+                      "assetId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "assetId"
                     ],
                     "additionalProperties": false
                   },

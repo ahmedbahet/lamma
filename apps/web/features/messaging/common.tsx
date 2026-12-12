@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { events } from '@lamma/event-contracts';
-import { social } from '@lamma/api-client';
+import { profiles, social } from '@lamma/api-client';
 import { chatCopy } from '@lamma/localization';
 import { Button, EmptyState, ErrorState, Skeleton, Toast } from '@lamma/ui';
 import { LocaleContext } from '../shell';
+import Image from 'next/image';
 import { useGameSocket, useSocketEvent } from '../realtime/provider';
 import './messaging.css';
 
@@ -28,6 +29,8 @@ function subscribe(set: () => void) {
   };
 }
 export const useOnline = () => useSyncExternalStore(subscribe, online, defaultOnline);
+export const chatDenied = (failure: Error | null) =>
+  !!failure && ['DENIED', 'NOT_FOUND'].includes(failure.message);
 
 export function useChatUpdates() {
   const client = useQueryClient();
@@ -62,7 +65,7 @@ export function ChatState({
   if (failure)
     return (
       <ErrorState label={c.retry} retry={retry}>
-        {['DENIED', 'NOT_FOUND'].includes(failure.message) ? c.denied : c.unavailable}
+        {chatDenied(failure) ? c.denied : c.unavailable}
       </ErrorState>
     );
   return children;
@@ -88,16 +91,44 @@ export function ChatFeedback({
           ? c.limited
           : failure.message === 'CONFLICT'
             ? c.conflict
-            : c.failed}
+            : failure.message === 'REVIEW_REQUIRED'
+              ? c.imageReview
+              : c.failed}
       </ErrorState>
     );
   return success ? <Toast>{c.saved}</Toast> : null;
 }
 
-export function Avatar({ name }: { name: string }) {
+export function Avatar({
+  name,
+  assetId,
+  username,
+}: {
+  name: string;
+  assetId?: string | null;
+  username?: string;
+}) {
+  const gallery = useQuery({
+    queryKey: ['media', 'chat-gallery', username],
+    enabled: !!username && !assetId,
+    queryFn: () => profiles.photos(username!),
+    retry: false,
+  });
+  const id = assetId ?? gallery.data?.find((photo) => photo.slot === 0)?.assetId;
+  const link = useQuery({
+    queryKey: ['media', 'chat-avatar', id],
+    enabled: !!id,
+    queryFn: () => profiles.link(id!, 'profile'),
+    refetchInterval: 90000,
+    retry: false,
+  });
   return (
     <span className="chat-avatar" aria-hidden="true">
-      {[...name.trim()][0] ?? '•'}
+      {link.data && !link.error ? (
+        <Image src={link.data.url} alt="" width={44} height={44} unoptimized />
+      ) : (
+        ([...name.trim()][0] ?? '•')
+      )}
     </span>
   );
 }

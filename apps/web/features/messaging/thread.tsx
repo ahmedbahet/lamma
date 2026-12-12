@@ -15,6 +15,7 @@ import {
   Avatar,
   ChatFeedback,
   ChatState,
+  chatDenied,
   clientId,
   useChatCopy,
   useChatUpdates,
@@ -29,6 +30,7 @@ const noMessages: MessageView[] = [];
 
 export function ChatThread({ id, requested }: { id: string; requested: boolean }) {
   const c = useChatCopy();
+  const online = useOnline();
   const refresh = useChatUpdates();
   const query = useQuery({
     queryKey: ['chats', 'detail', id],
@@ -41,7 +43,11 @@ export function ChatThread({ id, requested }: { id: string; requested: boolean }
       <Link className="chat-back" href="/chats">
         {c.back}
       </Link>
-      <ChatState waiting={query.isPending} failure={query.error} retry={() => void query.refetch()}>
+      <ChatState
+        waiting={query.isPending}
+        failure={online || !query.data || chatDenied(query.error) ? query.error : null}
+        retry={() => void query.refetch()}
+      >
         {query.data && (
           <Conversation key={id} chat={query.data} refresh={refresh} requested={requested} />
         )}
@@ -139,7 +145,7 @@ function Conversation({
     <>
       <header className="chat-header">
         <div className="chat-heading">
-          <Avatar name={chat.title} />
+          <Avatar name={chat.title} assetId={chat.avatarId} username={chat.peer?.username} />
           <div>
             <h1 dir="auto">{chat.title || c.genericPerson}</h1>
             {presence && <small>{c.online}</small>}
@@ -173,7 +179,7 @@ function Conversation({
       )}
       <ChatState
         waiting={timeline.isPending}
-        failure={timeline.error}
+        failure={online || !timeline.data || chatDenied(timeline.error) ? timeline.error : null}
         retry={() => void timeline.refetch()}
       >
         <div className="chat-scroll" ref={scroller}>

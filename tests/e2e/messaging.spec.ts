@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test as baseTest, expect, type BrowserContext, type Page } from '@playwright/test';
 import { database } from '../../packages/database/src';
 import { pair } from '../../apps/api/src/friendships/friendships.repository';
 
@@ -43,13 +43,35 @@ function fixtures() {
       return { id, username };
     },
     async close() {
-      await db.outboxEvent.deleteMany({ where: { aggregateId: { in: ids } } });
-      await db.conversation.deleteMany({ where: { creatorId: { in: ids } } });
-      await db.user.deleteMany({ where: { id: { in: ids } } });
-      await db.$disconnect();
+      const userId = { in: ids };
+      try {
+        await db.outboxEvent.deleteMany({ where: { aggregateId: userId } });
+        await db.conversation.deleteMany({ where: { creatorId: userId } });
+        await db.securityEvent.deleteMany({ where: { userId } });
+        await db.session.deleteMany({ where: { userId } });
+        await db.userProfile.deleteMany({ where: { userId } });
+        await db.user.deleteMany({ where: { id: userId } });
+      } finally {
+        await db.$disconnect();
+      }
     },
   };
 }
+
+const test = baseTest.extend<{ chatFixtures: ReturnType<typeof fixtures> }>({
+  chatFixtures: async ({ page }, use) => {
+    const fixture = fixtures();
+    try {
+      await use(fixture);
+    } finally {
+      try {
+        await page.close();
+      } finally {
+        await fixture.close();
+      }
+    }
+  },
+});
 
 async function send(page: Page, text: string) {
   await page.getByRole('textbox', { name: 'الرسالة', exact: true }).fill(text);
@@ -64,9 +86,9 @@ test('Arabic mobile friends recover an offline conversation in order and lose ac
   page,
   context,
   browser,
+  chatFixtures: f,
 }) => {
   test.setTimeout(170000);
-  const f = fixtures();
   const peerContext = await browser.newContext({ viewport });
   try {
     const [owner, peer] = await Promise.all([
@@ -93,12 +115,12 @@ test('Arabic mobile friends recover an offline conversation in order and lose ac
 
     const network = await peerContext.newCDPSession(buddy);
     await network.send('Network.enable');
-    await network.send('Network.emulateNetworkConditions', {
+    const slowNetwork = {
       offline: false,
       latency: 180,
       downloadThroughput: 22_000,
       uploadThroughput: 12_000,
-    });
+    };
     await peerContext.setOffline(true);
     await send(page, 'الفاقدة الأولى');
     await send(page, 'الفاقدة الثانية');
@@ -112,6 +134,7 @@ test('Arabic mobile friends recover an offline conversation in order and lose ac
       { timeout: 40000 },
     );
     await peerContext.setOffline(false);
+    await network.send('Network.emulateNetworkConditions', slowNetwork);
     await recovering;
     await expect(buddy.getByText('الفاقدة الثانية', { exact: true })).toBeVisible({
       timeout: 30000,
@@ -142,7 +165,6 @@ test('Arabic mobile friends recover an offline conversation in order and lose ac
     );
   } finally {
     await peerContext.close();
-    await f.close();
   }
 });
 
@@ -150,9 +172,9 @@ test('Arabic mobile message requests stay separate until the recipient accepts',
   page,
   context,
   browser,
+  chatFixtures: f,
 }) => {
   test.setTimeout(125000);
-  const f = fixtures();
   const other = await browser.newContext({ viewport });
   try {
     const [, recipient] = await Promise.all([
@@ -188,6 +210,5 @@ test('Arabic mobile message requests stay separate until the recipient accepts',
     });
   } finally {
     await other.close();
-    await f.close();
   }
 });

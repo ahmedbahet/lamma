@@ -60,7 +60,7 @@ export function ChatInbox({ initial = 'all' }: { initial?: Tab }) {
             {items.map((chat) => (
               <li key={chat.id}>
                 <Link href={'/chats/' + chat.id}>
-                  <Avatar name={chat.title} />
+                  <Avatar name={chat.title} assetId={chat.avatarId} />
                   <span>
                     <strong dir="auto">{chat.title || c.genericPerson}</strong>
                     {chat.request && (

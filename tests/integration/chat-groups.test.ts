@@ -46,6 +46,19 @@ it('enforces direct blocks and group roles, capacity and history across removal 
     const id = path.split('/').at(-1)!;
     const groupAction = (action: object, actor = owner) =>
       actor.request(path + '/group', 'POST', action);
+    const avatar = await f.db.mediaAsset.create({
+      data: { ownerId: owner.id, key: randomUUIDv7(), bytes: 24 },
+    });
+    const image = { action: 'avatar', assetId: avatar.id };
+    const avatarLink = 'media/links/' + avatar.id + '?variant=profile';
+    expect((await groupAction(image)).status).toBe(404);
+    await f.db.mediaAsset.update({ where: { id: avatar.id }, data: { state: 'READY' } });
+    expect((await groupAction(image, member)).status).toBe(403);
+    expect((await groupAction(image)).status).toBe(200);
+    expect((await candidate.request(avatarLink)).status).toBe(404);
+    const link = await member.request(avatarLink);
+    expect(link.status).toBe(200);
+    const signedPath = (await link.json()).data.url.slice('/api/v1/'.length);
     expect((await groupAction({ action: 'remove', userId: owner.id }, member)).status).toBe(403);
     expect((await groupAction({ action: 'role', userId: admin.id, role: 'ADMIN' })).status).toBe(
       200,
@@ -55,6 +68,7 @@ it('enforces direct blocks and group roles, capacity and history across removal 
       owner.request(path + '/messages', 'POST', { clientId: randomUUIDv7(), text });
     expect((await write('Before removal')).status).toBe(200);
     expect((await groupAction({ action: 'remove', userId: member.id }, admin)).status).toBe(200);
+    expect((await member.request(signedPath)).status).toBe(404);
     expect((await write('While away')).status).toBe(200);
     for (const endpoint of [path, path + '/messages?after=0']) {
       expect((await member.request(endpoint)).status).toBe(404);
@@ -102,6 +116,11 @@ it('enforces direct blocks and group roles, capacity and history across removal 
     expect((await owner.request('friendships/blocks/' + member.id, 'POST', {})).status).toBe(200);
     expect((await owner.request(directPath)).status).toBe(404);
     expect((await member.request(directPath)).status).toBe(404);
+    expect((await admin.request(avatarLink)).status).toBe(200);
+    expect((await admin.request('friendships/blocks/' + owner.id, 'POST', {})).status).toBe(200);
+    expect((await admin.request(avatarLink)).status).toBe(404);
+    const filtered = await (await admin.request(path + '/messages?after=0')).json();
+    expect(filtered.data.items).toEqual([]);
   } finally {
     await f.db.outboxEvent.deleteMany({ where: { aggregateId: { in: [...ids, ...filler] } } });
     if (actorId) await f.db.conversation.deleteMany({ where: { creatorId: { in: ids } } });

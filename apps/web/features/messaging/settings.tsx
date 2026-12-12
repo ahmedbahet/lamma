@@ -5,6 +5,7 @@ import { chats } from '@lamma/api-client';
 import { Button, Input } from '@lamma/ui';
 import { groupName, type GroupChatIntent } from '@lamma/validation';
 import { FriendsPicker, useChatCopy } from './common';
+import { uploadImage } from '../profile/upload-image';
 
 export type Detail = Awaited<ReturnType<typeof chats.detail>>;
 export type Task = (fn: () => Promise<unknown>) => void;
@@ -120,6 +121,33 @@ export function ChatSettings({
             </ul>
             {canManage && (
               <>
+                <label className="chat-field">
+                  {c.groupAvatar}
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    disabled={disabled}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file)
+                        run(async () =>
+                          chats.group(chat.id, {
+                            action: 'avatar',
+                            assetId: await uploadImage(file),
+                          }),
+                        );
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                {chat.avatarId && (
+                  <Button
+                    disabled={disabled}
+                    onClick={() => group({ action: 'avatar', assetId: null })}
+                  >
+                    {c.clearAvatar}
+                  </Button>
+                )}
                 <div className="chat-row">
                   <Input
                     aria-label={c.groupName}

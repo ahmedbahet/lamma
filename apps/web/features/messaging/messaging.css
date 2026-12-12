@@ -89,6 +89,12 @@
   color: var(--accent);
   font-weight: 700;
 }
+.chat-avatar img {
+  border-radius: inherit;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
 .chat-field,
 .chat-picker {
   display: grid;

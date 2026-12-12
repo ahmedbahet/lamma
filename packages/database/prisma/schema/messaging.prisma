@@ -20,6 +20,7 @@ model Conversation {
   id String @id @default(uuid(7)) @db.Uuid
   kind ConversationKind
   name String?
+  avatarId String? @map("avatar_id") @db.Uuid
   creatorId String @map("creator_id") @db.Uuid
   creationKey String? @map("creation_key") @db.Uuid
   lowId String? @map("low_id") @db.Uuid
@@ -29,12 +30,15 @@ model Conversation {
   creator User @relation("ConversationCreator", fields: [creatorId], references: [id], onDelete: Restrict)
   low User? @relation("ConversationLow", fields: [lowId], references: [id], onDelete: Restrict)
   high User? @relation("ConversationHigh", fields: [highId], references: [id], onDelete: Restrict)
+  avatar MediaAsset? @relation(fields: [avatarId], references: [id], onDelete: SetNull)
   members ConversationMember[]
   messages Message[]
   request MessageRequest?
 
   @@unique([lowId, highId])
   @@unique([creatorId, creationKey])
+  // Recheck group access when issuing and using a signed avatar link.
+  @@index([avatarId])
   @@map("conversations")
 }
 

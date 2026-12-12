@@ -16,6 +16,7 @@ import { socialCopy } from '@lamma/localization';
 import { Button, Card, Input, Skeleton, EmptyState, ErrorState, Toast } from '@lamma/ui';
 import type { CommunityIntent, CommunityPostCreate } from '@lamma/validation';
 import { LocaleContext } from '../shell';
+import { uploadImage as upload } from '../profile/upload-image';
 import './social.css';
 
 type Screen =
@@ -908,22 +909,6 @@ function CommunityReports({ id }: { id: string }) {
       </State>
     </section>
   );
-}
-async function upload(file: File) {
-  const ticket = await profiles.start(file.size);
-  const response = await fetch(ticket.url, {
-    method: 'PUT',
-    headers: { 'If-None-Match': '*' },
-    body: file,
-  });
-  if (!response.ok) throw Error('UPLOAD');
-  let state = await profiles.complete(ticket.id);
-  for (let i = 0; i < 60 && ['UPLOADED', 'PROCESSING'].includes(state.state); i++) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    state = await profiles.status(ticket.id);
-  }
-  if (state.state !== 'READY') throw Error(state.state);
-  return ticket.id;
 }
 function PostForm({ id }: { id: string }) {
   const c = useCopy(),

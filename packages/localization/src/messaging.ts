@@ -8,6 +8,9 @@ const en = {
   newChat: 'New chat',
   createGroup: 'Create group',
   groupName: 'Group name',
+  groupAvatar: 'Group photo',
+  clearAvatar: 'Remove group photo',
+  imageReview: 'The image is awaiting a safety review.',
   pickFriends: 'Choose friends',
   emptyFriends: 'No friends to choose from yet.',
   emptyChats: 'No conversations here yet.',
@@ -82,7 +85,7 @@ const en = {
   genericPerson: 'Member',
 };
 const ar: Record<keyof typeof en, string> = {
-  chats: 'الشات',
+  chats: 'المحادثات',
   all: 'الكل',
   friends: 'الأصدقاء',
   groups: 'المجموعات',
@@ -91,6 +94,9 @@ const ar: Record<keyof typeof en, string> = {
   newChat: 'شات جديد',
   createGroup: 'إنشاء مجموعة',
   groupName: 'اسم المجموعة',
+  groupAvatar: 'صورة المجموعة',
+  clearAvatar: 'حذف صورة المجموعة',
+  imageReview: 'الصورة مستنية مراجعة الأمان.',
   pickFriends: 'اختار أصدقاء',
   emptyFriends: 'لسه مفيش أصدقاء تختار منهم.',
   emptyChats: 'لسه مفيش محادثات هنا.',

@@ -62,6 +62,7 @@ export const chatSummary = z.strictObject({
   viewerId: chatId,
   kind: z.enum(['DIRECT', 'GROUP']),
   title: z.string(),
+  avatarId: chatId.nullable(),
   peer: chatPerson.nullable(),
   role: chatAccess.nullable(),
   request: z.strictObject({ incoming: z.boolean() }).nullable(),
@@ -123,6 +124,7 @@ export const createGroupChat = z.strictObject({
 export type CreateGroupChat = z.infer<typeof createGroupChat>;
 export const groupChatIntent = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('rename'), name: groupName }),
+  z.strictObject({ action: z.literal('avatar'), assetId: chatId.nullable() }),
   z.strictObject({ action: z.literal('add'), userId: chatId }),
   z.strictObject({ action: z.literal('remove'), userId: chatId }),
   z.strictObject({ action: z.literal('role'), userId: chatId, role: z.enum(['ADMIN', 'MEMBER']) }),

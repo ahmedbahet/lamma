@@ -23,7 +23,12 @@ const person = (user: Person) => ({
   name: user.profile?.displayName ?? '',
   username: user.profile?.username ?? '',
 });
-const peerInclude = { low: profile, high: profile, request: true } as const;
+const peerInclude = {
+  low: profile,
+  high: profile,
+  request: true,
+  avatar: { select: { id: true, state: true, ownerId: true } },
+} as const;
 
 async function friendlyPeers(tx: Transaction, userId: string, candidates?: string[]) {
   const rows = await tx.friendship.findMany({
@@ -163,6 +168,16 @@ export async function manageGroup(
   const owner = member.role?.access === 'OWNER';
   if (input.action === 'rename') {
     await tx.conversation.update({ where: { id }, data: { name: input.name } });
+  } else if (input.action === 'avatar') {
+    if (
+      input.assetId &&
+      !(await tx.mediaAsset.findFirst({
+        where: { id: input.assetId, ownerId: userId, state: 'READY', photo: { is: null } },
+        select: { id: true },
+      }))
+    )
+      throw Error('NOT_FOUND');
+    await tx.conversation.update({ where: { id }, data: { avatarId: input.assetId } });
   } else {
     const target = input.action === 'leave' ? userId : input.userId;
     const identity = { conversationId: id, userId: target };
@@ -212,9 +227,10 @@ type SummaryMember = Pick<ChatContext['member'], 'userId' | 'role' | 'preference
 type SummaryConversation = Pick<ChatContext['conversation'], 'id' | 'kind' | 'name' | 'request'> & {
   low: Person | null;
   high: Person | null;
+  avatar: { id: string; ownerId: string; state: string } | null;
 };
 
-function summarize(member: SummaryMember, chat: SummaryConversation) {
+function summarize(member: SummaryMember, chat: SummaryConversation, blocked: ReadonlySet<string>) {
   const peer = chat.low?.id === member.userId ? chat.high : chat.low;
   const pref = member.preference;
   return {
@@ -222,6 +238,8 @@ function summarize(member: SummaryMember, chat: SummaryConversation) {
     viewerId: member.userId,
     kind: chat.kind,
     title: chat.name ?? peer?.profile?.displayName ?? '',
+    avatarId:
+      chat.avatar?.state === 'READY' && !blocked.has(chat.avatar.ownerId) ? chat.avatar.id : null,
     peer: peer ? person(peer) : null,
     role: member.role?.access ?? null,
     request:
@@ -248,7 +266,7 @@ export async function getChat(tx: Transaction, userId: string, id: string) {
     },
   });
   return {
-    ...summarize(member, chat),
+    ...summarize(member, chat, blocked),
     members: chat.members.map(({ user, role }) => ({
       ...person(user),
       role: role?.access ?? ('MEMBER' as const),
@@ -303,6 +321,7 @@ export async function listChats(
     take: limit + 1,
     include: { role: true, preference: true, conversation: { include: peerInclude } },
   });
-  const items = rows.slice(0, limit).map((row) => summarize(row, row.conversation));
+  const excluded = new Set(blocked);
+  const items = rows.slice(0, limit).map((row) => summarize(row, row.conversation, excluded));
   return { items, nextCursor: rows.length > limit ? items.at(-1)!.id : null };
 }
