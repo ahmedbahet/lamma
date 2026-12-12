@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. `xo`: 3×3, turn validation, win lines, draws.
+- [x] 1. `xo`: 3×3, turn validation, win lines, draws. — Twelve targeted tests, package lint and root typecheck passed; registration and mobile journey remain for step 6. Timeouts are unscored.
 - [ ] 2. `four-in-a-row`: 6×7 with gravity, wins in all four directions, draws.
 - [ ] 3. `memory-match`: server-generated board; unrevealed values never leave the server.
 - [ ] 4. `word-challenge`: letter sets, curated Arabic word list behind an interface, normalization policy documented, duplicates rejected, scoring by length and rarity.
