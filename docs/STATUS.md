@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P09
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -17,7 +17,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P06 | Games A: question games | DONE_WITH_ISSUES | Synthetic fixtures only; reviewed production content remains pending. |
 | P07 | Games B: social games | DONE_WITH_ISSUES | [PR #8](https://github.com/ahmedbahet/lamma/pull/8) · Phase acceptance passed. Production prompt review remains pending. |
 | P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
-| P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
+| P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | IN_PROGRESS | |
 | P10 | Friendships, discovery, communities, search | TODO | |
 | P11 | Messaging core | TODO | |
 | P12 | Chat media, voice notes, search | TODO | |
@@ -34,7 +34,11 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. Secret Impostor private roles, clue and discussion rounds, voting and both configurable win rules.
+- [ ] 2. Draw & Guess with batched strokes, rate limits, private words, normalized guesses and drawing reports.
+- [ ] 3. Egyptian Challenge playlist with host-selected games, rounds and difficulty, module transitions and aggregate scores.
+- [ ] 4. Casual Quick Play with durable tickets, Redis queues by region and game, and room fallback.
+- [ ] 5. Game Center popular games, recently played and join with code.
 
 ## P08 completed steps
 
