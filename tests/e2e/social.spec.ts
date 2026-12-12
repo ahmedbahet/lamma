@@ -75,6 +75,8 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     await expect(peerCard).toBeVisible({ timeout: 30000 });
     await peerCard.getByRole('button', { name: 'طلب صداقة' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'تم الحفظ' })).toBeVisible();
+    await page.goto('http://localhost:3000/people');
+    await expect(page.getByRole('heading', { name: 'اكتشف' })).toBeVisible({ timeout: 30000 });
     await page.goto('http://localhost:3000/communities/create');
     await page.getByLabel('الاسم', { exact: true }).fill('نادي تجريبي');
     await page.getByLabel('الوصف').fill('أهلاً');
@@ -88,6 +90,9 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     await expect(page.getByRole('link', { name: 'نادي تجريبي' })).toBeVisible({ timeout: 30000 });
     await page.getByRole('link', { name: 'نادي تجريبي' }).click();
     await expect(page.getByRole('heading', { name: 'نادي تجريبي' })).toBeVisible();
+    await page.getByLabel('اكتب منشورك').fill('أهلاً بالمجتمع');
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await expect(page.getByText('أهلاً بالمجتمع', { exact: true })).toBeVisible({ timeout: 30000 });
     await context.addCookies([
       { name: 'lamma', value: peerToken, url: 'http://localhost:3000', httpOnly: true },
     ]);
