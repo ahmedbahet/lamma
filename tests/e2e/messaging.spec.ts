@@ -116,7 +116,10 @@ test.describe('voice notes on mobile', () => {
     await peerContext.close();
     await f.db.friendship.create({ data: pair(owner.id, peer.id) });
     await page.addInitScript(() => {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      const devices = navigator.mediaDevices ?? {};
+      if (!navigator.mediaDevices)
+        Object.defineProperty(navigator, 'mediaDevices', { value: devices });
+      Object.defineProperty(devices, 'getUserMedia', {
         value: async () => {
           const audio = new AudioContext();
           const destination = audio.createMediaStreamDestination();
@@ -130,11 +133,19 @@ test.describe('voice notes on mobile', () => {
     });
     await page.goto(base + '/chats/new');
     await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
-    await page.getByRole('button', { name: 'سجّل رسالة صوتية' }).click();
+    const record = page.getByRole('button', { name: 'سجّل رسالة صوتية' });
+    await expect(record).toBeEnabled();
+    await record.tap();
     const stop = page.getByRole('button', { name: 'وقّف التسجيل وابعت الرسالة' });
-    await expect(stop).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('[data-voice-state]')).toHaveAttribute(
+      'data-voice-state',
+      'recording',
+      {
+        timeout: 15000,
+      },
+    );
     await page.waitForFunction(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
-    await stop.click();
+    await stop.tap();
     await page.getByRole('button', { name: 'افتح الرسالة الصوتية' }).click({ timeout: 75000 });
     await page.getByLabel('سرعة التشغيل').selectOption('1.5');
     const audio = page.locator('audio');

@@ -40,8 +40,13 @@ export function RecordVoice({
   const c = useChatCopy();
   const cancel = useRef<() => void>(null);
   const finish = useRef<() => void>(null);
-  const [state, setState] = useState<'idle' | 'permission' | 'recording' | 'failed'>('idle');
-  useEffect(() => () => cancel.current?.(), []);
+  const [state, setState] = useState<'mounting' | 'idle' | 'permission' | 'recording' | 'failed'>(
+    'mounting',
+  );
+  useEffect(() => {
+    setState('idle');
+    return () => cancel.current?.();
+  }, []);
 
   async function start() {
     setState('permission');
@@ -111,7 +116,7 @@ export function RecordVoice({
 
   if (state === 'recording')
     return (
-      <div className="chat-row">
+      <div className="chat-row" data-voice-state={state}>
         <span role="status">{c.recordingVoice}</span>
         <Button onClick={() => finish.current?.()}>{c.sendVoice}</Button>
         <Button
@@ -125,8 +130,11 @@ export function RecordVoice({
       </div>
     );
   return (
-    <div className="chat-row">
-      <Button onClick={() => void start()} disabled={disabled || state === 'permission'}>
+    <div className="chat-row" data-voice-state={state}>
+      <Button
+        onClick={() => void start()}
+        disabled={disabled || state === 'permission' || state === 'mounting'}
+      >
         {c.recordVoice}
       </Button>
       {state === 'failed' && <span role="alert">{c.voiceUnavailable}</span>}
