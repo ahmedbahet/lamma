@@ -1,5 +1,9 @@
 export const gameCopy = {
   'ar-EG': {
+    'would-you-rather': 'لو خيّروك',
+    ratherGame: 'اختار بين احتمالين وشوف اختيارات المجموعة بعد التصويت.',
+    votes: 'الأصوات',
+    playerPlural: 'لاعبين',
     'egyptian-trivia': 'فوازير مصرية',
     'who-knows-me': 'مين عارفني أكتر؟',
     'egyptian-movies': 'السينما المصرية',
@@ -76,6 +80,10 @@ export const gameCopy = {
     play: 'العب مع صحابك',
   },
   en: {
+    'would-you-rather': 'Would You Rather',
+    ratherGame: 'Choose a scenario and see how the group votes.',
+    votes: 'Votes',
+    playerPlural: 'players',
     'egyptian-trivia': 'Egyptian Trivia',
     'who-knows-me': 'Who Knows Me Best?',
     'egyptian-movies': 'Egyptian Movies',

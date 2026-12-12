@@ -153,6 +153,17 @@ export function Play({ room }: { room: RoomView }) {
                 {c[option]}
               </Button>
             ))}
+            {v.social?.options?.map((option) => (
+              <Button key={option.id} disabled={locked} onClick={() => send({ option: option.id })}>
+                <bdi>{locale === 'en' ? option.en : option.ar}</bdi>
+                {option.votes !== undefined && (
+                  <span>
+                    {' '}
+                    · {c.votes} {option.votes}
+                  </span>
+                )}
+              </Button>
+            ))}
             {options?.map((o) => (
               <Button
                 className={v.correct === o.id ? 'answer' : ''}

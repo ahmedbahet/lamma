@@ -24,13 +24,17 @@ const slugs = [
   'riddles',
   'bluff-master',
   'truth-or-dare',
+  'would-you-rather',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
-const limits = (slug: string) =>
-  slug === 'bluff-master'
-    ? { min: 3, max: 10 }
-    : { min: 2, max: slug === 'truth-or-dare' ? 10 : 8 };
+const playerLimits: Record<string, { min: number; max: number }> = {
+  'bluff-master': { min: 3, max: 10 },
+  'truth-or-dare': { min: 2, max: 10 },
+  'would-you-rather': { min: 2, max: 20 },
+};
+const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
+  if (slug === 'would-you-rather') return c.ratherGame;
   if (slug === 'truth-or-dare') return c.truthGame;
   if (slug === 'bluff-master') return c.bluffGame;
   if (slug === slugs[0]) return c.trivia;
@@ -53,7 +57,8 @@ function Failure({ error, retry }: { error: Error; retry: () => void }) {
   );
 }
 export function Center({ slug }: { slug?: string }) {
-  const { c, t } = useCopy();
+  const { c, t, locale } = useCopy();
+  const number = new Intl.NumberFormat(locale === 'ar-EG' ? 'ar-EG-u-nu-arab' : 'en');
   return (
     <section className="party">
       <div className="hero">
@@ -69,11 +74,7 @@ export function Center({ slug }: { slug?: string }) {
               <div className="row highlight">
                 <Icon size={32} />
                 <span>
-                  {s === 'bluff-master'
-                    ? c.bluffPlayers
-                    : s === 'truth-or-dare'
-                      ? c.truthPlayers
-                      : c.players}
+                  {number.format(limits(s).min)}–{number.format(limits(s).max)} {c.playerPlural}
                 </span>
                 <ArrowUpRight />
               </div>
@@ -330,7 +331,7 @@ export function Lobby({ id }: { id: string }) {
   );
 }
 export function Results({ id }: { id: string }) {
-  const { c, t } = useCopy();
+  const { c, t, locale } = useCopy();
   const q = useQuery({
     queryKey: ['games', 'results', id],
     queryFn: () => games.results(id),
@@ -347,18 +348,34 @@ export function Results({ id }: { id: string }) {
         <Trophy />
         <h1>{c.results}</h1>
       </div>
-      <Card>
-        {ranking.map(({ id, score, i }, rank) => (
-          <div key={id} className="row">
-            <span>
-              {rank + 1} · {c.player} {i + 1}
-            </span>
-            <strong>
-              {score} {c.points}
-            </strong>
-          </div>
-        ))}
-      </Card>
+      {q.data.polls ? (
+        q.data.polls.map((poll, index) => (
+          <Card key={index}>
+            <h2>{locale === 'en' ? poll.en : poll.ar}</h2>
+            {poll.options.map((option) => (
+              <div className="row" key={option.id}>
+                <bdi>{locale === 'en' ? option.en : option.ar}</bdi>
+                <strong>
+                  {c.votes} {option.votes}
+                </strong>
+              </div>
+            ))}
+          </Card>
+        ))
+      ) : (
+        <Card>
+          {ranking.map(({ id, score, i }, rank) => (
+            <div key={id} className="row">
+              <span>
+                {rank + 1} · {c.player} {i + 1}
+              </span>
+              <strong>
+                {score} {c.points}
+              </strong>
+            </div>
+          ))}
+        </Card>
+      )}
       <Share id={id} />
       <Link href="/games">{t('games')}</Link>
     </section>

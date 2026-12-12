@@ -25,4 +25,13 @@ export const socialCatalog = [
     ranked: false,
     categories: ['light', 'creative'],
   },
+  {
+    id: 'would-you-rather',
+    minPlayers: 2,
+    maxPlayers: 20,
+    minutes: 5,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['social'],
+  },
 ] as const;

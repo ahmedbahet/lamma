@@ -1,4 +1,27 @@
 export function socialFixtures(slug: string) {
+  if (slug === 'would-you-rather')
+    return [
+      {
+        id: 'travel',
+        category: 'social',
+        ar: 'لو هتسافر يوم، تختار إيه؟',
+        en: 'Which day trip would you choose?',
+        choices: [
+          { ar: 'البحر', en: 'The sea' },
+          { ar: 'الجبال', en: 'The mountains' },
+        ],
+      },
+      {
+        id: 'skill',
+        category: 'social',
+        ar: 'لو هتتعلم حاجة جديدة، تختار إيه؟',
+        en: 'Which new skill would you learn?',
+        choices: [
+          { ar: 'الرسم', en: 'Drawing' },
+          { ar: 'العزف', en: 'Playing music' },
+        ],
+      },
+    ];
   if (slug === 'truth-or-dare')
     return [
       ['light', 'truth', 'إيه أكتر فصل بتحبه؟', 'Which season do you like most?'],

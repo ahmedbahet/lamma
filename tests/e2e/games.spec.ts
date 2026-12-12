@@ -129,6 +129,24 @@ test('Arabic mobile match truth-or-dare', async ({ browser, page }) => {
   );
 });
 
+test('Arabic mobile match would-you-rather', async ({ browser, page }) => {
+  test.setTimeout(180000);
+  const peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await socialMatch([page, peer], 'would-you-rather', async () => {
+    for (const round of [1, 2]) {
+      await expect(page.getByTestId('match')).toHaveAttribute('data-round', String(round), {
+        timeout: 12000,
+      });
+      await page.locator('.choices button').first().click({ timeout: 12000 });
+      await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+      await expect(peer.getByText('الأصوات', { exact: false })).toHaveCount(0);
+      await peer.locator('.choices button').last().click({ timeout: 12000 });
+      await expect(page.getByText('الأصوات 1', { exact: false })).toHaveCount(2);
+    }
+  });
+  await expect(page.getByText('الأصوات 1', { exact: true })).toHaveCount(4);
+});
+
 for (const [slug, count] of [
   ['egyptian-trivia', 10],
   ['who-knows-me', 2],

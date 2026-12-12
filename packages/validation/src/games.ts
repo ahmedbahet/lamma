@@ -90,7 +90,24 @@ export const gameDelivery = gameNotice.extend({
     }),
   ]),
 });
-export const matchResults = z.strictObject({ scores: z.record(gameId, z.number().finite()) });
+const pollOption = z.strictObject({
+  id: z.string(),
+  ar: z.string(),
+  en: z.string(),
+  votes: z.int().nonnegative(),
+});
+export const matchResults = z.strictObject({
+  scores: z.record(gameId, z.number().finite()),
+  polls: z
+    .array(
+      z.strictObject({
+        ar: z.string(),
+        en: z.string(),
+        options: z.array(pollOption),
+      }),
+    )
+    .optional(),
+});
 export const historyQuery = z.strictObject({ cursor: gameId.optional() });
 export const historyPage = z.strictObject({
   items: z.array(
@@ -115,6 +132,7 @@ export const partyView = z.strictObject({
   social: z
     .strictObject({
       controls: z.array(z.enum(['truth', 'dare', 'done', 'skip'])),
+      options: z.array(pollOption.partial({ votes: true })).optional(),
     })
     .optional(),
   bluff: z
