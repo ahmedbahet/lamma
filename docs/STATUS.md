@@ -20,7 +20,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
 | P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
 | P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
-| P12 | Chat media, voice notes, search and invites | IN_PROGRESS | |
+| P12 | Chat media, voice notes, search and invites | BLOCKED | Mobile WebKit recording fails at startup after three scoped fixes. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
 | P13 | Stories, home feed | TODO | |
 | P14 | Social rooms and calls | TODO | |
 | P15 | Battles and tournaments | TODO | |
@@ -35,11 +35,19 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Message attachments through the P02 pipeline, including photo and video limits, compression and poster generation. — Local typecheck, focused lint and 12 unit tests passed. Live authorization and synthetic FFmpeg checks are queued for CI.
-- [x] 2. In-browser voice notes with normalization, waveform, playback speed and a three-minute cap. — Local typecheck, focused lint and six unit tests passed. Portable FFmpeg and Chromium/WebKit journeys are configured for CI.
+- [ ] 2. In-browser voice notes with normalization, waveform, playback speed and a three-minute cap. — BLOCKED. Mobile Chromium passed recording, upload and 1.5× playback, but mobile WebKit entered the failure state before recording began.
 - [x] 3. Game invitations, story replies and a virtual gift placeholder. — Stored typed interactions and added authorized room entry without exposing share codes. Local typecheck, focused lint and eight unit tests passed. Story reply and gift creation remain for P13 and P16.
 - [x] 4. Eligible forwarding and conversation search scoped to permitted history. — PostgreSQL matches Arabic-normalized authorized batches without a persistent plaintext index. Local typecheck, focused lint and nine unit tests passed.
 - [x] 5. Message reporting backed by the reports table. — Added localized reason selection and idempotent reports from viewers with access. Local typecheck, focused lint and nine unit tests passed. Staff review remains in P19.
 - [ ] 6. [stretch] GIF picker with a provider interface, disabled pending a licensed provider.
+
+## P12 verification and blocker
+
+- [Run on 14855f0](https://github.com/ahmedbahet/lamma/actions/runs/49029341386) passed lint, typecheck, the unit and PostgreSQL/Redis integration suites, and the mobile Chromium voice journey. It stopped after the targeted WebKit failure. The full Playwright suite and CI build did not run on that head. All nine app builds passed locally on `2cfa848`.
+- The integration suite verified attachment denial for outsiders, blocked peers and removed or readmitted members, revocable room invitations, Arabic-normalized history search, idempotent forwarding and duplicate report handling.
+- The three scoped fixes used [WebKit's synthetic microphone](https://github.com/ahmedbahet/lamma/actions/runs/49027639675), [Web Audio PCM capture](https://github.com/ahmedbahet/lamma/actions/runs/49028615843), and [initialized controls with a mobile tap](https://github.com/ahmedbahet/lamma/actions/runs/49029341386). The last run observed `data-voice-state="failed"` while waiting for `recording`. The browser exception was not captured.
+- Scoped Astra medium retry: isolate P12.2 and capture the browser exception name separately for microphone permission, AudioContext resume, worklet module loading and processor startup. Reproduce with the targeted mobile browser command before rerunning the full acceptance suite.
+- Production chat media remains held pending scanning and moderation approval. The GIF picker still requires a licensed provider. Story reply creation, gifts and staff report review are scoped to P13, P16 and P19.
 
 ## P11 completed steps
 
