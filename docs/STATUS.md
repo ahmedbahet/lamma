@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Message attachments through the P02 pipeline, including photo and video limits, compression and poster generation. — Local typecheck, focused lint and 12 unit tests passed. Live authorization and synthetic FFmpeg checks are queued for CI.
-- [ ] 2. In-browser voice notes with normalization, waveform, playback speed and a three-minute cap.
+- [x] 2. In-browser voice notes with normalization, waveform, playback speed and a three-minute cap. — Local typecheck, focused lint and six unit tests passed. Portable FFmpeg and Chromium/WebKit journeys are configured for CI.
 - [ ] 3. Game invitations, story replies and a virtual gift placeholder.
 - [ ] 4. Eligible forwarding and conversation search scoped to permitted history.
 - [ ] 5. Message reporting backed by the reports table.

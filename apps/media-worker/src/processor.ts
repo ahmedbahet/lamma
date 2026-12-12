@@ -1,8 +1,9 @@
 import type { database } from '@lamma/database';
-import { storage, fingerprint, sniffVideo } from '@lamma/config/storage';
+import { storage, fingerprint, sniffVideo, sniffVoice } from '@lamma/config/storage';
 import { mediaLimits } from '@lamma/config/media-limits';
 import { variants } from './images';
 import { videoVariants } from './video';
+import { voiceVariants } from './voice';
 type Db = ReturnType<typeof database>;
 export const day = 86400000;
 export async function processAsset(db: Db, id: string) {
@@ -14,32 +15,41 @@ export async function processAsset(db: Db, id: string) {
   const asset = await db.mediaAsset.findUniqueOrThrow({ where: { id } });
   const store = storage(),
     key = 'quarantine/' + id;
-  const change = (state: 'REJECTED' | 'READY' | 'REVIEW_REQUIRED' | 'UPLOADED') =>
+  const change = (
+    state: 'REJECTED' | 'READY' | 'REVIEW_REQUIRED' | 'UPLOADED',
+    waveform?: number[],
+  ) =>
     db.mediaAsset.updateMany({
       where: { id, state: 'PROCESSING', updatedAt: asset.updatedAt },
-      data: { state },
+      data: { state, waveform },
     });
   try {
     const bytes = await store.get(
       key,
       asset.bytes,
-      asset.video ? mediaLimits.video : mediaLimits.photo,
+      asset.video ? mediaLimits.video : asset.voice ? mediaLimits.voice : mediaLimits.photo,
     );
     if (
       asset.digest !== fingerprint(bytes) ||
       bytes.includes('EICAR-STANDARD-ANTIVIRUS-TEST-FILE') ||
-      (asset.video && (!asset.format || sniffVideo(bytes) !== asset.format))
+      (asset.video && (!asset.format || sniffVideo(bytes) !== asset.format)) ||
+      (asset.voice && (!asset.format || sniffVoice(bytes) !== asset.format))
     ) {
       await change('REJECTED');
       return;
     }
-    const output = await (
-      asset.video ? videoVariants(bytes, asset.format!) : variants(bytes)
+    const processed = await (
+      asset.voice
+        ? voiceVariants(bytes, asset.format!)
+        : (asset.video ? videoVariants(bytes, asset.format!) : variants(bytes)).then((output) => ({
+            output,
+            waveform: undefined,
+          }))
     ).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT' && error.syscall?.startsWith('spawn ')) throw error;
       return null;
     });
-    if (!output) {
+    if (!processed) {
       await change('REJECTED');
       return;
     }
@@ -48,9 +58,9 @@ export async function processAsset(db: Db, id: string) {
       await change('REVIEW_REQUIRED');
       return;
     }
-    for (const [name, body] of Object.entries(output))
+    for (const [name, body] of Object.entries(processed.output))
       await store.put('media/' + id + '/' + name, body);
-    await change('READY');
+    await change('READY', processed.waveform);
   } catch (e) {
     await change('UPLOADED');
     throw e;
@@ -98,7 +108,9 @@ export async function cleanup(db: Db, now = Date.now()) {
     if (row.state !== 'READY')
       for (const name of row.video
         ? ['video.mp4', 'poster.webp']
-        : ['profile.webp', 'display.webp', 'thumbnail.webp'])
+        : row.voice
+          ? ['voice.m4a']
+          : ['profile.webp', 'display.webp', 'thumbnail.webp'])
         await store.remove('media/' + row.id + '/' + name);
     await db.mediaAsset.updateMany({
       where: { id: row.id, state: row.state },

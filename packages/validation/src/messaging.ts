@@ -34,7 +34,13 @@ export const messageView = z.strictObject({
   senderName: z.string(),
   clientId: chatId.nullable(),
   text: z.string().nullable(),
-  attachment: z.strictObject({ id: chatId, video: z.boolean() }).optional(),
+  attachment: z
+    .strictObject({
+      id: chatId,
+      video: z.boolean(),
+      waveform: z.array(z.int().min(0).max(100)).length(32).optional(),
+    })
+    .optional(),
   replyToId: chatId.nullable(),
   createdAt: z.iso.datetime(),
   editedAt: z.iso.datetime().nullable(),

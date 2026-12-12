@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { test as baseTest, expect, type BrowserContext, type Page } from '@playwright/test';
 import { database } from '../../packages/database/src';
 import { pair } from '../../apps/api/src/friendships/friendships.repository';
+import { storage } from '../../packages/config/src/storage';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const base = 'http://localhost:3000';
@@ -45,17 +46,26 @@ function fixtures() {
     async close() {
       const userId = { in: ids };
       try {
+        const voice = await db.mediaAsset.findMany({
+          where: { ownerId: userId, voice: true },
+          select: { id: true },
+        });
         await db.$transaction(async (tx) => {
           for (const id of [...ids].sort()) {
             await tx.$queryRaw`SELECT id FROM users WHERE id=${id}::uuid FOR UPDATE`;
           }
           await tx.outboxEvent.deleteMany({ where: { aggregateId: userId } });
           await tx.conversation.deleteMany({ where: { creatorId: userId } });
+          await tx.mediaAsset.deleteMany({ where: { ownerId: userId, voice: true } });
           await tx.securityEvent.deleteMany({ where: { userId } });
           await tx.session.deleteMany({ where: { userId } });
           await tx.userProfile.deleteMany({ where: { userId } });
           await tx.user.deleteMany({ where: { id: userId } });
         });
+        for (const { id } of voice) {
+          await storage().remove('quarantine/' + id);
+          await storage().remove('media/' + id + '/voice.m4a');
+        }
       } finally {
         await db.$disconnect();
       }
@@ -85,6 +95,60 @@ async function send(page: Page, text: string) {
   );
   await page.getByRole('button', { name: 'إرسال', exact: true }).click();
   expect((await committed).status()).toBe(200);
+}
+
+for (const browserName of ['chromium', 'webkit'] as const) {
+  test.describe('voice notes in mobile ' + browserName, () => {
+    test.use({ browserName, channel: undefined, isMobile: true, hasTouch: true });
+
+    test('records a synthetic microphone stream, uploads and plays at 1.5×', async ({
+      page,
+      context,
+      browser,
+      chatFixtures: f,
+    }) => {
+      test.skip(process.platform === 'win32', 'Portable FFmpeg and mobile engines run in CI');
+      test.setTimeout(100000);
+      const peerContext = await browser.newContext();
+      const [owner, peer] = await Promise.all([
+        f.account(context, 'صاحب التسجيل'),
+        f.account(peerContext, 'مستمع تجريبي'),
+      ]);
+      await peerContext.close();
+      await f.db.friendship.create({ data: pair(owner.id, peer.id) });
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+          value: async () => {
+            const audio = new AudioContext();
+            await audio.resume();
+            const destination = audio.createMediaStreamDestination();
+            const oscillator = audio.createOscillator();
+            oscillator.connect(destination);
+            oscillator.start();
+            return destination.stream;
+          },
+        });
+      });
+      await page.goto(base + '/chats/new');
+      await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
+      await page.getByRole('button', { name: 'سجّل رسالة صوتية' }).click();
+      const stop = page.getByRole('button', { name: 'وقّف التسجيل وابعت الرسالة' });
+      await expect(stop).toBeVisible();
+      await page.waitForFunction(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
+      await stop.click();
+      await page.getByRole('button', { name: 'افتح الرسالة الصوتية' }).click({ timeout: 75000 });
+      await page.getByLabel('سرعة التشغيل').selectOption('1.5');
+      const audio = page.locator('audio');
+      await expect
+        .poll(() => audio.evaluate((node: HTMLAudioElement) => node.readyState))
+        .toBeGreaterThan(1);
+      await audio.evaluate((node: HTMLAudioElement) => node.play());
+      await expect
+        .poll(() => audio.evaluate((node: HTMLAudioElement) => node.currentTime))
+        .toBeGreaterThan(0);
+      expect(await audio.evaluate((node: HTMLAudioElement) => node.playbackRate)).toBe(1.5);
+    });
+  });
 }
 
 test('Arabic mobile friends recover an offline conversation in order and lose access on group removal', async ({

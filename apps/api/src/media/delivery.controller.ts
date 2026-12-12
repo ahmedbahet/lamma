@@ -26,18 +26,19 @@ export class DeliveryController {
       verify(this.sessions.secret!, viewer, id, query);
       await canRead(this.sessions.repo.db, viewer, id, query.variant);
       const video = query.variant === 'video';
-      const extension = video ? '.mp4' : '.webp';
+      const voice = query.variant === 'voice';
+      const extension = video ? '.mp4' : voice ? '.m4a' : '.webp';
       const body = await storage().get(
         'media/' + id + '/' + query.variant + extension,
         undefined,
-        video ? mediaLimits.video : mediaLimits.photo,
+        video ? mediaLimits.video : voice ? mediaLimits.voice : mediaLimits.photo,
       );
       verify(this.sessions.secret!, viewer, id, query);
       await canRead(this.sessions.repo.db, viewer, id, query.variant);
-      res.setHeader('Content-Type', video ? 'video/mp4' : 'image/webp');
+      res.setHeader('Content-Type', video ? 'video/mp4' : voice ? 'audio/mp4' : 'image/webp');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-      if (video) {
+      if (video || voice) {
         res.setHeader('Accept-Ranges', 'bytes');
         if (req.headers.range) {
           const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);

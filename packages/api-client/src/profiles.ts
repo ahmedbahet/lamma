@@ -38,7 +38,7 @@ export const profiles = {
   manage: (data: GalleryIntent) => call('gallery', galleryView, galleryIntent.parse(data)),
   link: (id: string, variant: MediaVariant) =>
     call('media/links/' + id + '?variant=' + variant, deliveryLink),
-  start: (bytes: number, chat?: { chatId: string; video?: true }) =>
+  start: (bytes: number, chat?: { chatId: string; video?: true; voice?: true }) =>
     call(
       'media/uploads',
       uploadTicket,

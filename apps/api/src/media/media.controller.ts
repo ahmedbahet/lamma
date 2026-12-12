@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Req, Res, Inject } from '@nestjs/common';
 import { assetStatus, assetId, startUpload, uploadTicket, empty } from '@lamma/validation';
-import { storage, sniff, sniffVideo, fingerprint } from '@lamma/config/storage';
+import { storage, sniff, sniffVideo, sniffVoice, fingerprint } from '@lamma/config/storage';
 import { mediaLimits } from '@lamma/config/media-limits';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
@@ -31,9 +31,14 @@ export class MediaController {
         const b = await storage().get(
           'quarantine/' + id,
           asset.bytes,
-          asset.video ? mediaLimits.video : mediaLimits.photo,
+          asset.video ? mediaLimits.video : asset.voice ? mediaLimits.voice : mediaLimits.photo,
         );
-        await finish(db, id, asset.video ? sniffVideo(b) : sniff(b), fingerprint(b));
+        await finish(
+          db,
+          id,
+          asset.video ? sniffVideo(b) : asset.voice ? sniffVoice(b) : sniff(b),
+          fingerprint(b),
+        );
         asset = await owned(db, owner, id);
       }
       return assetStatus.parse({ id, state: asset.state });

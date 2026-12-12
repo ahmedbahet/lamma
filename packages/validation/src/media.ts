@@ -7,9 +7,14 @@ export const startUpload = z
     bytes: z.int().positive(),
     chatId: assetId.optional(),
     video: z.literal(true).optional(),
+    voice: z.literal(true).optional(),
   })
   .refine((upload) =>
-    upload.video ? !!upload.chatId && upload.bytes <= 52428800 : upload.bytes <= 15728640,
+    upload.video || upload.voice
+      ? !!upload.chatId &&
+        !(upload.video && upload.voice) &&
+        upload.bytes <= (upload.video ? 52428800 : 12582912)
+      : upload.bytes <= 15728640,
   );
 export type UploadRequest = z.infer<typeof startUpload>;
 export const uploadTicket = z.strictObject({ id: assetId, url: z.url() });
@@ -37,7 +42,7 @@ export const mediaPaths = {
     get: { ...operation('uploadStatus', assetStatus), parameters: idParam },
   },
 };
-export const variant = z.enum(['profile', 'display', 'thumbnail', 'video', 'poster']);
+export const variant = z.enum(['profile', 'display', 'thumbnail', 'video', 'poster', 'voice']);
 export type MediaVariant = z.infer<typeof variant>;
 export const deliveryRequest = z.strictObject({ variant });
 export const deliveryQuery = deliveryRequest.extend({
@@ -71,8 +76,14 @@ export const deliveryPaths = {
         })),
       ],
       responses: {
-        200: { description: 'Authorized media', content: { 'image/webp': {}, 'video/mp4': {} } },
-        206: { description: 'Authorized media range', content: { 'video/mp4': {} } },
+        200: {
+          description: 'Authorized media',
+          content: { 'image/webp': {}, 'video/mp4': {}, 'audio/mp4': {} },
+        },
+        206: {
+          description: 'Authorized media range',
+          content: { 'video/mp4': {}, 'audio/mp4': {} },
+        },
       },
     },
   },

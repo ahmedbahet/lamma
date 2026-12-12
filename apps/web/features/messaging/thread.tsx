@@ -25,6 +25,7 @@ import { MessageTile } from './message-tile';
 import { ChatSettings, type Detail } from './settings';
 import { refreshTimeline } from './timeline';
 import { uploadImage } from '../profile/upload-image';
+import { RecordVoice } from './record-voice';
 
 type Page = Awaited<ReturnType<typeof chats.messages>>;
 const noMessages: MessageView[] = [];
@@ -142,6 +143,19 @@ function Conversation({
   const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
   const disabled = !online || action.isPending;
   const field = compose.register('text');
+  function uploadAttachment(file: Blob, kind: 'photo' | 'video' | 'voice') {
+    const client = clientId();
+    let attachmentId: string | undefined;
+    action.mutate(async () => {
+      attachmentId ??= await uploadImage(file, {
+        chatId: id,
+        video: kind === 'video' ? true : undefined,
+        voice: kind === 'voice' ? true : undefined,
+      });
+      await chats.send(id, { clientId: client, attachmentId, replyToId: reply?.id });
+      setReply(undefined);
+    });
+  }
   return (
     <>
       <header className="chat-header">
@@ -256,6 +270,12 @@ function Conversation({
       </ChatState>
       {!!typingUntil && !locked && <small role="status">{c.typing}</small>}
       {!locked && (
+        <RecordVoice
+          disabled={disabled || send.isPending || send.isError || timeline.isError}
+          send={(audio) => uploadAttachment(audio, 'voice')}
+        />
+      )}
+      {!locked && (
         <label className="chat-layout">
           {c.attachMedia}
           <input
@@ -265,17 +285,7 @@ function Conversation({
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
-              if (!file) return;
-              const client = clientId();
-              let attachmentId: string | undefined;
-              action.mutate(async () => {
-                attachmentId ??= await uploadImage(file, {
-                  chatId: id,
-                  video: file.type.startsWith('video/') ? true : undefined,
-                });
-                await chats.send(id, { clientId: client, attachmentId, replyToId: reply?.id });
-                setReply(undefined);
-              });
+              if (file) uploadAttachment(file, file.type.startsWith('video/') ? 'video' : 'photo');
             }}
           />
         </label>

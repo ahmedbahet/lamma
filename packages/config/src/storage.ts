@@ -22,6 +22,10 @@ export function sniffVideo(b: Buffer) {
   if (b.subarray(0, 4).toString('hex') === '1a45dfa3') return 'webm';
   return null;
 }
+export function sniffVoice(b: Buffer) {
+  if (b.toString('ascii', 0, 4) === 'OggS') return 'ogg';
+  return sniffVideo(b);
+}
 export function storage() {
   const e = config.parse(process.env);
   const client = new AwsClient({

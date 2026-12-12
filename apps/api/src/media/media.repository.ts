@@ -11,8 +11,9 @@ export async function authorize(db: Transaction, ownerId: string) {
     throw Error('DENIED');
 }
 export async function reserve(db: Transaction, ownerId: string, input: UploadRequest) {
-  const { idempotencyKey: key, bytes, chatId, video = false } = input;
-  if (bytes > (video ? mediaLimits.video : mediaLimits.photo)) throw Error('INVALID_INPUT');
+  const { idempotencyKey: key, bytes, chatId, video = false, voice = false } = input;
+  if (bytes > (video ? mediaLimits.video : voice ? mediaLimits.voice : mediaLimits.photo))
+    throw Error('INVALID_INPUT');
   if (chatId) {
     const { conversation } = await context(db, ownerId, chatId, true);
     if (conversation.request?.status === 'PENDING') throw Error('DENIED');
@@ -26,6 +27,7 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
       previous.chatId !== (chatId ?? null) ||
       previous.chatOnly !== !!chatId ||
       previous.video !== video ||
+      previous.voice !== voice ||
       previous.state !== 'UPLOAD_PENDING' ||
       Date.now() - previous.createdAt.getTime() > 23 * 3600000
     )
@@ -36,7 +38,9 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
     where: { ownerId, createdAt: { gte: new Date(Date.now() - 86400000) } },
   });
   if (count >= 60) throw Error('RATE_LIMITED');
-  return db.mediaAsset.create({ data: { ownerId, key, bytes, chatId, chatOnly: !!chatId, video } });
+  return db.mediaAsset.create({
+    data: { ownerId, key, bytes, chatId, chatOnly: !!chatId, video, voice },
+  });
 }
 export async function owned(db: Transaction, ownerId: string, id: string) {
   await authorize(db, ownerId);
@@ -74,7 +78,11 @@ export async function canRead(
       },
     },
   });
-  if (!asset || asset.video !== (rendition === 'video' || rendition === 'poster'))
+  if (
+    !asset ||
+    asset.video !== (rendition === 'video' || rendition === 'poster') ||
+    asset.voice !== (rendition === 'voice')
+  )
     throw Error('NOT_FOUND');
   const a = await actor(db, viewer);
   if (asset.chatOnly) {

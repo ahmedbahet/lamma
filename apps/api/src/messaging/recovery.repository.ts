@@ -31,7 +31,11 @@ export async function recoverMessages(
     take: limit + 1,
     orderBy: { sequence: ascending ? 'asc' : 'desc' },
     include: {
-      attachment: { select: { asset: { select: { id: true, video: true, state: true } } } },
+      attachment: {
+        select: {
+          asset: { select: { id: true, video: true, voice: true, waveform: true, state: true } },
+        },
+      },
       sender: { select: { profile: { select: { displayName: true } } } },
       receipts: {
         where: {
@@ -80,7 +84,11 @@ export async function recoverMessages(
         text: row.ciphertext ? decryptText((key ??= messageKey()), row, row.ciphertext) : null,
         attachment:
           !row.deletedAt && row.attachment?.asset.state === 'READY'
-            ? { id: row.attachment.asset.id, video: row.attachment.asset.video }
+            ? {
+                id: row.attachment.asset.id,
+                video: row.attachment.asset.video,
+                ...(row.attachment.asset.voice ? { waveform: row.attachment.asset.waveform } : {}),
+              }
             : undefined,
         replyToId:
           row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length
