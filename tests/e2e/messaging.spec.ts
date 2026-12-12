@@ -150,13 +150,25 @@ test.describe('voice notes on mobile', () => {
     );
     await page.waitForFunction(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
     await stop.tap();
-    await page.getByRole('button', { name: 'افتح الرسالة الصوتية' }).click({ timeout: 75000 });
-    await page.getByLabel('سرعة التشغيل').selectOption('1.5');
+    const open = page.getByRole('button', { name: 'افتح الرسالة الصوتية' });
+    await expect(open).toBeVisible({ timeout: 75000 });
+    const [delivery] = await Promise.all([
+      page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname.startsWith('/api/v1/media/content/') &&
+          url.searchParams.get('variant') === 'voice'
+        );
+      }),
+      open.tap(),
+    ]);
+    expect([200, 206]).toContain(delivery.status());
     const audio = page.locator('audio');
-    await audio.evaluate((node: HTMLAudioElement) => node.play());
     await expect
       .poll(() => audio.evaluate((node: HTMLAudioElement) => node.readyState))
       .toBeGreaterThan(1);
+    await page.getByLabel('سرعة التشغيل').selectOption('1.5');
+    await audio.evaluate((node: HTMLAudioElement) => node.play());
     await expect
       .poll(() => audio.evaluate((node: HTMLAudioElement) => node.currentTime))
       .toBeGreaterThan(0);
