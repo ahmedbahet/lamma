@@ -46,6 +46,9 @@ describe('Bluff Master', () => {
         expect(view).not.toHaveProperty('correct');
       }
       frame = advance(frame);
+      const optionIds = frame.state.options.map((choice) => choice.id);
+      expect(new Set(optionIds).size).toBe(size + 1);
+      expect(optionIds.every((id) => /^[a-f0-9]{64}$/.test(id))).toBe(true);
       const truth = frame.state.options.find((choice) => choice.author === null)!;
       const first = frame.state.options.find((choice) => choice.author === '0')!;
       for (const { id } of frame.players) {

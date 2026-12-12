@@ -1,4 +1,5 @@
 import type { GameModule } from '@lamma/game-engine';
+import { createHash } from 'node:crypto';
 import { normalizeArabic } from '@lamma/localization';
 import { shuffle } from '../question-helpers';
 import { allowedSocialText } from '../social-text';
@@ -79,9 +80,9 @@ export function createBluffMaster(
       return {
         ...state,
         stage: 'vote',
-        options: shuffle(choices, ctx.random).map((choice, index) => ({
+        options: shuffle(choices, ctx.random).map((choice) => ({
           ...choice,
-          id: String(index + 1),
+          id: createHash('sha256').update(canonical(choice.label)).digest('hex'),
         })),
       };
     },
