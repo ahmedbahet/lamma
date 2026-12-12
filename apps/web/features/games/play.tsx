@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useContext, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { gameEvents as e } from '@lamma/event-contracts';
 import {
   gameDelivery,
@@ -14,6 +15,7 @@ import { gameCopy, load } from '@lamma/localization';
 import { Card, Button, Input } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import { useGameSocket } from '../realtime/provider';
+import { SimilaritySummary } from './similarity';
 export function uuid() {
   const time = Date.now().toString(16).padStart(12, '0'),
     id = crypto.randomUUID();
@@ -49,7 +51,9 @@ export function Play({ room }: { room: RoomView }) {
     [now, setNow] = useState(0),
     [pending, setPending] = useState<number>(),
     [text, setText] = useState(''),
+    [bluffFailed, setBluffFailed] = useState(false),
     [offline, setOffline] = useState(false);
+  const bluffSubmission = useRef<string | null>(null);
   useEffect(() => {
     if (!socket) return;
     const sync = () => {
@@ -67,6 +71,11 @@ export function Play({ room }: { room: RoomView }) {
         return;
       const p = parsed.data.payload;
       if (p.scope !== 'match') return;
+      if (p.actionId && p.actionId === bluffSubmission.current) {
+        bluffSubmission.current = null;
+        setBluffFailed(false);
+        setText('');
+      }
       if (p.phase === 'RESULTS_PERSISTED') {
         router.replace('/results/' + id);
         return;
@@ -97,12 +106,30 @@ export function Play({ room }: { room: RoomView }) {
   const send = (action: object) => {
     if (!socket?.connected) return;
     setPending(stateVersion);
-    socket.emit(e.submit, gameSubmit.parse(envelope(e.submit, id, { action, stateVersion })));
-    setTimeout(() => setPending((p) => (p === stateVersion ? undefined : p)), 1200);
+    const event = gameSubmit.parse(envelope(e.submit, id, { action, stateVersion }));
+    const sendingBluff = v.bluff?.stage === 'bluff' && 'text' in action;
+    if (sendingBluff) {
+      bluffSubmission.current = event.eventId;
+      setBluffFailed(false);
+    }
+    socket.emit(e.submit, event);
+    setTimeout(
+      () => {
+        setPending((p) => (p === stateVersion ? undefined : p));
+        if (bluffSubmission.current === event.eventId) {
+          bluffSubmission.current = null;
+          setBluffFailed(true);
+        }
+      },
+      sendingBluff ? 2500 : 1200,
+    );
   };
   const active = phase === 'ROUND_ACTIVE',
     remaining = Math.max(0, Math.min(room.settings.timerMs, (deadline ?? 0) - now));
   const locked = !active || v.answered || pending === stateVersion || !remaining;
+  const actionsLocked = !active || pending === stateVersion || !remaining;
+  const options = v.bluff?.options ?? v.options;
+  const chosen = options?.find((option) => option.id === v.correct);
   return (
     <Card
       data-testid="match"
@@ -115,9 +142,11 @@ export function Play({ room }: { room: RoomView }) {
         <strong>
           {c.round} {round} / {room.settings.rounds}
         </strong>
-        <span aria-live="polite">
-          {v.scores[me]} {c.points}
-        </span>
+        {!v.social && (
+          <span aria-live="polite">
+            {v.scores[me]} {c.points}
+          </span>
+        )}
       </div>
       {active && (
         <>
@@ -140,26 +169,67 @@ export function Play({ room }: { room: RoomView }) {
                   (room.members.findIndex((m) => m.id === v.subject) + 1)}
             </p>
           )}
-          <h2>{locale === 'en' ? v.en : v.ar}</h2>
+          <h2>
+            {(locale === 'en' ? v.en : v.ar) ||
+              (v.social?.message ? c[v.social.message] : c.pickPrompt)}
+          </h2>
+          {v.social?.message && (v.ar || v.en) && <p>{c[v.social.message]}</p>}
+          {v.social?.message === 'leftPoll' && (
+            <Link className="button" href="/games">
+              {t('games')}
+            </Link>
+          )}
+          {v.social?.summary && <SimilaritySummary summary={v.social.summary} />}
+          {v.bluff?.stage === 'bluff' && <p>{c.bluffWrite}</p>}
+          {v.bluff?.stage === 'vote' && <p>{c.bluffVote}</p>}
           <div className="choices">
-            {v.options?.map((o) => (
+            {v.social?.controls.map((option) => (
+              <Button key={option} disabled={actionsLocked} onClick={() => send({ option })}>
+                {c[option]}
+              </Button>
+            ))}
+            {v.social?.options?.map((option) => (
+              <Button
+                key={option.id}
+                data-poll-choice={option.id}
+                data-seat={option.seat ? option.id : undefined}
+                disabled={locked}
+                onClick={() => send({ option: option.id })}
+              >
+                <bdi>
+                  {option.seat
+                    ? (room.members.find((member) => member.id === option.id)?.nickname ??
+                      c.player + ' ' + option.seat)
+                    : locale === 'en'
+                      ? option.en
+                      : option.ar}
+                </bdi>
+                {option.votes !== undefined && (
+                  <span>
+                    {' '}
+                    · {c.votes} {option.votes}
+                  </span>
+                )}
+              </Button>
+            ))}
+            {options?.map((o) => (
               <Button
                 className={v.correct === o.id ? 'answer' : ''}
                 key={o.id}
-                disabled={locked}
+                disabled={locked || ('disabled' in o && o.disabled === true)}
                 onClick={() => send({ option: o.id })}
               >
                 <bdi>{o.label}</bdi>
               </Button>
             ))}
           </div>
-          {!v.options && (
+          {!v.social && (!options || v.bluff?.stage === 'bluff') && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 if (text.trim()) {
                   send({ text });
-                  setText('');
+                  if (!v.bluff) setText('');
                 }
               }}
             >
@@ -167,13 +237,16 @@ export function Play({ room }: { room: RoomView }) {
                 aria-label={c.answerText}
                 value={text}
                 onChange={(event) => setText(event.currentTarget.value)}
-                maxLength={200}
+                maxLength={v.bluff ? 120 : 200}
                 disabled={locked}
                 dir="auto"
               />
               <Button type="submit" disabled={locked || !text.trim()}>
                 {c.submitAnswer}
               </Button>
+              {v.bluff && bluffFailed && !v.answered && active && (
+                <p role="alert">{c.bluffRejected}</p>
+              )}
             </form>
           )}
           {room.slug === 'riddles' && active && !v.hint && (
@@ -191,9 +264,7 @@ export function Play({ room }: { room: RoomView }) {
             {v.correct === null
               ? c.skip
               : v.correct
-                ? c.correct +
-                  ' · ' +
-                  (v.options?.find((o) => o.id === v.correct)?.label ?? v.correct)
+                ? c.correct + ' · ' + (chosen?.label ?? v.correct)
                 : v.answered
                   ? c.saved
                   : ''}

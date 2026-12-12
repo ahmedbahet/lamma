@@ -21,6 +21,13 @@ import { createEmoji } from './guess-emoji';
 import { createPhrase } from './finish-the-phrase';
 import { createRiddles } from './riddles';
 import { p06Slugs } from './p06-fixtures';
+import { createBluffMaster } from './bluff-master';
+import { bluffPrompt } from './bluff-master/state';
+import { socialCatalog, socialPrompt } from './social-content';
+import { createMostLikelyTo } from './most-likely-to';
+import { createCompatibility } from './compatibility';
+import { createTruthOrDare, truthPrompt } from './truth-or-dare';
+import { createWouldYouRather, choicePrompt } from './would-you-rather';
 
 const textQuestion = z.object({
   id: z.string().min(1),
@@ -44,6 +51,11 @@ const choiceQuestion = z
     (q) => new Set(q.options.map((o) => o.id)).size === 4 && q.options.some((o) => o.id === q.key),
   );
 export function gameWithQuestions(slug: string, data: unknown[]): Module {
+  if (slug === 'bluff-master') return createBluffMaster(z.array(bluffPrompt).parse(data));
+  if (slug === 'truth-or-dare') return createTruthOrDare(z.array(truthPrompt).parse(data));
+  if (slug === 'would-you-rather') return createWouldYouRather(z.array(choicePrompt).parse(data));
+  if (slug === 'most-likely-to') return createMostLikelyTo(z.array(socialPrompt).parse(data));
+  if (slug === 'compatibility') return createCompatibility(z.array(choicePrompt).parse(data));
   if (slug === 'egyptian-movies') return createMovies(z.array(choiceQuestion).parse(data));
   if (slug === 'football-quiz')
     return createFootball(
@@ -61,8 +73,10 @@ export function gameWithQuestions(slug: string, data: unknown[]): Module {
     );
   throw Error('UNAVAILABLE');
 }
-export const needsQuestions = (slug: string) => (p06Slugs as readonly string[]).includes(slug);
+export const needsQuestions = (slug: string) =>
+  (p06Slugs as readonly string[]).includes(slug) || socialCatalog.some((game) => game.id === slug);
 export const catalog = [
+  ...socialCatalog,
   ...p06Slugs.map((id) => ({
     id,
     minPlayers: 2,
@@ -94,3 +108,4 @@ export const catalog = [
 register(trivia);
 register(friends);
 for (const slug of p06Slugs) register(gameWithQuestions(slug, []));
+for (const { id } of socialCatalog) register(gameWithQuestions(id, []));

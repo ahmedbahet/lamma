@@ -1,6 +1,15 @@
 export type Player = { id: string };
 export type GameConfig = { rounds: number; timerMs: number; [key: string]: unknown };
-export type GameResult = { scores: Record<string, number> };
+export type PollOption = { id: string; ar: string; en: string; seat?: number; votes: number };
+export type PollResult = { ar: string; en: string; options: PollOption[] };
+export type Similarity = { matched: number; different: number; declined: number };
+export type CompatibilityResult = { summary: Similarity | null; shareAllowed: boolean };
+export type GameResult = {
+  scores: Record<string, number>;
+  polls?: PollResult[];
+  compatibility?: CompatibilityResult;
+  unscored?: true;
+};
 export type ValidationResult = { valid: true } | { valid: false; reason: string };
 export type Context = {
   now: number;
@@ -18,6 +27,7 @@ export interface GameModule<S, A, V> {
   onDeadline(state: S, ctx: Context): S;
   nextRound?(state: S): S;
   allAnswered?(state: S): boolean;
+  continueRound?(state: S, ctx: Context): S | null;
   getPlayerView(state: S, playerId: string): V;
   getResult(state: S): GameResult | null;
 }
@@ -123,6 +133,14 @@ export function tick<S, A, V>(game: GameModule<S, A, V>, frame: Frame<S>, clock:
       advance('ROUND_ACTIVE', frame.config.timerMs);
       break;
     case 'ROUND_ACTIVE':
+      {
+        const continuation = game.continueRound?.(next.state, ctx);
+        if (continuation != null) {
+          next.state = continuation;
+          next.deadline = ctx.now + frame.config.timerMs;
+          break;
+        }
+      }
       if (game.getResult(next.state) === null) next.state = game.onDeadline(next.state, ctx);
       advance('ROUND_RESOLVING', 0);
       break;

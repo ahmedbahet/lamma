@@ -13,6 +13,7 @@ import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { Share } from './share';
 import { Play, uuid } from './play';
+import { SimilaritySummary } from './similarity';
 import './games.css';
 const slugs = [
   'egyptian-trivia',
@@ -22,11 +23,34 @@ const slugs = [
   'guess-emoji',
   'finish-the-phrase',
   'riddles',
+  'bluff-master',
+  'truth-or-dare',
+  'would-you-rather',
+  'most-likely-to',
+  'compatibility',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
+const playerLimits: Record<string, { min: number; max: number }> = {
+  'bluff-master': { min: 3, max: 10 },
+  'truth-or-dare': { min: 2, max: 10 },
+  'would-you-rather': { min: 2, max: 20 },
+  'most-likely-to': { min: 3, max: 15 },
+  compatibility: { min: 2, max: 2 },
+};
+const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
+function description(c: (typeof gameCopy)['en'], slug: string) {
+  if (slug === 'compatibility') return c.compatibilityGame;
+  if (slug === 'most-likely-to') return c.likelyGame;
+  if (slug === 'would-you-rather') return c.ratherGame;
+  if (slug === 'truth-or-dare') return c.truthGame;
+  if (slug === 'bluff-master') return c.bluffGame;
+  if (slug === slugs[0]) return c.trivia;
+  if (slug === slugs[1]) return c.friends;
+  return c.questionGame;
+}
 function useCopy() {
   const locale = useContext(LocaleContext);
-  return { c: gameCopy[locale], ...load(locale) };
+  return { c: gameCopy[locale], locale, ...load(locale) };
 }
 function Failure({ error, retry }: { error: Error; retry: () => void }) {
   const { t } = useCopy();
@@ -40,7 +64,8 @@ function Failure({ error, retry }: { error: Error; retry: () => void }) {
   );
 }
 export function Center({ slug }: { slug?: string }) {
-  const { c, t } = useCopy();
+  const { c, t, locale } = useCopy();
+  const number = new Intl.NumberFormat(locale === 'ar-EG' ? 'ar-EG-u-nu-arab' : 'en');
   return (
     <section className="party">
       <div className="hero">
@@ -55,11 +80,15 @@ export function Center({ slug }: { slug?: string }) {
             <Link key={s} className="card" href={slug ? '/games/create?game=' + s : '/games/' + s}>
               <div className="row highlight">
                 <Icon size={32} />
-                <span>{c.players}</span>
+                <span>
+                  {number.format(limits(s).min)}
+                  {limits(s).min !== limits(s).max && '–' + number.format(limits(s).max)}{' '}
+                  {c.playerPlural}
+                </span>
                 <ArrowUpRight />
               </div>
               <h2>{c[s]}</h2>
-              <p>{s === slugs[0] ? c.trivia : s === slugs[1] ? c.friends : c.questionGame}</p>
+              <p>{description(c, s)}</p>
               <span className="button">{slug ? c.create : c.play}</span>
             </Link>
           );
@@ -97,7 +126,7 @@ export function Center({ slug }: { slug?: string }) {
   );
 }
 export function Create({ slug }: { slug?: string }) {
-  const { c } = useCopy(),
+  const { c, locale } = useCopy(),
     router = useRouter();
   const [game, setGame] = useState(choose(slug)),
     [accuracy, setAccuracy] = useState(false),
@@ -113,8 +142,10 @@ export function Create({ slug }: { slug?: string }) {
         settings: {
           rounds: game === slugs[0] ? 10 : 2,
           timerMs: 15000,
-          limit: 8,
-          categories: game === 'egyptian-movies' && category ? [category] : [],
+          limit: limits(game).max,
+          ...(game === 'bluff-master' && { contentLocale: locale }),
+          categories:
+            ['egyptian-movies', 'truth-or-dare'].includes(game) && category ? [category] : [],
           difficulty: 'easy',
           chat: false,
           spectators: false,
@@ -135,7 +166,10 @@ export function Create({ slug }: { slug?: string }) {
           <select
             className="input"
             value={game}
-            onChange={(e) => setGame(choose(e.currentTarget.value))}
+            onChange={(e) => {
+              setGame(choose(e.currentTarget.value));
+              setCategory('');
+            }}
           >
             {slugs.map((s) => (
               <option key={s} value={s}>
@@ -144,8 +178,8 @@ export function Create({ slug }: { slug?: string }) {
             ))}
           </select>
         </label>
-        <p>{game === slugs[0] ? c.trivia : game === slugs[1] ? c.friends : c.questionGame}</p>
-        {game === 'egyptian-movies' && (
+        <p>{description(c, game)}</p>
+        {['egyptian-movies', 'truth-or-dare'].includes(game) && (
           <label>
             {c.category}
             <select
@@ -154,8 +188,17 @@ export function Create({ slug }: { slug?: string }) {
               onChange={(event) => setCategory(event.currentTarget.value)}
             >
               <option value="">{c.allCategories}</option>
-              <option value="actors">{c.actors}</option>
-              <option value="periods">{c.periods}</option>
+              {game === 'egyptian-movies' ? (
+                <>
+                  <option value="actors">{c.actors}</option>
+                  <option value="periods">{c.periods}</option>
+                </>
+              ) : (
+                <>
+                  <option value="light">{c.lightPrompts}</option>
+                  <option value="creative">{c.creativePrompts}</option>
+                </>
+              )}
             </select>
           </label>
         )}
@@ -260,7 +303,9 @@ export function Lobby({ id }: { id: string }) {
             {me.host && (
               <Button
                 disabled={
-                  change.isPending || r.members.length < 2 || r.members.some((m) => !m.ready)
+                  change.isPending ||
+                  r.members.length < limits(r.slug).min ||
+                  r.members.some((m) => !m.ready)
                 }
                 onClick={() => change.mutate({ op: 'start' })}
               >
@@ -295,7 +340,7 @@ export function Lobby({ id }: { id: string }) {
   );
 }
 export function Results({ id }: { id: string }) {
-  const { c, t } = useCopy();
+  const { c, t, locale } = useCopy();
   const q = useQuery({
     queryKey: ['games', 'results', id],
     queryFn: () => games.results(id),
@@ -312,19 +357,52 @@ export function Results({ id }: { id: string }) {
         <Trophy />
         <h1>{c.results}</h1>
       </div>
-      <Card>
-        {ranking.map(({ id, score, i }, rank) => (
-          <div key={id} className="row">
-            <span>
-              {rank + 1} · {c.player} {i + 1}
-            </span>
-            <strong>
-              {score} {c.points}
-            </strong>
-          </div>
-        ))}
-      </Card>
-      <Share id={id} />
+      {q.data.compatibility ? (
+        <Card>
+          {q.data.compatibility.summary ? (
+            <SimilaritySummary
+              summary={q.data.compatibility.summary}
+              shareAllowed={q.data.compatibility.shareAllowed}
+            />
+          ) : (
+            <p>{c.compatibilityIncomplete}</p>
+          )}
+        </Card>
+      ) : q.data.polls ? (
+        q.data.polls.map((poll, index) => (
+          <Card key={index}>
+            <h2>{locale === 'en' ? poll.en : poll.ar}</h2>
+            {poll.options.map((option) => (
+              <div className="row" key={option.id}>
+                <bdi>
+                  {option.seat
+                    ? c.player + ' ' + option.seat
+                    : locale === 'en'
+                      ? option.en
+                      : option.ar}
+                </bdi>
+                <strong>
+                  {c.votes} {option.votes}
+                </strong>
+              </div>
+            ))}
+          </Card>
+        ))
+      ) : !q.data.unscored ? (
+        <Card>
+          {ranking.map(({ id, score, i }, rank) => (
+            <div key={id} className="row">
+              <span>
+                {rank + 1} · {c.player} {i + 1}
+              </span>
+              <strong>
+                {score} {c.points}
+              </strong>
+            </div>
+          ))}
+        </Card>
+      ) : null}
+      {!q.data.compatibility && <Share id={id} />}
       <Link href="/games">{t('games')}</Link>
     </section>
   );

@@ -6,6 +6,7 @@ const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
 export const roomSettings = z.strictObject({
   accuracyOnly: z.boolean().optional(),
+  contentLocale: z.enum(['ar-EG', 'en']).optional(),
   limit: z.int().min(1).max(100),
   rounds: z.int().min(1).max(100),
   timerMs: z.int().min(1000).max(3600000),
@@ -89,7 +90,37 @@ export const gameDelivery = gameNotice.extend({
     }),
   ]),
 });
-export const matchResults = z.strictObject({ scores: z.record(gameId, z.number().finite()) });
+const pollOption = z.strictObject({
+  id: z.string(),
+  ar: z.string(),
+  en: z.string(),
+  seat: z.int().positive().optional(),
+  votes: z.int().nonnegative(),
+});
+export const similaritySummary = z.strictObject({
+  matched: z.int().nonnegative(),
+  different: z.int().nonnegative(),
+  declined: z.int().nonnegative(),
+});
+export const matchResults = z.strictObject({
+  scores: z.record(gameId, z.number().finite()),
+  unscored: z.literal(true).optional(),
+  compatibility: z
+    .strictObject({
+      summary: similaritySummary.nullable(),
+      shareAllowed: z.boolean(),
+    })
+    .optional(),
+  polls: z
+    .array(
+      z.strictObject({
+        ar: z.string(),
+        en: z.string(),
+        options: z.array(pollOption),
+      }),
+    )
+    .optional(),
+});
 export const historyQuery = z.strictObject({ cursor: gameId.optional() });
 export const historyPage = z.strictObject({
   items: z.array(
@@ -111,6 +142,44 @@ export const partyView = z.strictObject({
   category: z.string().optional(),
   difficulty: z.number().optional(),
   hint: z.strictObject({ ar: z.string(), en: z.string() }).optional(),
+  social: z
+    .strictObject({
+      controls: z.array(
+        z.enum([
+          'truth',
+          'dare',
+          'done',
+          'skip',
+          'joinNominations',
+          'optOut',
+          'leavePoll',
+          'consentYes',
+          'consentNo',
+          'shareYes',
+          'shareNo',
+        ]),
+      ),
+      options: z.array(pollOption.partial({ votes: true })).optional(),
+      message: z
+        .enum([
+          'nominationPrompt',
+          'leftPoll',
+          'compatibilityConsent',
+          'compatibilityShare',
+          'compatibilityFinished',
+        ])
+        .optional(),
+      summary: similaritySummary.optional(),
+    })
+    .optional(),
+  bluff: z
+    .strictObject({
+      stage: z.enum(['bluff', 'vote', 'reveal']),
+      options: z.array(
+        z.strictObject({ id: z.string(), label: z.string(), disabled: z.boolean() }),
+      ),
+    })
+    .optional(),
 });
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;

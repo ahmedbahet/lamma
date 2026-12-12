@@ -15,7 +15,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
 | P05 | Trivia, Who Knows Me, guest join, sharing | DONE | Seven steps and all four local acceptance checks passed. |
 | P06 | Games A: question games | DONE_WITH_ISSUES | Synthetic fixtures only; reviewed production content remains pending. |
-| P07 | Games B: social games | TODO | |
+| P07 | Games B: social games | DONE_WITH_ISSUES | [PR #8](https://github.com/ahmedbahet/lamma/pull/8) · Phase acceptance passed. Production prompt review remains pending. |
 | P08 | Games C: board and skill games | TODO | |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
 | P10 | Friendships, discovery, communities, search | TODO | |
@@ -35,6 +35,22 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P07 completed steps
+
+- [x] 1. `bluff-master`: private bluffs, randomized vote options, duplicate and self-vote rejection, server scoring. — Twenty targeted game/engine tests, lint and typecheck passed. Arabic mobile journey awaits live-service verification.
+- [x] 2. `truth-or-dare`: truth, dare or skip with host-selected moderated prompt categories. — Both player-count simulations, lint and typecheck passed. The Arabic mobile test covers private prompts and voluntary skips.
+- [x] 3. `would-you-rather`: private votes and aggregate reveal. — Both player-count simulations passed, including private views, duplicate vote rejection, deterministic replay and aggregate-only results.
+- [x] 4. `most-likely-to`: group votes, aggregate reveal and nomination opt-out. — The 3- and 15-player simulations, lint and typecheck passed. Silence defaults to no nomination and withdrawal removes existing votes for that seat.
+- [x] 5. `compatibility`: two consenting players, independent answers, per-question decline, finished summary and share opt-in. — Five consent, replay, timeout and sharing simulations passed with lint and typecheck. Restricted to private two-account rooms.
+- [x] 6. Pending-review prompt seeds and basic profanity/abuse filter hook. — Sixteen original bilingual prompts are seeded for development. Added HTTP/runtime coverage for production approval gating and unit coverage for Arabic and English text filtering.
+
+## P07 acceptance
+
+- Node 24 lint, typecheck, 124 unit tests and all nine application builds passed locally. CI passed 36 integration tests and the health smoke checks. Local PostgreSQL and Redis were unavailable for live integration.
+- Seeded matches covered minimum and maximum player counts, replay, invalid actions and personalized views. Bluff submissions stayed private before voting. Vote identities stayed private, and opted-out or departed players never appeared on the ballot.
+- The five Arabic mobile journeys passed on the same CI run. The existing notifications journey hit an API connection reset in that run, so a full rerun on the completion commit is required before merge. [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/48918691154)
+- Compatibility reveals only counts after both players finish. Both must approve copying the summary. Sixteen synthetic prompts remain `pending_review`, and production loads approved prompts only. Full text moderation remains in P19. [Social game decisions](decisions/0011-social-games.md)
 
 ## P06 completed steps
 

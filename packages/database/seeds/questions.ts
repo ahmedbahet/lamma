@@ -1,6 +1,8 @@
 import type { Transaction } from '../src';
 import { questions } from '../../game-modules/egyptian-trivia/content';
 import { fixtureQuestions, p06Slugs } from '../../game-modules/p06-fixtures';
+import { socialCatalog } from '../../game-modules/social-content';
+import { socialFixtures } from '../../game-modules/social-fixtures';
 export const seeds: {
   ar: string;
   en: string;
@@ -84,34 +86,43 @@ export async function seedGames(tx: Transaction) {
       }),
     });
   }
-  for (const slug of p06Slugs) {
+  for (const { id: slug, minPlayers, maxPlayers, guestsAllowed } of [
+    ...p06Slugs.map((id) => ({ id, minPlayers: 2, maxPlayers: 8, guestsAllowed: true })),
+    ...socialCatalog,
+  ]) {
     const { id: definitionId } = await tx.gameDefinition.upsert({
       where: { slug },
       create: { slug, enabled: process.env.NODE_ENV !== 'production' },
       update: {},
     });
     await tx.gameVersion.createMany({
-      data: [{ definitionId, version: '1', minPlayers: 2, maxPlayers: 8, guestsAllowed: true }],
+      data: [{ definitionId, version: '1', minPlayers, maxPlayers, guestsAllowed }],
       skipDuplicates: true,
     });
-    const fixtures = fixtureQuestions(slug);
+    const legacy = (p06Slugs as readonly string[]).includes(slug);
+    const prefix = legacy ? 'p06-' : `p07-${slug}-`;
+    const fixtures = legacy
+      ? p06Slugs.flatMap((id) => (id === slug ? fixtureQuestions(id) : []))
+      : socialFixtures(slug);
     const created = await tx.questionBank.createManyAndReturn({
       data: fixtures.map((q) => ({
         definitionId,
-        importKey: `p06-${q.id}`,
+        importKey: prefix + q.id,
         status: 'pending_review',
         category: q.category,
-        difficulty: String(q.difficulty),
+        difficulty: 'difficulty' in q ? String(q.difficulty) : 'easy',
         source: 'Synthetic test fixture',
       })),
       skipDuplicates: true,
     });
     await tx.questionTranslation.createMany({
-      data: created.map((q) => ({
-        questionId: q.id,
-        locale: 'ar-EG',
-        content: fixtures.find((item) => `p06-${item.id}` === q.importKey)!,
-      })),
+      data: created.flatMap((q) =>
+        (legacy ? ['ar-EG'] : ['ar-EG', 'en']).map((locale) => ({
+          questionId: q.id,
+          locale,
+          content: fixtures.find((item) => prefix + item.id === q.importKey)!,
+        })),
+      ),
     });
   }
 }

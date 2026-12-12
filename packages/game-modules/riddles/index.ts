@@ -13,6 +13,7 @@ export function createRiddles(questions: readonly Riddle[]): GameModule<State, u
   const base = createTextGame('riddles', questions);
   return {
     ...base,
+    continueRound: undefined,
     createInitialState(input, players, ctx) {
       const state = base.createInitialState(input, players, ctx);
       return { ...state, deck: state.deck as Riddle[], hints: {} };
