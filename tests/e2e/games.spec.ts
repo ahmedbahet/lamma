@@ -526,3 +526,52 @@ test('Arabic mobile match secret impostor', async ({ browser, page }) => {
     7000,
   );
 });
+
+test('Arabic mobile Draw & Guess with ten players', async ({ browser, page }) => {
+  test.setTimeout(240000);
+  const peers = await Promise.all(
+    Array.from({ length: 9 }, () => browser.newPage({ viewport: { width: 390, height: 844 } })),
+  );
+  const players = [page, ...peers];
+  await socialMatch(
+    players,
+    'draw-and-guess',
+    async () => {
+      const words = /^(مروحة|مفتاح|ساعة|كرسي|لمبة|مراية)$/;
+      await Promise.all(
+        players.map((p) => expect(p.getByRole('img', { name: 'لوحة الرسم' })).toBeVisible()),
+      );
+      const views = await Promise.all(
+        players.map((p) => p.getByRole('heading', { name: words }).count()),
+      );
+      expect(views.reduce((sum, count) => sum + count, 0)).toBe(1);
+      const artist = players[views.indexOf(1)]!;
+      const viewer = players.find((p) => p !== artist)!;
+      const word = await artist.getByRole('heading', { name: words }).textContent();
+      const canvas = artist.getByRole('img', { name: 'لوحة الرسم' });
+      const rect = (await canvas.boundingBox())!;
+      await artist.mouse.move(rect.x + 20, rect.y + 20);
+      await artist.mouse.down();
+      await artist.mouse.move(rect.x + 80, rect.y + 80, { steps: 12 });
+      await artist.mouse.up();
+      await expect(button(viewer, 'بلّغ عن الرسمة')).toBeEnabled({ timeout: 5000 });
+      await expect
+        .poll(() =>
+          viewer.getByRole('img', { name: 'لوحة الرسم' }).evaluate((node) =>
+            (node as HTMLCanvasElement)
+              .getContext('2d')!
+              .getImageData(0, 0, 1000, 1000)
+              .data.some((value) => value > 0),
+          ),
+        )
+        .toBe(true);
+      await button(viewer, 'بلّغ عن الرسمة').click();
+      await expect(viewer.getByText('البلاغ اتسجل')).toBeVisible();
+      await viewer.getByLabel('خمّن الرسمة').fill(word!);
+      await button(viewer, 'خمّن الرسمة').click();
+      await expect(viewer.getByText('تخمين صحيح')).toBeVisible();
+    },
+    undefined,
+    13500,
+  );
+});

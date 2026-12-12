@@ -199,6 +199,22 @@ export const impostorView = z.strictObject({
 });
 export type ImpostorView = z.infer<typeof impostorView>;
 
+const coordinate = z.int().min(0).max(1000);
+export const drawingView = z.strictObject({
+  scores: matchResults.shape.scores,
+  drawing: z.strictObject({
+    drawer: z.boolean(),
+    word: bilingual.optional(),
+    batches: z
+      .array(z.array(z.tuple([coordinate, coordinate, coordinate, coordinate])).max(24))
+      .max(60),
+    solved: z.boolean(),
+    reported: z.boolean(),
+    finished: z.boolean(),
+  }),
+});
+export type DrawingView = z.infer<typeof drawingView>;
+
 export const skillView = z.union([
   z.strictObject({
     board: z.array(z.string().nullable()),

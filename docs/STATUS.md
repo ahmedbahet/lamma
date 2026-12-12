@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Secret Impostor private roles, clue and discussion rounds, voting and both configurable win rules. — Three seeded tests, targeted lint and root typecheck passed. Arabic mobile journey added and pending live verification.
-- [ ] 2. Draw & Guess with batched strokes, rate limits, private words, normalized guesses and drawing reports.
+- [x] 2. Draw & Guess with batched strokes, rate limits, private words, normalized guesses and drawing reports. — Three seeded tests, targeted lint and root typecheck passed. Throttled ten-player browser journey added and pending live verification.
 - [ ] 3. Egyptian Challenge playlist with host-selected games, rounds and difficulty, module transitions and aggregate scores.
 - [ ] 4. Casual Quick Play with durable tickets, Redis queues by region and game, and room fallback.
 - [ ] 5. Game Center popular games, recently played and join with code.

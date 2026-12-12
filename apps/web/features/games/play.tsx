@@ -9,6 +9,8 @@ import {
   gameReconnect,
   partyView,
   impostorView,
+  drawingView,
+  type DrawingView,
   type ImpostorView,
   skillView,
   type SkillView,
@@ -20,6 +22,7 @@ import { Card, Button, Input } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import { useGameSocket } from '../realtime/provider';
 import { SimilaritySummary } from './similarity';
+import { DrawingControls } from './drawing';
 import { ImpostorControls } from './impostor';
 import { SkillControls } from './skill';
 export function uuid() {
@@ -39,7 +42,7 @@ function envelope(eventType: string, aggregateId: string, payload: object) {
   };
 }
 type Snapshot = {
-  view: PartyView | SkillView | ImpostorView;
+  view: PartyView | SkillView | ImpostorView | DrawingView;
   round: number;
   phase: string;
   deadline: number | null;
@@ -93,13 +96,15 @@ export function Play({ room }: { room: RoomView }) {
         return;
       }
       const v =
-        room.slug === 'secret-impostor'
-          ? impostorView.safeParse(p.view)
-          : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
-                room.slug,
-              )
-            ? skillView.safeParse(p.view)
-            : partyView.safeParse(p.view);
+        room.slug === 'draw-and-guess'
+          ? drawingView.safeParse(p.view)
+          : room.slug === 'secret-impostor'
+            ? impostorView.safeParse(p.view)
+            : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
+                  room.slug,
+                )
+              ? skillView.safeParse(p.view)
+              : partyView.safeParse(p.view);
       if (v.success)
         setFrame((last) =>
           last && last.stateVersion >= p.stateVersion ? last : { ...p, view: v.data },
@@ -132,7 +137,12 @@ export function Play({ room }: { room: RoomView }) {
       setBluffFailed(false);
     }
     const sendingSkill =
-      'impostor' in v || 'board' in v || 'tiles' in v || 'letters' in v || 'cue' in v;
+      ('drawing' in v && 'kind' in action && action.kind !== 'stroke') ||
+      'impostor' in v ||
+      'board' in v ||
+      'tiles' in v ||
+      'letters' in v ||
+      'cue' in v;
     if (sendingSkill) {
       skillSubmission.current = event.eventId;
       setSkillFailed(false);
@@ -153,6 +163,32 @@ export function Play({ room }: { room: RoomView }) {
       sendingBluff || sendingSkill ? 2500 : 1200,
     );
   };
+  if ('drawing' in v)
+    return (
+      <Card
+        data-testid="match"
+        data-round={round}
+        data-deadline={deadline}
+        data-me={me}
+        data-version={stateVersion}
+      >
+        <p aria-live="polite">
+          {v.scores[me]} {c.points}
+        </p>
+        {phase === 'ROUND_ACTIVE' && (
+          <span role="timer">{Math.ceil(Math.max(0, (deadline ?? 0) - now) / 1000)}</span>
+        )}
+        {skillFailed && <p role="alert">{c.skillRejected}</p>}
+        <DrawingControls
+          key={round}
+          view={v.drawing}
+          locale={locale}
+          active={phase === 'ROUND_ACTIVE'}
+          pending={pending === stateVersion}
+          send={send}
+        />
+      </Card>
+    );
   if ('impostor' in v)
     return (
       <Card

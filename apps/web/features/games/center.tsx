@@ -32,6 +32,7 @@ const slugs = [
   'four-in-a-row',
   'memory-match',
   'word-challenge',
+  'draw-and-guess',
   'secret-impostor',
   'quick-reflex',
 ] as const;
@@ -45,6 +46,7 @@ const playerLimits: Record<string, { min: number; max: number }> = {
   xo: { min: 2, max: 2 },
   'four-in-a-row': { min: 2, max: 2 },
   'memory-match': { min: 2, max: 4 },
+  'draw-and-guess': { min: 3, max: 10 },
   'secret-impostor': { min: 4, max: 12 },
   'quick-reflex': { min: 2, max: 6 },
 };
@@ -52,6 +54,7 @@ const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
   if (['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(slug))
     return c.skillGame;
+  if (slug === 'draw-and-guess') return c.drawingGame;
   if (slug === 'secret-impostor') return c.impostorGame;
   if (slug === 'compatibility') return c.compatibilityGame;
   if (slug === 'most-likely-to') return c.likelyGame;
@@ -170,7 +173,7 @@ export function Create({ slug }: { slug?: string }) {
                 : 2,
           timerMs: ['xo', 'four-in-a-row', 'memory-match'].includes(game)
             ? 180000
-            : game === 'word-challenge'
+            : ['word-challenge', 'draw-and-guess'].includes(game)
               ? 60000
               : 15000,
           limit: limits(game).max,

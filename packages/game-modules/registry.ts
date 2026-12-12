@@ -36,10 +36,20 @@ import { quickReflex } from './quick-reflex';
 import { createWordChallenge } from './word-challenge';
 import { developmentDictionary, developmentLetterSets } from './word-challenge/fixtures';
 
+import { createDrawAndGuess } from './draw-and-guess';
 import { createSecretImpostor } from './secret-impostor';
 import { secretWord } from './party-words';
 
 export const partyCatalog = [
+  {
+    id: 'draw-and-guess',
+    minPlayers: 3,
+    maxPlayers: 10,
+    minutes: 12,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['drawing'],
+  },
   {
     id: 'secret-impostor',
     minPlayers: 4,
@@ -126,6 +136,7 @@ const choiceQuestion = z
     (q) => new Set(q.options.map((o) => o.id)).size === 4 && q.options.some((o) => o.id === q.key),
   );
 export function gameWithQuestions(slug: string, data: unknown[]): Module {
+  if (slug === 'draw-and-guess') return createDrawAndGuess(z.array(secretWord).parse(data));
   if (slug === 'secret-impostor') return createSecretImpostor(z.array(secretWord).parse(data));
   if (slug === 'bluff-master') return createBluffMaster(z.array(bluffPrompt).parse(data));
   if (slug === 'truth-or-dare') return createTruthOrDare(z.array(truthPrompt).parse(data));
