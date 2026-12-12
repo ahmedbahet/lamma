@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. Friendships: canonical pair table, requests with the §8.3 lifecycle, rate limits and resend cooldown.
+- [ ] 1. Friendships: canonical pair table, requests with the §8.3 lifecycle, rate limits and resend cooldown. — Implementation, two unit tests, targeted lint and root typecheck passed locally; live concurrency and authorization tests await CI.
 - [ ] 2. Blocking wired into friendships, discovery and invites through permissions.
 - [ ] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring.
 - [ ] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans.

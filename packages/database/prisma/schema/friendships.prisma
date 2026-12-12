@@ -1,0 +1,38 @@
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+model Friendship {
+  lowId String @map("low_id") @db.Uuid
+  highId String @map("high_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  low User @relation("FriendLow", fields: [lowId], references: [id], onDelete: Cascade)
+  high User @relation("FriendHigh", fields: [highId], references: [id], onDelete: Cascade)
+  @@id([lowId, highId])
+  @@map("friendships")
+}
+
+model FriendRequest {
+  id String @id @default(uuid(7)) @db.Uuid
+  requestId String @unique @map("request_id") @db.Uuid
+  senderId String @map("sender_id") @db.Uuid
+  recipientId String @map("recipient_id") @db.Uuid
+  lowId String @map("low_id") @db.Uuid
+  highId String @map("high_id") @db.Uuid
+  status FriendRequestStatus @default(PENDING)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  sender User @relation("RequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("RequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  // Request history and cooldown for a pair.
+  @@index([lowId, highId, createdAt])
+  // Incoming and outgoing pending requests.
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, status, createdAt])
+  @@map("friend_requests")
+}

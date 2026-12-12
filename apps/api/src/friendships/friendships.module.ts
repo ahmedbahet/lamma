@@ -1,0 +1,68 @@
+import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
+import {
+  empty,
+  friendRequestAction,
+  friendRequestCreate,
+  friendRequestView,
+  friendList,
+  requestList,
+  gameId,
+} from '@lamma/validation';
+import { AuthModule } from '../auth/auth.module';
+import { SessionService } from '../auth/session.service';
+import { respond, validated, type Request, type Response } from '../profiles/private-http';
+import { FriendshipsService } from './friendships.service';
+@Controller('friendships')
+class FriendshipsController {
+  constructor(
+    @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(FriendshipsService) private readonly service: FriendshipsService,
+  ) {}
+  @Get()
+  list(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      return friendList.parse(await this.service.friends(id));
+    });
+  }
+  @Get('requests')
+  requests(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      return requestList.parse(await this.service.requests(id));
+    });
+  }
+  @Post('requests')
+  create(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      return friendRequestView.parse(
+        await this.service.create(id, validated(friendRequestCreate, req.body)),
+      );
+    });
+  }
+  @Post('requests/:id')
+  update(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      const { action } = validated(friendRequestAction, req.body);
+      return friendRequestView.parse(
+        await this.service.respond(id, validated(gameId, req.params.id), action),
+      );
+    });
+  }
+  @Post(':id/remove')
+  remove(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      validated(empty, req.query);
+      validated(empty, req.body);
+      return this.service.unfriend(id, validated(gameId, req.params.id));
+    });
+  }
+}
+@Module({
+  imports: [AuthModule],
+  providers: [FriendshipsService],
+  controllers: [FriendshipsController],
+})
+export class FriendshipsModule {}

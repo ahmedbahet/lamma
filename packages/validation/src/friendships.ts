@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { operation } from './profiles';
+export const friendRequestCreate = z.strictObject({ requestId: z.uuidv7(), userId: z.uuidv7() });
+export type FriendRequestCreate = z.infer<typeof friendRequestCreate>;
+export const friendRequestAction = z.strictObject({
+  action: z.enum(['accept', 'decline', 'cancel']),
+});
+export const friendRequestView = z.strictObject({
+  id: z.uuidv7(),
+  senderId: z.uuidv7(),
+  recipientId: z.uuidv7(),
+  status: z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED']),
+  createdAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
+});
+export const friendList = z.array(
+  z.strictObject({ userId: z.uuidv7(), createdAt: z.iso.datetime() }),
+);
+export const requestList = z.array(friendRequestView);
+const pathId = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(z.uuidv7()) }];
+export const friendPaths = {
+  '/api/v1/friendships': { get: operation('listFriends', friendList) },
+  '/api/v1/friendships/requests': {
+    get: operation('listFriendRequests', requestList),
+    post: operation('requestFriendship', friendRequestView, friendRequestCreate),
+  },
+  '/api/v1/friendships/requests/{id}': {
+    post: {
+      ...operation('respondFriendRequest', friendRequestView, friendRequestAction),
+      parameters: pathId,
+    },
+  },
+  '/api/v1/friendships/{id}/remove': {
+    post: {
+      ...operation(
+        'removeFriend',
+        z.strictObject({ removed: z.literal(true) }),
+        z.strictObject({}),
+      ),
+      parameters: pathId,
+    },
+  },
+};
