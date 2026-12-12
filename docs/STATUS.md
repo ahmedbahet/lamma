@@ -36,7 +36,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 - [x] 1. `xo`: 3×3, turn validation, win lines, draws. — Twelve targeted tests, package lint and root typecheck passed; registration and mobile journey remain for step 6. Timeouts are unscored.
 - [x] 2. `four-in-a-row`: 6×7 with gravity, wins in all four directions, draws. — Six focused tests, package lint and root typecheck passed; registration and mobile journey remain for step 6.
-- [ ] 3. `memory-match`: server-generated board; unrevealed values never leave the server.
+- [x] 3. `memory-match`: server-generated board; unrevealed values never leave the server. — Four seeded tests, package lint and root typecheck passed; registration and mobile journey remain for step 6.
 - [ ] 4. `word-challenge`: letter sets, curated Arabic word list behind an interface, normalization policy documented, duplicates rejected, scoring by length and rarity.
 - [ ] 5. `quick-reflex`: randomized cue, early responses rejected, server-side timing with a latency allowance.
 - [ ] 6. Register all five; casual and friend-challenge modes.
