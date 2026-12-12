@@ -44,9 +44,9 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 - Node 24 lint, root typecheck, 174 unit tests and all nine application builds passed locally. Prisma Client and the OpenAPI contract were regenerated.
 - Seeded matches covered minimum and maximum player counts, replay and invalid actions. Live views kept the impostor role, word, guessing input and drawing reports private to their intended recipients.
-- Added Arabic mobile journeys for all three games and code entry. The ten-player drawing journey checks four remote strokes under throttling. PostgreSQL and Redis were unavailable locally, so live integration, browser acceptance and required CI checks are pending.
+- Added Arabic mobile journeys for all three games and code entry. The ten-player drawing journey checks four remote strokes under throttling. CI passed live integration and service health checks. The first browser run passed 25 of 27 journeys. Fixed both failing forms by making their buttons submit clues and guesses. [First CI run](https://github.com/ahmedbahet/lamma/actions/runs/48948048104)
 - Impostor and drawing words are pending-review fixtures. The production playlist requires approved component content. Reports persist with the match history, with staff review tooling deferred to P19.
-- All five implementation steps are committed locally. Automatic review blocked the private repository push pending destination authorization, which also blocks the PR and merge.
+- All five implementation steps are pushed to the private repository. Acceptance is pending the updated CI run. [PR #10](https://github.com/ahmedbahet/lamma/pull/10)
 
 ## P08 completed steps
 

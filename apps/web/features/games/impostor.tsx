@@ -49,7 +49,9 @@ export function ImpostorControls({
               onChange={(e) => setText(e.target.value)}
             />
           </label>
-          <Button disabled={locked || !text.trim()}>{c.impostorStages[stage]}</Button>
+          <Button type="submit" disabled={locked || !text.trim()}>
+            {c.impostorStages[stage]}
+          </Button>
         </form>
       )}
       {!view.answered &&

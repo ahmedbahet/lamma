@@ -49,7 +49,9 @@ export function DrawingControls({
               onChange={(event) => setGuess(event.target.value)}
             />
           </label>
-          <Button disabled={!active || pending || !guess.trim()}>{c.drawingGuess}</Button>
+          <Button type="submit" disabled={!active || pending || !guess.trim()}>
+            {c.drawingGuess}
+          </Button>
         </form>
       )}
       {view.solved && <p role="status">{c.drawingSolved}</p>}
