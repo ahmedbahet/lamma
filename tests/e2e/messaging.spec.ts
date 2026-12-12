@@ -115,39 +115,31 @@ test.describe('voice notes on mobile', () => {
     ]);
     await peerContext.close();
     await f.db.friendship.create({ data: pair(owner.id, peer.id) });
-    await page.addInitScript(() => {
-      const devices = navigator.mediaDevices ?? {};
-      if (!navigator.mediaDevices)
-        Object.defineProperty(navigator, 'mediaDevices', { value: devices });
-      Object.defineProperty(devices, 'getUserMedia', {
-        value: async () => {
+    await page.goto(base + '/chats/new');
+    await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
+    const record = page.getByRole('button', { name: 'سجّل رسالة صوتية' });
+    await expect(record).toBeEnabled();
+    // Keep the synthetic device on the chat document. A method installed on a transient
+    // MediaDevices wrapper can disappear before the user gesture in WebKit.
+    const microphone = await page.evaluateHandle(() => {
+      const device = {
+        requested: false,
+        async getUserMedia(constraints: MediaStreamConstraints) {
+          device.requested = constraints.audio === true && !constraints.video;
           const audio = new AudioContext();
           const destination = audio.createMediaStreamDestination();
           const oscillator = audio.createOscillator();
           oscillator.connect(destination);
           oscillator.start();
-          void audio.resume();
+          await audio.resume();
           return destination.stream;
         },
-      });
+      };
+      Object.defineProperty(navigator, 'mediaDevices', { value: device });
+      return device;
     });
-    await page.goto(base + '/chats/new');
-    await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
-    const record = page.getByRole('button', { name: 'سجّل رسالة صوتية' });
-    await expect(record).toBeEnabled();
-    console.log(
-      'Voice APIs',
-      await page.evaluate(() => ({
-        secure: isSecureContext,
-        context: typeof AudioContext,
-        worklet: typeof AudioWorkletNode,
-        source: typeof AudioContext.prototype.createMediaStreamSource,
-        destination: typeof AudioContext.prototype.createMediaStreamDestination,
-        stream: typeof MediaStream,
-        aac: document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"'),
-      })),
-    );
     await record.tap();
+    await expect.poll(() => microphone.evaluate((device) => device.requested)).toBe(true);
     const stop = page.getByRole('button', { name: 'وقّف التسجيل وابعت الرسالة' });
     await expect(page.locator('[data-voice-state]')).toHaveAttribute(
       'data-voice-state',
@@ -161,10 +153,10 @@ test.describe('voice notes on mobile', () => {
     await page.getByRole('button', { name: 'افتح الرسالة الصوتية' }).click({ timeout: 75000 });
     await page.getByLabel('سرعة التشغيل').selectOption('1.5');
     const audio = page.locator('audio');
+    await audio.evaluate((node: HTMLAudioElement) => node.play());
     await expect
       .poll(() => audio.evaluate((node: HTMLAudioElement) => node.readyState))
       .toBeGreaterThan(1);
-    await audio.evaluate((node: HTMLAudioElement) => node.play());
     await expect
       .poll(() => audio.evaluate((node: HTMLAudioElement) => node.currentTime))
       .toBeGreaterThan(0);
