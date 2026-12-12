@@ -81,7 +81,7 @@ function Content({ screen, id }: { screen: Screen; id?: string }) {
     </div>
   );
 }
-function State({
+export function State({
   loading,
   error,
   retry,
@@ -467,52 +467,100 @@ function CreateCommunity() {
 function Search() {
   const c = useCopy(),
     locale = useContext(LocaleContext);
+  const action = useAction();
   const { register, handleSubmit } = useForm<{ q: string }>();
   const [term, setTerm] = useState('');
+  const [category, setCategory] = useState<'users' | 'games' | 'communities' | 'rooms'>();
+  const [cursor, setCursor] = useState<string>();
   const q = useQuery({
-    queryKey: ['social', 'search', term, locale],
+    queryKey: ['social', 'search', term, locale, category, cursor],
     enabled: term.length >= 2,
-    queryFn: () => social.search({ q: term, limit: 20, locale }),
+    queryFn: () => social.search({ q: term, limit: 20, locale, category, cursor }),
   });
   return (
     <>
       <h1>{c.search}</h1>
-      <form className="social-form" onSubmit={handleSubmit((v) => setTerm(v.q.trim()))}>
+      <form
+        className="social-form"
+        onSubmit={handleSubmit((v) => {
+          setCategory(undefined);
+          setCursor(undefined);
+          setTerm(v.q.trim());
+        })}
+      >
         <label>
           {c.search}
           <Input minLength={2} maxLength={100} required {...register('q')} />
         </label>
         <Button type="submit">{c.search}</Button>
       </form>
+      <Feedback action={action} />
       {term && (
         <State loading={q.isLoading} error={q.error} retry={() => void q.refetch()}>
+          {category && (
+            <Button
+              onClick={() => {
+                setCategory(undefined);
+                setCursor(undefined);
+              }}
+            >
+              {c.results}
+            </Button>
+          )}
           {q.data &&
-            (['users', 'games', 'communities', 'rooms'] as const).map((kind) => (
-              <section key={kind}>
-                <h2>{kind === 'users' ? c.people : c[kind]}</h2>
-                {q.data![kind].items.length ? (
-                  q.data![kind].items.map((item) => (
-                    <Card key={item.id}>
-                      <Link
-                        href={
-                          kind === 'users'
-                            ? '/u/' + encodeURIComponent(item.secondary ?? '')
-                            : kind === 'communities'
-                              ? '/community/' + item.id
-                              : kind === 'games'
-                                ? '/games/' + encodeURIComponent(item.secondary ?? '')
-                                : '/game-room/' + item.id
-                        }
-                      >
-                        <span dir="auto">{item.label}</span>
-                      </Link>
-                    </Card>
-                  ))
-                ) : (
-                  <EmptyState>{c.empty}</EmptyState>
-                )}
-              </section>
-            ))}
+            (['users', 'games', 'communities', 'rooms'] as const)
+              .filter((kind) => !category || kind === category)
+              .map((kind) => (
+                <section key={kind}>
+                  <h2>{kind === 'users' ? c.people : c[kind]}</h2>
+                  {q.data![kind].items.length ? (
+                    q.data![kind].items.map((item) => (
+                      <Card key={item.id}>
+                        <Link
+                          href={
+                            kind === 'users'
+                              ? '/u/' + encodeURIComponent(item.secondary ?? '')
+                              : kind === 'communities'
+                                ? '/community/' + item.id
+                                : kind === 'games'
+                                  ? '/games/' + encodeURIComponent(item.secondary ?? '')
+                                  : '/game-room/' + item.id
+                          }
+                        >
+                          <span dir="auto">{item.label}</span>
+                        </Link>
+                        {kind === 'users' && (
+                          <>
+                            <Button
+                              onClick={() => {
+                                const requestId = uuid();
+                                action.mutate(() => social.request({ userId: item.id, requestId }));
+                              }}
+                            >
+                              {c.request}
+                            </Button>{' '}
+                            <Button onClick={() => action.mutate(() => social.block(item.id))}>
+                              {c.block}
+                            </Button>
+                          </>
+                        )}
+                      </Card>
+                    ))
+                  ) : (
+                    <EmptyState>{c.empty}</EmptyState>
+                  )}
+                  {q.data![kind].nextCursor && (
+                    <Button
+                      onClick={() => {
+                        setCategory(kind);
+                        setCursor(q.data![kind].nextCursor!);
+                      }}
+                    >
+                      {c.more}
+                    </Button>
+                  )}
+                </section>
+              ))}
         </State>
       )}
     </>
