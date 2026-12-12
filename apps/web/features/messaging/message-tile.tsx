@@ -1,0 +1,124 @@
+'use client';
+
+import { Pin } from 'lucide-react';
+import { Button } from '@lamma/ui';
+import { chatEmoji, type MessageIntent, type MessageView } from '@lamma/validation';
+import { useChatCopy } from './common';
+
+export function MessageTile({
+  item,
+  own,
+  canPin,
+  locked,
+  disabled,
+  clock,
+  reply,
+  edit,
+  change,
+}: {
+  item: MessageView;
+  own: boolean;
+  canPin: boolean;
+  locked: boolean;
+  disabled: boolean;
+  clock: Intl.DateTimeFormat;
+  reply: () => void;
+  edit: () => void;
+  change: (action: MessageIntent) => void;
+}) {
+  const c = useChatCopy();
+  return (
+    <li id={'message-' + item.id} className={'chat-message' + (own ? ' chat-mine' : '')}>
+      <div className="chat-meta">
+        {!own && <bdi>{item.senderName || c.genericPerson}</bdi>}
+        <time dateTime={item.createdAt}>{clock.format(new Date(item.createdAt))}</time>
+        {item.pinned && (
+          <span aria-label={c.pinned}>
+            <Pin size={14} aria-hidden="true" />
+          </span>
+        )}
+      </div>
+      {item.replyToId && (
+        <a className="chat-reply" href={'#message-' + item.replyToId}>
+          {c.reply}
+        </a>
+      )}
+      <p dir="auto">{item.deleted ? c.deleted : item.text}</p>
+      <div className="chat-meta">
+        {item.editedAt && !item.deleted && <small>{c.edited}</small>}
+        {own && !!item.deliveredTo && <small>{item.readBy ? c.read : c.delivered}</small>}
+      </div>
+      {!!item.reactions.length && (
+        <div className="chat-row">
+          {item.reactions.map(({ emoji, count, mine }) => (
+            <Button
+              key={emoji}
+              className="chat-icon"
+              disabled={disabled || locked}
+              aria-label={(mine ? c.removeReaction : c.react) + ' ' + emoji}
+              aria-pressed={mine}
+              onClick={() => change({ action: 'react', emoji: mine ? null : emoji })}
+            >
+              {emoji} <bdi>{count.toLocaleString(clock.resolvedOptions().locale)}</bdi>
+            </Button>
+          ))}
+        </div>
+      )}
+      {!locked && (
+        <details className="chat-actions">
+          <summary>{c.options}</summary>
+          <div className="chat-row">
+            {!item.deleted && (
+              <>
+                <Button disabled={disabled} onClick={reply}>
+                  {c.reply}
+                </Button>
+                {own && Date.now() - +new Date(item.createdAt) < 15 * 60000 && (
+                  <Button disabled={disabled} onClick={edit}>
+                    {c.edit}
+                  </Button>
+                )}
+                {canPin && (
+                  <Button
+                    disabled={disabled}
+                    onClick={() => change({ action: 'pin', pinned: !item.pinned })}
+                  >
+                    {item.pinned ? c.unpin : c.pin}
+                  </Button>
+                )}
+                {own && (
+                  <Button
+                    disabled={disabled}
+                    onClick={() => {
+                      if (window.confirm(c.confirmDelete)) change({ action: 'delete' });
+                    }}
+                  >
+                    {c.removeMessage}
+                  </Button>
+                )}
+              </>
+            )}
+            <Button disabled={disabled} onClick={() => change({ action: 'hide' })}>
+              {c.hide}
+            </Button>
+          </div>
+          {!item.deleted && (
+            <div className="chat-row">
+              {chatEmoji.options.map((emoji) => (
+                <Button
+                  key={emoji}
+                  disabled={disabled}
+                  className="chat-icon"
+                  aria-label={c.react + ' ' + emoji}
+                  onClick={() => change({ action: 'react', emoji })}
+                >
+                  {emoji}
+                </Button>
+              ))}
+            </div>
+          )}
+        </details>
+      )}
+    </li>
+  );
+}

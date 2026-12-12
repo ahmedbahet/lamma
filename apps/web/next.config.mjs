@@ -18,6 +18,7 @@ export default {
       'discover',
       'communities',
       'search',
+      'chats',
     ].map((name) => ({
       source: '/api/v1/' + name + '/:path*',
       destination: api + '/api/v1/' + name + '/:path*',

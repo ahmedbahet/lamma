@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
+import { ChatInbox } from '../../../features/messaging/inbox';
 export default function Page() {
-  return <Placeholder page="chats" />;
+  return <ChatInbox />;
 }

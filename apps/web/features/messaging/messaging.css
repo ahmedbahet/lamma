@@ -1,0 +1,197 @@
+.chat-layout {
+  display: grid;
+  gap: calc(var(--unit) * 4);
+  min-inline-size: 0;
+}
+.chat-layout h1,
+.chat-layout h2,
+.chat-layout p {
+  margin: 0;
+}
+.chat-header,
+.chat-heading,
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+}
+.chat-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.chat-heading {
+  min-inline-size: 0;
+}
+.chat-heading h1 {
+  overflow-wrap: anywhere;
+}
+.chat-row {
+  flex-wrap: wrap;
+}
+.chat-icon,
+.chat-back {
+  min-block-size: var(--touch);
+  min-inline-size: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-back {
+  justify-self: start;
+  color: var(--accent);
+}
+.chat-tabs {
+  border-block-end: 1px solid var(--edge);
+  padding-block-end: calc(var(--unit) * 3);
+}
+.chat-tabs [aria-pressed='true'],
+.chat-inbox [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chat-inbox,
+.chat-timeline,
+.chat-roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--unit) * 2);
+}
+.chat-inbox a,
+.chat-inbox button {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--touch);
+  gap: calc(var(--unit) * 3);
+  padding: calc(var(--unit) * 3);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-align: start;
+  text-decoration: none;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.chat-inbox small {
+  display: block;
+}
+.chat-avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--touch);
+  block-size: var(--touch);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  color: var(--accent);
+  font-weight: 700;
+}
+.chat-field,
+.chat-picker {
+  display: grid;
+  gap: calc(var(--unit) * 2);
+}
+.chat-picker,
+.chat-settings,
+.chat-request {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: calc(var(--unit) * 3);
+  min-inline-size: 0;
+}
+.chat-checkbox,
+.chat-settings summary,
+.chat-actions summary {
+  min-block-size: var(--touch);
+  cursor: pointer;
+}
+.chat-settings summary,
+.chat-actions summary {
+  align-content: center;
+}
+.chat-checkbox {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+}
+.chat-checkbox input {
+  inline-size: var(--touch);
+  block-size: var(--touch);
+  margin: 0;
+  accent-color: var(--primary);
+}
+.chat-layout textarea {
+  inline-size: 100%;
+  min-block-size: var(--touch);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  padding: calc(var(--unit) * 3);
+  font: inherit;
+  resize: vertical;
+}
+.chat-scroll {
+  min-block-size: 10rem;
+  max-block-size: min(54svh, 38rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--edge);
+  padding: calc(var(--unit) * 3);
+}
+.chat-message {
+  min-inline-size: 0;
+  max-inline-size: min(92%, 36rem);
+  justify-self: start;
+  padding: calc(var(--unit) * 3);
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  display: grid;
+  gap: var(--unit);
+  overflow-wrap: anywhere;
+}
+.chat-message:target {
+  border-color: var(--accent);
+}
+.chat-message p {
+  white-space: pre-wrap;
+}
+.chat-mine {
+  justify-self: end;
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+}
+.chat-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+  font-size: var(--label);
+}
+.chat-reply {
+  color: var(--accent);
+  min-block-size: var(--touch);
+  align-content: center;
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: calc(var(--unit) * 2);
+}
+.chat-quote,
+.chat-roster li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(var(--unit) * 2);
+  overflow-wrap: anywhere;
+}
+.chat-composer {
+  flex-wrap: nowrap;
+  align-items: end;
+}
+.chat-composer textarea {
+  flex: 1;
+  min-inline-size: 0;
+}
