@@ -5,6 +5,7 @@ export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
 export const roomSettings = z.strictObject({
+  impostorRule: z.enum(['elimination', 'lastGuess']).optional(),
   accuracyOnly: z.boolean().optional(),
   contentLocale: z.enum(['ar-EG', 'en']).optional(),
   limit: z.int().min(1).max(100),
@@ -181,6 +182,39 @@ export const partyView = z.strictObject({
     })
     .optional(),
 });
+const bilingual = z.strictObject({ ar: z.string(), en: z.string() });
+const seatText = z.strictObject({ seat: z.int().positive(), text: z.string().max(80) });
+export const impostorView = z.strictObject({
+  scores: matchResults.shape.scores,
+  impostor: z.strictObject({
+    stage: z.enum(['clue', 'discussion', 'vote', 'guess', 'reveal']),
+    role: z.enum(['impostor', 'crew']),
+    word: bilingual.optional(),
+    category: bilingual,
+    clues: z.array(seatText).max(12),
+    remarks: z.array(seatText).max(12),
+    candidates: z.array(z.int().positive()).max(12),
+    answered: z.boolean(),
+  }),
+});
+export type ImpostorView = z.infer<typeof impostorView>;
+
+const coordinate = z.int().min(0).max(1000);
+export const drawingView = z.strictObject({
+  scores: matchResults.shape.scores,
+  drawing: z.strictObject({
+    drawer: z.boolean(),
+    word: bilingual.optional(),
+    batches: z
+      .array(z.array(z.tuple([coordinate, coordinate, coordinate, coordinate])).max(24))
+      .max(60),
+    solved: z.boolean(),
+    reported: z.boolean(),
+    finished: z.boolean(),
+  }),
+});
+export type DrawingView = z.infer<typeof drawingView>;
+
 export const skillView = z.union([
   z.strictObject({
     board: z.array(z.string().nullable()),
@@ -205,6 +239,17 @@ export const skillView = z.union([
   }),
   z.strictObject({ cue: z.int().nullable(), responded: z.boolean(), finished: z.boolean() }),
 ]);
+export const challengeView = z.strictObject({
+  scores: matchResults.shape.scores,
+  challenge: z.discriminatedUnion('slug', [
+    z.strictObject({ slug: z.literal('word-challenge'), view: skillView }),
+    z.strictObject({
+      slug: z.enum(['egyptian-trivia', 'guess-emoji', 'riddles', 'would-you-rather']),
+      view: partyView,
+    }),
+  ]),
+});
+export type ChallengeView = z.infer<typeof challengeView>;
 export type SkillView = z.infer<typeof skillView>;
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;
@@ -233,7 +278,36 @@ export const roomActivity = z.discriminatedUnion('op', [
 ]);
 export type RoomActivity = z.infer<typeof roomActivity>;
 export const recorded = z.strictObject({ recorded: z.boolean() });
+export const quickPlayGames = ['xo', 'four-in-a-row', 'memory-match', 'quick-reflex'] as const;
+export const quickPlayRegion = z.enum(['eg', 'mena']);
+export const matchmakingCreate = z.strictObject({
+  requestId: gameId,
+  slug: z.enum(quickPlayGames),
+  region: quickPlayRegion,
+});
+export type MatchmakingCreate = z.infer<typeof matchmakingCreate>;
+export const matchmakingCancel = z.strictObject({ op: z.literal('cancel') });
+export const matchmakingTicket = z.strictObject({
+  id: gameId,
+  slug: matchmakingCreate.shape.slug,
+  region: quickPlayRegion,
+  status: z.enum(['WAITING', 'MATCHED', 'CANCELLED', 'EXPIRED']),
+  expiresAt: z.iso.datetime(),
+  roomId: gameId.nullable(),
+});
+export type MatchmakingTicket = z.infer<typeof matchmakingTicket>;
+export const popularGamesReply = z.strictObject({
+  slugs: z.array(z.string().min(1).max(80)).max(6),
+});
 export const gamePaths = {
+  '/api/v1/games/popular': { get: operation('popularGames', popularGamesReply) },
+  '/api/v1/matchmaking/tickets': {
+    post: operation('matchmakingCreate', matchmakingTicket, matchmakingCreate),
+  },
+  '/api/v1/matchmaking/tickets/{id}': {
+    get: { ...operation('matchmakingRead', matchmakingTicket), parameters },
+    post: { ...operation('matchmakingCancel', matchmakingTicket, matchmakingCancel), parameters },
+  },
   '/api/v1/rooms/activity': { post: operation('roomActivity', recorded, roomActivity) },
   '/api/v1/matches/{id}/replay': {
     post: { ...operation('replayMatch', roomView, replayRequest), parameters },

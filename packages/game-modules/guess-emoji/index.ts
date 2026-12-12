@@ -26,13 +26,14 @@ export function view(s: State, id: string) {
 export function createTextGame(
   id: string,
   questions: readonly TextQuestion[],
+  maxPlayers = 8,
 ): GameModule<State, unknown, ReturnType<typeof view>> {
   return {
     id,
     version: '1',
     createInitialState(input, players, ctx) {
       const { rounds } = settings.parse(input);
-      if (players.length < 2 || players.length > 8) throw Error('INVALID_SIZE');
+      if (players.length < 2 || players.length > maxPlayers) throw Error('INVALID_SIZE');
       if (questions.length < rounds) throw Error('INSUFFICIENT_QUESTIONS');
       const ids = players.map((p) => p.id);
       return {
@@ -63,5 +64,5 @@ export function createTextGame(
     getResult: (s) => (s.revealed && s.index === s.deck.length - 1 ? { scores: s.scores } : null),
   };
 }
-export const createEmoji = (questions: readonly TextQuestion[]) =>
-  createTextGame('guess-emoji', questions);
+export const createEmoji = (questions: readonly TextQuestion[], maxPlayers = 8) =>
+  createTextGame('guess-emoji', questions, maxPlayers);

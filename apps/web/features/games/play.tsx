@@ -8,6 +8,12 @@ import {
   gameSubmit,
   gameReconnect,
   partyView,
+  impostorView,
+  drawingView,
+  challengeView,
+  type ChallengeView,
+  type DrawingView,
+  type ImpostorView,
   skillView,
   type SkillView,
   type PartyView,
@@ -18,6 +24,8 @@ import { Card, Button, Input } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import { useGameSocket } from '../realtime/provider';
 import { SimilaritySummary } from './similarity';
+import { DrawingControls } from './drawing';
+import { ImpostorControls } from './impostor';
 import { SkillControls } from './skill';
 export function uuid() {
   const time = Date.now().toString(16).padStart(12, '0'),
@@ -36,7 +44,7 @@ function envelope(eventType: string, aggregateId: string, payload: object) {
   };
 }
 type Snapshot = {
-  view: PartyView | SkillView;
+  view: PartyView | SkillView | ImpostorView | DrawingView | ChallengeView;
   round: number;
   phase: string;
   deadline: number | null;
@@ -56,9 +64,14 @@ export function Play({ room }: { room: RoomView }) {
     [text, setText] = useState(''),
     [bluffFailed, setBluffFailed] = useState(false),
     [skillFailed, setSkillFailed] = useState(false),
+    [drawingPending, setDrawingPending] = useState(false),
     [offline, setOffline] = useState(false);
   const bluffSubmission = useRef<string | null>(null);
   const skillSubmission = useRef<string | null>(null);
+  const drawingSubmission = useRef<{
+    event: ReturnType<typeof gameSubmit.parse>;
+    round: number;
+  } | null>(null);
   useEffect(() => {
     if (!socket) return;
     const sync = () => {
@@ -85,15 +98,27 @@ export function Play({ room }: { room: RoomView }) {
         skillSubmission.current = null;
         setSkillFailed(false);
       }
+      if (p.actionId && p.actionId === drawingSubmission.current?.event.eventId) {
+        drawingSubmission.current = null;
+        setDrawingPending(false);
+        setSkillFailed(false);
+      }
       if (p.phase === 'RESULTS_PERSISTED') {
         router.replace('/results/' + id);
         return;
       }
-      const v = ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
-        room.slug,
-      )
-        ? skillView.safeParse(p.view)
-        : partyView.safeParse(p.view);
+      const v =
+        room.slug === 'egyptian-challenge'
+          ? challengeView.safeParse(p.view)
+          : room.slug === 'draw-and-guess'
+            ? drawingView.safeParse(p.view)
+            : room.slug === 'secret-impostor'
+              ? impostorView.safeParse(p.view)
+              : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
+                    room.slug,
+                  )
+                ? skillView.safeParse(p.view)
+                : partyView.safeParse(p.view);
       if (v.success)
         setFrame((last) =>
           last && last.stateVersion >= p.stateVersion ? last : { ...p, view: v.data },
@@ -113,19 +138,55 @@ export function Play({ room }: { room: RoomView }) {
       socket.off('disconnect', sync);
     };
   }, [socket, id, router, room.slug]);
+  useEffect(() => {
+    const submission = drawingSubmission.current;
+    if (!submission || !frame) return;
+    if (frame.round !== submission.round || frame.phase !== 'ROUND_ACTIVE') {
+      drawingSubmission.current = null;
+      setDrawingPending(false);
+      return;
+    }
+    // A stroke can advance the match while a report or guess is in flight.
+    // Reuse the action ID so an accepted command cannot count twice.
+    if (!socket?.connected || frame.stateVersion <= submission.event.payload.stateVersion) return;
+    const event = {
+      ...submission.event,
+      payload: { ...submission.event.payload, stateVersion: frame.stateVersion },
+    };
+    drawingSubmission.current = { ...submission, event };
+    socket.emit(e.submit, event);
+  }, [frame, socket]);
   if (offline) return <p role="status">{t('offline')}</p>;
   if (!frame) return <p role="status">{c.loading}</p>;
-  const { view: v, round, phase, deadline, stateVersion } = frame;
+  const { view, round, phase, deadline, stateVersion } = frame;
+  const challenge = 'challenge' in view ? view.challenge : undefined;
+  const v = 'challenge' in view ? { ...view.challenge.view, scores: view.scores } : view;
+  const activeGame = challenge?.slug ?? room.slug;
   const send = (action: object) => {
     if (!socket?.connected) return;
-    setPending(stateVersion);
     const event = gameSubmit.parse(envelope(e.submit, id, { action, stateVersion }));
+    if ('drawing' in v && 'kind' in action && action.kind !== 'stroke') {
+      if (drawingSubmission.current) return;
+      drawingSubmission.current = { event, round };
+      setDrawingPending(true);
+      setSkillFailed(false);
+      socket.emit(e.submit, event);
+      setTimeout(() => {
+        if (drawingSubmission.current?.event.eventId !== event.eventId) return;
+        drawingSubmission.current = null;
+        setDrawingPending(false);
+        setSkillFailed(true);
+      }, 5000);
+      return;
+    }
+    setPending(stateVersion);
     const sendingBluff = 'bluff' in v && v.bluff?.stage === 'bluff' && 'text' in action;
     if (sendingBluff) {
       bluffSubmission.current = event.eventId;
       setBluffFailed(false);
     }
-    const sendingSkill = 'board' in v || 'tiles' in v || 'letters' in v || 'cue' in v;
+    const sendingSkill =
+      'impostor' in v || 'board' in v || 'tiles' in v || 'letters' in v || 'cue' in v;
     if (sendingSkill) {
       skillSubmission.current = event.eventId;
       setSkillFailed(false);
@@ -146,6 +207,57 @@ export function Play({ room }: { room: RoomView }) {
       sendingBluff || sendingSkill ? 2500 : 1200,
     );
   };
+  if ('drawing' in v)
+    return (
+      <Card
+        data-testid="match"
+        data-round={round}
+        data-deadline={deadline}
+        data-me={me}
+        data-version={stateVersion}
+      >
+        <p aria-live="polite">
+          {v.scores[me]} {c.points}
+        </p>
+        {phase === 'ROUND_ACTIVE' && (
+          <span role="timer">{Math.ceil(Math.max(0, (deadline ?? 0) - now) / 1000)}</span>
+        )}
+        {skillFailed && <p role="alert">{c.skillRejected}</p>}
+        <DrawingControls
+          key={round}
+          view={v.drawing}
+          locale={locale}
+          active={phase === 'ROUND_ACTIVE'}
+          pending={drawingPending || pending === stateVersion}
+          send={send}
+        />
+      </Card>
+    );
+  if ('impostor' in v)
+    return (
+      <Card
+        data-testid="match"
+        data-round={round}
+        data-deadline={deadline}
+        data-me={me}
+        data-version={stateVersion}
+      >
+        <p aria-live="polite">
+          {v.scores[me]} {c.points}
+        </p>
+        {skillFailed && <p role="alert">{c.skillRejected}</p>}
+        {phase === 'ROUND_ACTIVE' && (
+          <span role="timer">{Math.ceil(Math.max(0, (deadline ?? 0) - now) / 1000)}</span>
+        )}
+        <ImpostorControls
+          key={round + v.impostor.stage}
+          view={v.impostor}
+          locale={locale}
+          active={phase === 'ROUND_ACTIVE' && pending !== stateVersion}
+          send={send}
+        />
+      </Card>
+    );
   if ('board' in v || 'tiles' in v || 'letters' in v || 'cue' in v)
     return (
       <Card
@@ -163,7 +275,7 @@ export function Play({ room }: { room: RoomView }) {
         {skillFailed && <p role="alert">{c.skillRejected}</p>}
         <SkillControls
           view={v}
-          slug={room.slug}
+          slug={activeGame}
           me={me}
           c={c}
           active={phase === 'ROUND_ACTIVE' && pending !== stateVersion}
@@ -185,6 +297,7 @@ export function Play({ room }: { room: RoomView }) {
       data-me={me}
       data-score={v.scores[me]}
     >
+      {challenge && <p>{c[challenge.slug]}</p>}
       <div className="row">
         <strong>
           {c.round} {round} / {room.settings.rounds}
@@ -296,7 +409,7 @@ export function Play({ room }: { room: RoomView }) {
               )}
             </form>
           )}
-          {room.slug === 'riddles' && active && !v.hint && (
+          {activeGame === 'riddles' && active && !v.hint && (
             <Button disabled={locked} onClick={() => send({ hint: true })}>
               {c.hint}
             </Button>

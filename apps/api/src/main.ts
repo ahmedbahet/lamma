@@ -1,3 +1,4 @@
+import { MatchmakingModule } from './matchmaking/matchmaking.module';
 import { GamesModule } from './games/games.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
@@ -21,6 +22,7 @@ class HealthController {
   controllers: [HealthController],
   imports: [
     GamesModule,
+    MatchmakingModule,
     AuthModule,
     ProfilesModule,
     MediaModule,

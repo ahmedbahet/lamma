@@ -26,6 +26,7 @@ async function socialMatch(
   play: () => Promise<void>,
   configure?: () => Promise<void>,
   timerMs?: number,
+  resultsTimeout = 35000,
 ) {
   const db = database();
   const [host, ...guests] = pages;
@@ -90,7 +91,9 @@ async function socialMatch(
     }
     await Promise.any(pages.map((p) => button(p, 'ابدأ اللعب').click({ timeout: 15000 })));
     await play();
-    await expect(host!.getByRole('heading', { name: 'النتيجة' })).toBeVisible({ timeout: 35000 });
+    await expect(host!.getByRole('heading', { name: 'النتيجة' })).toBeVisible({
+      timeout: resultsTimeout,
+    });
   } finally {
     await Promise.all(guests.map((p) => p.close()));
     if (roomId) {
@@ -494,3 +497,183 @@ for (const slug of [
     );
   });
 }
+
+test('Arabic mobile match secret impostor', async ({ browser, page }) => {
+  test.setTimeout(180000);
+  const peers = await Promise.all(
+    Array.from({ length: 3 }, () => browser.newPage({ viewport: { width: 390, height: 844 } })),
+  );
+  const players = [page, ...peers];
+  await socialMatch(
+    players,
+    'secret-impostor',
+    async () => {
+      await expect(page.getByRole('heading', { name: 'اكتب تلميح' })).toBeVisible();
+      const roles = await Promise.all(
+        players.map((p) =>
+          p.getByRole('heading', { name: /إنت المندس|إنت من الفريق/ }).textContent(),
+        ),
+      );
+      expect(roles.filter((role) => role === 'إنت المندس')).toHaveLength(1);
+      const spy = players[roles.indexOf('إنت المندس')]!;
+      await expect(spy.getByText('حاجات في البيت', { exact: true })).toBeVisible();
+      await page.getByLabel('اكتب تلميح').fill('مفيد');
+      await button(page, 'اكتب تلميح').click();
+      await expect(page.getByText('مفيد', { exact: true })).toBeVisible({ timeout: 12000 });
+      await expect(page.getByRole('heading', { name: 'صوّت على المندس' })).toBeVisible({
+        timeout: 12000,
+      });
+      await page.getByRole('button', { name: /لاعب/ }).first().click();
+    },
+    undefined,
+    7000,
+  );
+});
+
+test('Arabic mobile Draw & Guess with ten players', async ({ browser, page }) => {
+  test.setTimeout(240000);
+  const peers = await Promise.all(
+    Array.from({ length: 9 }, () => browser.newPage({ viewport: { width: 390, height: 844 } })),
+  );
+  const players = [page, ...peers];
+  await socialMatch(
+    players,
+    'draw-and-guess',
+    async () => {
+      const words = /^(مروحة|مفتاح|ساعة|كرسي|لمبة|مراية)$/;
+      await Promise.all(
+        players.map((p) => expect(p.getByRole('img', { name: 'لوحة الرسم' })).toBeVisible()),
+      );
+      const views = await Promise.all(
+        players.map((p) => p.getByRole('heading', { name: words }).count()),
+      );
+      expect(views.reduce((sum, count) => sum + count, 0)).toBe(1);
+      const artist = players[views.indexOf(1)]!;
+      const viewer = players.find((p) => p !== artist)!;
+      const word = await artist.getByRole('heading', { name: words }).textContent();
+      await expect(artist.getByRole('timer')).toBeVisible();
+      const canvas = artist.getByRole('img', { name: 'لوحة الرسم' });
+      const rect = (await canvas.boundingBox())!;
+      const viewerMatch = viewer.getByTestId('match');
+      const channel = await viewer.context().newCDPSession(viewer);
+      await channel.send('Network.enable');
+      await channel.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 280,
+        downloadThroughput: 90000,
+        uploadThroughput: 40000,
+      });
+      try {
+        for (const offset of [20, 38, 56, 74]) {
+          const version = await viewerMatch.getAttribute('data-version');
+          await artist.mouse.move(rect.x + offset, rect.y + 20);
+          await artist.mouse.down();
+          await artist.mouse.move(rect.x + offset + 18, rect.y + 80, { steps: 12 });
+          await artist.mouse.up();
+          await expect(viewerMatch).not.toHaveAttribute('data-version', version!, {
+            timeout: 2000,
+          });
+        }
+      } finally {
+        await channel.detach();
+      }
+      await expect(button(viewer, 'بلّغ عن الرسمة')).toBeEnabled({ timeout: 5000 });
+      await expect
+        .poll(() =>
+          viewer.getByRole('img', { name: 'لوحة الرسم' }).evaluate((node) =>
+            (node as HTMLCanvasElement)
+              .getContext('2d')!
+              .getImageData(0, 0, 1000, 1000)
+              .data.some((value) => value > 0),
+          ),
+        )
+        .toBe(true);
+      await button(viewer, 'بلّغ عن الرسمة').click();
+      await expect(viewer.getByText('البلاغ اتسجل')).toBeVisible({ timeout: 6500 });
+      await viewer.getByLabel('خمّن الرسمة').fill(word!);
+      await button(viewer, 'خمّن الرسمة').click();
+      await expect(viewer.getByText('تخمين صحيح')).toBeVisible();
+    },
+    undefined,
+    20000,
+    55000,
+  );
+});
+
+test('Arabic mobile Egyptian Challenge transitions between playlist games', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180000);
+  const peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await socialMatch(
+    [page, peer],
+    'egyptian-challenge',
+    async () => {
+      const match = page.getByTestId('match');
+      await expect(match.getByText('خمّن الإيموجي', { exact: true })).toBeVisible();
+      await page.getByLabel('إجابتك').fill('تجربة');
+      await button(page, 'جاوب').click();
+      await button(page, 'تلميح (يخصم ٥٠ نقطة)').click({ timeout: 18000 });
+      await expect(match).toHaveAttribute('data-round', '2');
+    },
+    async () => {
+      await page.getByLabel('عدد الأدوار').selectOption('2');
+      await page.getByLabel('الصعوبة').selectOption('hard');
+    },
+    9000,
+  );
+});
+
+test('Arabic mobile Game Center validates an invitation code and opens the invite', async ({
+  page,
+  browser,
+}) => {
+  const host = await browser.newPage();
+  const db = database();
+  const owner = await signIn(db, host);
+  let roomId = '';
+  try {
+    const csrf = (await (await host.request.get(origin + '/api/v1/auth/bootstrap')).json()).data
+      .csrf;
+    const result = await host.request.post(origin + '/api/v1/rooms', {
+      headers: { origin, 'x-csrf-token': csrf },
+      data: {
+        requestId: randomUUIDv7(),
+        slug: 'xo',
+        version: '1',
+        kind: 'PRIVATE_CASUAL',
+        settings: {
+          rounds: 1,
+          timerMs: 12000,
+          limit: 2,
+          categories: [],
+          difficulty: 'easy',
+          spectators: false,
+          chat: false,
+        },
+      },
+    });
+    expect(result.ok()).toBe(true);
+    const room = (await result.json()).data;
+    roomId = room.roomId;
+    await page.goto('/games');
+    const form = page.locator('form').filter({ has: page.getByLabel('كود الدعوة') });
+    await form.getByLabel('كود الدعوة').fill('wrong');
+    await form.getByRole('button').click();
+    await expect(form.getByRole('alert')).toBeVisible();
+    await form.getByLabel('كود الدعوة').fill(room.code);
+    await form.getByRole('button').click();
+    await expect(page.getByLabel('اسمك في اللعبة')).toBeVisible({ timeout: 30000 });
+  } finally {
+    await host.close();
+    if (roomId) {
+      const room = await db.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
+      await db.gameRoom.delete({ where: { id: roomId } });
+      await db.gameConfig.delete({ where: { id: room.configId } });
+    }
+    await db.session.deleteMany({ where: { userId: owner } });
+    await db.user.delete({ where: { id: owner } });
+    await db.$disconnect();
+  }
+});

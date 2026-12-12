@@ -138,6 +138,8 @@ model GameResult {
  idempotencyKey String @unique @map("idempotency_key")
  result Json
  createdAt DateTime @db.Timestamptz(3) @map("created_at") @default(now())
+ // Scan the recent result window for the game catalog.
+ @@index([createdAt])
  @@map("game_results")
 }
 
@@ -171,4 +173,16 @@ model QuestionReview {
  // Show the review history of a question.
  @@index([questionId, createdAt])
  @@map("question_reviews")
+}
+
+model MatchmakingTicket {
+  id String @id @db.Uuid
+  userId String @db.Uuid @map("user_id")
+  slug String
+  region String
+  status String @default("WAITING")
+  roomId String? @db.Uuid @map("room_id")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  @@map("matchmaking_tickets")
 }

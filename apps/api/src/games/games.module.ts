@@ -1,9 +1,17 @@
-import { Module, Controller, Get, Post, Req, Res, Inject } from '@nestjs/common';
-import { empty, gameId, newRoom, roomIntent, roomReply } from '@lamma/validation';
+import { randomUUIDv7 } from 'node:crypto';
+import { Module, Controller, Get, Header, Post, Req, Res, Inject } from '@nestjs/common';
+import {
+  empty,
+  gameId,
+  popularGamesReply,
+  newRoom,
+  roomIntent,
+  roomReply,
+} from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
-import { results, createRoom, roomAction } from './games.repository';
+import { results, createRoom, roomAction, popularGames } from './games.repository';
 import { questionImport } from '@lamma/validation';
 import { importQuestions } from './questions.repository';
 import { guestEntry } from './games.repository';
@@ -123,9 +131,19 @@ class ResultsController {
     );
   }
 }
+@Controller('games')
+class GameCatalogController {
+  constructor(@Inject(SessionService) readonly sessions: SessionService) {}
+  @Get('popular')
+  @Header('Cache-Control', 'public, max-age=60')
+  async popular() {
+    const slugs = await popularGames(this.sessions.repo.db);
+    return { requestId: randomUUIDv7(), data: popularGamesReply.parse({ slugs }) };
+  }
+}
 @Module({
   imports: [AuthModule],
-  controllers: [RoomsController, ResultsController, QuestionsController],
+  controllers: [RoomsController, ResultsController, QuestionsController, GameCatalogController],
 })
 export class GamesModule {}
 import { roomActivity, recorded } from '@lamma/validation';

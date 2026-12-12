@@ -1,17 +1,19 @@
 'use client';
 import { useContext, useState, useRef, useEffect } from 'react';
 import { useGameSocket } from '../realtime/provider';
-import { gameDelivery } from '@lamma/validation';
+import { gameDelivery, joinCode } from '@lamma/validation';
 import { useQuery, useMutation, useInfiniteQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Brain, Users, ArrowUpRight, Trophy } from 'lucide-react';
-import { games } from '@lamma/api-client';
+import { authRequest, games } from '@lamma/api-client';
 import { gameCopy, load } from '@lamma/localization';
 import { Card, Button, Input, Skeleton } from '@lamma/ui';
 import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { Share } from './share';
+import { QuickPlay } from './quick-play';
 import { Play, uuid } from './play';
 import { SimilaritySummary } from './similarity';
 import './games.css';
@@ -32,7 +34,17 @@ const slugs = [
   'four-in-a-row',
   'memory-match',
   'word-challenge',
+  'egyptian-challenge',
+  'draw-and-guess',
+  'secret-impostor',
   'quick-reflex',
+] as const;
+const playlistGames = [
+  'egyptian-trivia',
+  'guess-emoji',
+  'riddles',
+  'would-you-rather',
+  'word-challenge',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
 const playerLimits: Record<string, { min: number; max: number }> = {
@@ -44,12 +56,18 @@ const playerLimits: Record<string, { min: number; max: number }> = {
   xo: { min: 2, max: 2 },
   'four-in-a-row': { min: 2, max: 2 },
   'memory-match': { min: 2, max: 4 },
+  'egyptian-challenge': { min: 2, max: 10 },
+  'draw-and-guess': { min: 3, max: 10 },
+  'secret-impostor': { min: 4, max: 12 },
   'quick-reflex': { min: 2, max: 6 },
 };
 const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
   if (['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(slug))
     return c.skillGame;
+  if (slug === 'egyptian-challenge') return c.challengeGame;
+  if (slug === 'draw-and-guess') return c.drawingGame;
+  if (slug === 'secret-impostor') return c.impostorGame;
   if (slug === 'compatibility') return c.compatibilityGame;
   if (slug === 'most-likely-to') return c.likelyGame;
   if (slug === 'would-you-rather') return c.ratherGame;
@@ -74,6 +92,122 @@ function Failure({ error, retry }: { error: Error; retry: () => void }) {
     </Card>
   );
 }
+function JoinWithCode() {
+  const { c } = useCopy();
+  const router = useRouter();
+  const { register, handleSubmit, setError, formState } = useForm({ defaultValues: { code: '' } });
+  const invalid = Boolean(formState.errors.code);
+  return (
+    <Card>
+      <h2>{c.joinByCode}</h2>
+      <form
+        noValidate
+        onSubmit={handleSubmit(({ code }) => {
+          const parsed = joinCode.safeParse(code.trim());
+          if (!parsed.success) {
+            setError('code', { type: 'validate' }, { shouldFocus: true });
+            return;
+          }
+          router.push('/join/' + parsed.data);
+        })}
+      >
+        <label>
+          {c.code}
+          <Input
+            dir="ltr"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            aria-invalid={invalid}
+            aria-describedby={invalid ? 'invalid-join-code' : undefined}
+            {...register('code')}
+          />
+        </label>
+        {invalid && (
+          <p id="invalid-join-code" role="alert">
+            {c.invalidCode}
+          </p>
+        )}
+        <Button type="submit">{c.join}</Button>
+      </form>
+    </Card>
+  );
+}
+
+function GameHighlights() {
+  const { c, t } = useCopy();
+  const popular = useQuery({
+    queryKey: ['games', 'popular'],
+    queryFn: games.popular,
+    staleTime: 60000,
+    retry: false,
+  });
+  const session = useQuery({
+    queryKey: ['games', 'session'],
+    queryFn: async () => (await authRequest('bootstrap', {})).authenticated,
+    retry: false,
+  });
+  const recent = useQuery({
+    queryKey: ['games', 'history', 'recent'],
+    queryFn: () => games.history(),
+    enabled: session.data === true,
+    retry: false,
+  });
+  const ranked = slugs
+    .filter((slug) => popular.data?.slugs.includes(slug))
+    .sort((a, b) => popular.data!.slugs.indexOf(a) - popular.data!.slugs.indexOf(b));
+  const featured = ['egyptian-trivia', 'secret-impostor', 'draw-and-guess'] as const;
+  return (
+    <>
+      <Card>
+        <h2>{popular.isPending || popular.isError || ranked.length ? c.popular : c.featured}</h2>
+        {popular.isError ? (
+          <Failure error={popular.error} retry={() => void popular.refetch()} />
+        ) : popular.isPending ? (
+          <Skeleton label={t('loading')} />
+        ) : (
+          <ul>
+            {(ranked.length ? ranked : featured).map((slug) => (
+              <li key={slug}>
+                <Link className="button" href={'/games/' + slug}>
+                  {c[slug]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <h2>{c.recent}</h2>
+        {session.isError ? (
+          <Failure error={session.error} retry={() => void session.refetch()} />
+        ) : session.isPending ? (
+          <Skeleton label={t('loading')} />
+        ) : !session.data ? (
+          <Link href="/login">{c.recentSignIn}</Link>
+        ) : recent.isError ? (
+          <Failure error={recent.error} retry={() => void recent.refetch()} />
+        ) : recent.isPending ? (
+          <Skeleton label={t('loading')} />
+        ) : recent.data.items.length ? (
+          <ul>
+            {recent.data.items.slice(0, 4).map((match) => (
+              <li key={match.id}>
+                <Link className="button" href={'/results/' + match.id}>
+                  {c[choose(match.slug)]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t('empty')}</p>
+        )}
+      </Card>
+    </>
+  );
+}
+
 export function Center({ slug }: { slug?: string }) {
   const { c, t, locale } = useCopy();
   const number = new Intl.NumberFormat(locale === 'ar-EG' ? 'ar-EG-u-nu-arab' : 'en');
@@ -83,6 +217,14 @@ export function Center({ slug }: { slug?: string }) {
         <h1>{slug ? c[choose(slug)] : t('games')}</h1>
         <p>{c.intro}</p>
       </div>
+      {!slug && (
+        <>
+          <QuickPlay copy={c} />
+          <JoinWithCode />
+          <GameHighlights />
+          <h2>{c.library}</h2>
+        </>
+      )}
       {slugs
         .filter((s) => !slug || slug === s)
         .map((s) => {
@@ -113,23 +255,8 @@ export function Center({ slug }: { slug?: string }) {
               {c.history}
             </Link>
           </div>
-          <form
-            action={(data) => {
-              const token = String(data.get('code')).trim();
-              if (/^[\w-]{32}$/.test(token)) location.assign('/join/' + token);
-            }}
-          >
-            <Input
-              name="code"
-              aria-label={c.code}
-              placeholder={c.code}
-              pattern={'[a-zA-Z0-9_\\-]{32}'}
-              required
-            />
-            <Button type="submit">{c.join}</Button>
-          </form>
           <p>
-            {[c.quick, c.find, c.ranked].join(' · ')} — {t('soon')}
+            {c.ranked} — {t('soon')}
           </p>
         </>
       )}
@@ -140,6 +267,13 @@ export function Create({ slug }: { slug?: string }) {
   const { c, locale } = useCopy(),
     router = useRouter();
   const [game, setGame] = useState(choose(slug)),
+    [playlist, setPlaylist] = useState<Array<(typeof playlistGames)[number]>>([
+      'guess-emoji',
+      'riddles',
+    ]),
+    [rounds, setRounds] = useState(4),
+    [difficulty, setDifficulty] = useState('easy'),
+    [impostorRule, setImpostorRule] = useState<'elimination' | 'lastGuess'>('elimination'),
     [accuracy, setAccuracy] = useState(false),
     [category, setCategory] = useState(''),
     request = useRef('');
@@ -152,26 +286,38 @@ export function Create({ slug }: { slug?: string }) {
         kind: 'PRIVATE_CASUAL',
         settings: {
           rounds:
-            game === slugs[0]
-              ? 10
-              : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
-                    game,
-                  )
-                ? 1
-                : 2,
+            game === 'egyptian-challenge'
+              ? rounds
+              : game === slugs[0]
+                ? 10
+                : [
+                      'xo',
+                      'four-in-a-row',
+                      'memory-match',
+                      'word-challenge',
+                      'quick-reflex',
+                      'secret-impostor',
+                    ].includes(game)
+                  ? 1
+                  : 2,
           timerMs: ['xo', 'four-in-a-row', 'memory-match'].includes(game)
             ? 180000
-            : game === 'word-challenge'
+            : ['word-challenge', 'draw-and-guess', 'egyptian-challenge'].includes(game)
               ? 60000
               : 15000,
           limit: limits(game).max,
           ...(game === 'bluff-master' && { contentLocale: locale }),
           categories:
-            ['egyptian-movies', 'truth-or-dare'].includes(game) && category ? [category] : [],
-          difficulty: 'easy',
+            game === 'egyptian-challenge'
+              ? playlist
+              : ['egyptian-movies', 'truth-or-dare'].includes(game) && category
+                ? [category]
+                : [],
+          difficulty: game === 'egyptian-challenge' ? difficulty : 'easy',
           chat: false,
           spectators: false,
           accuracyOnly: accuracy,
+          ...(game === 'secret-impostor' && { impostorRule }),
         },
       }),
     onSuccess: (r) => {
@@ -224,6 +370,70 @@ export function Create({ slug }: { slug?: string }) {
             </select>
           </label>
         )}
+        {game === 'egyptian-challenge' && (
+          <>
+            <fieldset>
+              <legend>{c.challengePlaylist}</legend>
+              {playlistGames.map((slug) => (
+                <label key={slug}>
+                  <input
+                    type="checkbox"
+                    checked={playlist.includes(slug)}
+                    onChange={(e) =>
+                      setPlaylist(
+                        e.target.checked
+                          ? [...playlist, slug]
+                          : playlist.filter((game) => game !== slug),
+                      )
+                    }
+                  />
+                  {c[slug]}
+                </label>
+              ))}
+            </fieldset>
+            <label>
+              {c.challengeRounds}
+              <select
+                className="input"
+                value={rounds}
+                onChange={(e) => setRounds(Number(e.target.value))}
+              >
+                {Array.from({ length: 10 }, (_, i) => i + 1).map((count) => (
+                  <option value={count} key={count} disabled={count < playlist.length}>
+                    {count}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {c.challengeDifficulty}
+              <select
+                className="input"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value)}
+              >
+                <option value="easy">{c.challengeEasy}</option>
+                <option value="medium">{c.challengeMedium}</option>
+                <option value="hard">{c.challengeHard}</option>
+              </select>
+            </label>
+          </>
+        )}
+        {game === 'secret-impostor' && (
+          <label>
+            {c.impostorRule}
+            <select
+              className="input"
+              value={impostorRule}
+              onChange={(e) =>
+                setImpostorRule(e.target.value === 'lastGuess' ? 'lastGuess' : 'elimination')
+              }
+            >
+              <option value="elimination">{c.elimination}</option>
+              <option value="lastGuess">{c.lastGuess}</option>
+            </select>
+          </label>
+        )}
         {game === slugs[0] && (
           <label>
             <input
@@ -234,7 +444,13 @@ export function Create({ slug }: { slug?: string }) {
             {c.accuracy}
           </label>
         )}
-        <Button disabled={create.isPending} onClick={() => create.mutate()}>
+        <Button
+          disabled={
+            create.isPending ||
+            (game === 'egyptian-challenge' && (!playlist.length || rounds < playlist.length))
+          }
+          onClick={() => create.mutate()}
+        >
           {c.create}
         </Button>
         {create.error && <Failure error={create.error} retry={() => create.mutate()} />}

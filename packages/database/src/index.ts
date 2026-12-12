@@ -6,7 +6,23 @@ export async function questionContent(
   definitionId: string,
   slug: string,
   production: boolean,
-) {
+): Promise<unknown[]> {
+  if (slug === 'egyptian-challenge') {
+    const definitions = await tx.gameDefinition.findMany({
+      where: {
+        enabled: true,
+        slug: {
+          in: ['egyptian-trivia', 'guess-emoji', 'riddles', 'would-you-rather', 'word-challenge'],
+        },
+      },
+    });
+    return Promise.all(
+      definitions.map(async ({ id, slug }) => ({
+        slug,
+        content: await questionContent(tx, id, slug, production),
+      })),
+    );
+  }
   const rows = await tx.questionBank.findMany({
     where: {
       definitionId,
@@ -16,7 +32,11 @@ export async function questionContent(
             { status: 'approved' },
             {
               status: 'pending_review',
-              OR: [{ importKey: { startsWith: 'p06-' } }, { importKey: { startsWith: 'p07-' } }],
+              OR: [
+                { importKey: { startsWith: 'p06-' } },
+                { importKey: { startsWith: 'p07-' } },
+                { importKey: { startsWith: 'p09-' } },
+              ],
               source: 'Synthetic test fixture',
             },
           ],

@@ -5,6 +5,412 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/games/popular": {
+      "get": {
+        "operationId": "popularGames",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "slugs": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        }
+                      },
+                      "required": [
+                        "slugs"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/matchmaking/tickets": {
+      "post": {
+        "operationId": "matchmakingCreate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "slug": {
+                    "type": "string",
+                    "enum": [
+                      "xo",
+                      "four-in-a-row",
+                      "memory-match",
+                      "quick-reflex"
+                    ]
+                  },
+                  "region": {
+                    "type": "string",
+                    "enum": [
+                      "eg",
+                      "mena"
+                    ]
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "slug",
+                  "region"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "slug": {
+                          "type": "string",
+                          "enum": [
+                            "xo",
+                            "four-in-a-row",
+                            "memory-match",
+                            "quick-reflex"
+                          ]
+                        },
+                        "region": {
+                          "type": "string",
+                          "enum": [
+                            "eg",
+                            "mena"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "WAITING",
+                            "MATCHED",
+                            "CANCELLED",
+                            "EXPIRED"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "roomId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "region",
+                        "status",
+                        "expiresAt",
+                        "roomId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/matchmaking/tickets/{id}": {
+      "get": {
+        "operationId": "matchmakingRead",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "slug": {
+                          "type": "string",
+                          "enum": [
+                            "xo",
+                            "four-in-a-row",
+                            "memory-match",
+                            "quick-reflex"
+                          ]
+                        },
+                        "region": {
+                          "type": "string",
+                          "enum": [
+                            "eg",
+                            "mena"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "WAITING",
+                            "MATCHED",
+                            "CANCELLED",
+                            "EXPIRED"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "roomId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "region",
+                        "status",
+                        "expiresAt",
+                        "roomId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "matchmakingCancel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "const": "cancel"
+                  }
+                },
+                "required": [
+                  "op"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "slug": {
+                          "type": "string",
+                          "enum": [
+                            "xo",
+                            "four-in-a-row",
+                            "memory-match",
+                            "quick-reflex"
+                          ]
+                        },
+                        "region": {
+                          "type": "string",
+                          "enum": [
+                            "eg",
+                            "mena"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "WAITING",
+                            "MATCHED",
+                            "CANCELLED",
+                            "EXPIRED"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "roomId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "region",
+                        "status",
+                        "expiresAt",
+                        "roomId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/rooms/activity": {
       "post": {
         "operationId": "roomActivity",
@@ -161,8 +567,22 @@
                         "settings": {
                           "type": "object",
                           "properties": {
+                            "impostorRule": {
+                              "type": "string",
+                              "enum": [
+                                "elimination",
+                                "lastGuess"
+                              ]
+                            },
                             "accuracyOnly": {
                               "type": "boolean"
+                            },
+                            "contentLocale": {
+                              "type": "string",
+                              "enum": [
+                                "ar-EG",
+                                "en"
+                              ]
                             },
                             "limit": {
                               "type": "integer",
@@ -708,6 +1128,110 @@
                           "additionalProperties": {
                             "type": "number"
                           }
+                        },
+                        "unscored": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "compatibility": {
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "matched": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "different": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "declined": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "matched",
+                                    "different",
+                                    "declined"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "shareAllowed": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "shareAllowed"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "polls": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "ar": {
+                                "type": "string"
+                              },
+                              "en": {
+                                "type": "string"
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "ar": {
+                                      "type": "string"
+                                    },
+                                    "en": {
+                                      "type": "string"
+                                    },
+                                    "seat": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "votes": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "ar",
+                                    "en",
+                                    "votes"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "ar",
+                              "en",
+                              "options"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -782,8 +1306,22 @@
                   "settings": {
                     "type": "object",
                     "properties": {
+                      "impostorRule": {
+                        "type": "string",
+                        "enum": [
+                          "elimination",
+                          "lastGuess"
+                        ]
+                      },
                       "accuracyOnly": {
                         "type": "boolean"
+                      },
+                      "contentLocale": {
+                        "type": "string",
+                        "enum": [
+                          "ar-EG",
+                          "en"
+                        ]
                       },
                       "limit": {
                         "type": "integer",
@@ -877,8 +1415,22 @@
                         "settings": {
                           "type": "object",
                           "properties": {
+                            "impostorRule": {
+                              "type": "string",
+                              "enum": [
+                                "elimination",
+                                "lastGuess"
+                              ]
+                            },
                             "accuracyOnly": {
                               "type": "boolean"
+                            },
+                            "contentLocale": {
+                              "type": "string",
+                              "enum": [
+                                "ar-EG",
+                                "en"
+                              ]
                             },
                             "limit": {
                               "type": "integer",
@@ -1057,8 +1609,22 @@
                         "settings": {
                           "type": "object",
                           "properties": {
+                            "impostorRule": {
+                              "type": "string",
+                              "enum": [
+                                "elimination",
+                                "lastGuess"
+                              ]
+                            },
                             "accuracyOnly": {
                               "type": "boolean"
+                            },
+                            "contentLocale": {
+                              "type": "string",
+                              "enum": [
+                                "ar-EG",
+                                "en"
+                              ]
                             },
                             "limit": {
                               "type": "integer",
@@ -1334,8 +1900,22 @@
                             "settings": {
                               "type": "object",
                               "properties": {
+                                "impostorRule": {
+                                  "type": "string",
+                                  "enum": [
+                                    "elimination",
+                                    "lastGuess"
+                                  ]
+                                },
                                 "accuracyOnly": {
                                   "type": "boolean"
+                                },
+                                "contentLocale": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ar-EG",
+                                    "en"
+                                  ]
                                 },
                                 "limit": {
                                   "type": "integer",

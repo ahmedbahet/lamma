@@ -17,7 +17,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P06 | Games A: question games | DONE_WITH_ISSUES | Synthetic fixtures only; reviewed production content remains pending. |
 | P07 | Games B: social games | DONE_WITH_ISSUES | [PR #8](https://github.com/ahmedbahet/lamma/pull/8) · Phase acceptance passed. Production prompt review remains pending. |
 | P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
-| P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
+| P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
 | P10 | Friendships, discovery, communities, search | TODO | |
 | P11 | Messaging core | TODO | |
 | P12 | Chat media, voice notes, search | TODO | |
@@ -35,6 +35,22 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P09 completed steps
+
+- [x] 1. Secret Impostor private roles, clue and discussion rounds, voting and both configurable win rules. — Three seeded tests, targeted lint and root typecheck passed. Arabic mobile journey passed in CI.
+- [x] 2. Draw & Guess with batched strokes, rate limits, private words, normalized guesses and drawing reports. — Three seeded tests, targeted lint and root typecheck passed. The throttled ten-player browser journey passed in CI.
+- [x] 3. Egyptian Challenge playlist with host-selected games, rounds and difficulty, module transitions and aggregate scores. — Thirteen targeted tests, lint and root typecheck passed. Playlist transitions passed in the Arabic mobile journey.
+- [x] 4. Casual Quick Play with durable tickets, Redis queues by region and game, and room fallback. — Two contract tests, targeted lint, Prisma generation and root typecheck passed. Live ticket ownership, regional separation, blocking, retries and expiry passed. Linked the existing ioredis version to the API for cache-backed queues.
+- [x] 5. Game Center popular games, recently played and join with code. — OpenAPI contract generation, targeted lint and root typecheck passed. Live catalog privacy and the Arabic invitation-code journey passed.
+
+## P09 acceptance
+
+- CI passed Node 24 lint, typecheck, 174 unit tests, 40 integration tests, service health checks, 27 Playwright journeys and all nine application builds. [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/48950976204)
+- Seeded simulations covered minimum and maximum player counts, replay and invalid actions. The server delivered only the player's own Impostor role and score and sent the drawing word only to the current artist. Guesses and drawing reports stayed private.
+- Arabic mobile journeys exercised all three games and invitation-code entry. The ten-player drawing test synchronized four strokes under throttling, recorded a report, accepted a correct guess and reached results.
+- The first CI run caught non-submitting clue and guess buttons. After fixing them, the second run caught a drawing report that could race a stroke update. Reports and guesses now retry against newer snapshots with the original action ID. [First run](https://github.com/ahmedbahet/lamma/actions/runs/48948048104) [Second run](https://github.com/ahmedbahet/lamma/actions/runs/48949399068)
+- Impostor and drawing words are pending-review fixtures. Production playlists require approved component content. Drawing reports persist with the match history, and staff review tooling follows in P19.
 
 ## P08 completed steps
 
@@ -208,6 +224,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Backlog
 
 ## Known defects
+
+- P09 Secret Impostor, Draw & Guess and The Egyptian Challenge require approved production content. Draw & Guess staff report review remains in P19.
 
 - P08 Word Challenge needs a reviewed production Arabic dictionary; the development fixture is blocked in production.
 

@@ -12,6 +12,7 @@ type State = {
   submitted: Record<string, string[]>;
   scores: Record<string, number>;
   done: boolean;
+  upcoming?: string[];
 };
 function fits(word: string, letters: string) {
   const remaining = [...letters];
@@ -33,6 +34,7 @@ function view(s: State, player: string) {
 export function createWordChallenge(
   dictionary: WordDictionary,
   letterSets: readonly string[],
+  maxPlayers = 8,
 ): GameModule<State, unknown, ReturnType<typeof view>> {
   const accepted = Object.fromEntries(
     dictionary.entries().map(({ word, rarity }) => {
@@ -44,16 +46,20 @@ export function createWordChallenge(
   return {
     id: 'word-challenge',
     version: '1',
-    createInitialState(_config, players, ctx) {
+    createInitialState(config, players, ctx) {
       if (
         players.length < 2 ||
-        players.length > 8 ||
+        players.length > maxPlayers ||
         new Set(players.map((p) => p.id)).size !== players.length
       )
         throw Error('INVALID_SIZE');
-      const letters = normalize(letterSets[Math.floor(ctx.random() * letterSets.length)]!);
-      if (!Object.keys(accepted).some((word) => fits(word, letters)))
-        throw Error('INVALID_LETTERS');
+      const choose = () => {
+        const letters = normalize(letterSets[Math.floor(ctx.random() * letterSets.length)]!);
+        if (!Object.keys(accepted).some((word) => fits(word, letters)))
+          throw Error('INVALID_LETTERS');
+        return letters;
+      };
+      const letters = choose();
       return {
         players: players.map((p) => p.id),
         letters,
@@ -61,6 +67,7 @@ export function createWordChallenge(
         submitted: Object.fromEntries(players.map((p) => [p.id, []])),
         scores: Object.fromEntries(players.map((p) => [p.id, 0])),
         done: false,
+        ...(maxPlayers === 10 && { upcoming: Array.from({ length: config.rounds - 1 }, choose) }),
       };
     },
     validateAction(s, player, raw, ctx) {
@@ -84,6 +91,17 @@ export function createWordChallenge(
       };
     },
     onDeadline: (s) => ({ ...s, done: true }),
+    nextRound(s) {
+      const [letters, ...upcoming] = s.upcoming ?? [];
+      if (!letters) return s;
+      return {
+        ...s,
+        letters,
+        upcoming,
+        done: false,
+        submitted: Object.fromEntries(s.players.map((id) => [id, []])),
+      };
+    },
     getPlayerView: view,
     getResult: (s) => (s.done ? { scores: s.scores } : null),
   };
