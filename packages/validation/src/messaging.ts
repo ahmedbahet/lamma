@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { operation } from './profiles';
+import { paginated, pageParameters, pageQuery } from './pagination';
 
 export const chatId = z.uuidv7();
 export const chatText = z.string().trim().min(1).max(4000);
@@ -42,8 +43,73 @@ export const messagePage = z.strictObject({
   hasMore: z.boolean(),
 });
 export type MessageView = z.infer<typeof messageView>;
+export const chatAccess = z.enum(['OWNER', 'ADMIN', 'MEMBER']);
+export const chatTab = z.enum(['all', 'friends', 'groups', 'requests']);
+export const chatListQuery = pageQuery.extend({
+  tab: chatTab.default('all'),
+  archived: z.enum(['true', 'false']).default('false'),
+});
+export type ChatListQuery = z.infer<typeof chatListQuery>;
+export const chatPerson = z.strictObject({ id: chatId, name: z.string(), username: z.string() });
+export const chatSummary = z.strictObject({
+  id: chatId,
+  viewerId: chatId,
+  kind: z.enum(['DIRECT', 'GROUP']),
+  title: z.string(),
+  peer: chatPerson.nullable(),
+  role: chatAccess.nullable(),
+  request: z.strictObject({ incoming: z.boolean() }).nullable(),
+  archived: z.boolean(),
+  muted: z.boolean(),
+  shareReads: z.boolean(),
+});
+export const chatDetail = chatSummary.extend({
+  members: z.array(chatPerson.extend({ role: chatAccess })),
+  history: z.literal('current-members-since-join'),
+});
+export const chatList = paginated(chatSummary);
+export const chatKey = z.strictObject({ id: chatId });
+export const chatDone = z.strictObject({ ok: z.literal(true) });
+export const openDirectChat = z.strictObject({ userId: chatId });
+export const groupName = z.string().trim().min(1).max(100);
+export const createGroupChat = z.strictObject({
+  clientId: chatId,
+  name: groupName,
+  memberIds: z
+    .array(chatId)
+    .min(1)
+    .max(99)
+    .refine((ids) => new Set(ids).size === ids.length),
+});
+export type CreateGroupChat = z.infer<typeof createGroupChat>;
+export const groupChatIntent = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('rename'), name: groupName }),
+  z.strictObject({ action: z.literal('add'), userId: chatId }),
+  z.strictObject({ action: z.literal('remove'), userId: chatId }),
+  z.strictObject({ action: z.literal('role'), userId: chatId, role: z.enum(['ADMIN', 'MEMBER']) }),
+  z.strictObject({ action: z.literal('leave') }),
+]);
+export type GroupChatIntent = z.infer<typeof groupChatIntent>;
 const id = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(chatId) };
 export const messagingPaths = {
+  '/api/v1/chats': {
+    get: {
+      ...operation('listChats', chatList),
+      parameters: [
+        ...pageParameters,
+        { name: 'tab', in: 'query', schema: z.toJSONSchema(chatTab) },
+        { name: 'archived', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
+      ],
+    },
+  },
+  '/api/v1/chats/direct': { post: operation('openDirectChat', chatKey, openDirectChat) },
+  '/api/v1/chats/groups': { post: operation('createGroupChat', chatKey, createGroupChat) },
+  '/api/v1/chats/{id}': {
+    get: { ...operation('getChat', chatDetail), parameters: [id] },
+  },
+  '/api/v1/chats/{id}/group': {
+    post: { ...operation('manageGroupChat', chatDone, groupChatIntent), parameters: [id] },
+  },
   '/api/v1/chats/{id}/messages': {
     get: {
       ...operation('recoverChatMessages', messagePage),

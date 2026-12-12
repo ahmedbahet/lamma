@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { messagePageQuery } from './messaging';
+import { randomUUIDv7 } from 'node:crypto';
+import { createGroupChat, messagePageQuery } from './messaging';
 
 it('validates forward and backward recovery independently and caps a page at fifty', () => {
   expect(messagePageQuery.parse({ after: '0' })).toEqual({ after: 0, limit: 50 });
@@ -7,4 +8,16 @@ it('validates forward and backward recovery independently and caps a page at fif
   for (const query of [{ limit: 51 }, { after: -1 }, { before: 0 }, { after: 0, before: 4 }]) {
     expect(messagePageQuery.safeParse(query).success).toBe(false);
   }
+});
+
+it('reserves one of the hundred group places for the owner and rejects duplicate invitees', () => {
+  const memberIds = Array.from({ length: 99 }, () => randomUUIDv7());
+  const input = { clientId: randomUUIDv7(), name: 'Synthetic', memberIds };
+  expect(createGroupChat.safeParse(input).success).toBe(true);
+  expect(
+    createGroupChat.safeParse({ ...input, memberIds: [...memberIds, randomUUIDv7()] }).success,
+  ).toBe(false);
+  expect(
+    createGroupChat.safeParse({ ...input, memberIds: [memberIds[0], memberIds[0]] }).success,
+  ).toBe(false);
 });

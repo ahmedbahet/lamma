@@ -5,3 +5,5 @@
 - Production requires a stable 32-byte base64url `MESSAGING_ENCRYPTION_KEY` managed separately from database and session credentials.
 - Development derives a separate key from the mock session configuration. Preserve the configured key for existing data.
 - Socket and notification events only prompt an authenticated refresh or display a generic notification. They carry no message text.
+- Group members can see only messages sent since their latest admission. Removal ends history access immediately.
+- Owners and admins can add accepted friends. Only owners can change administrator roles or remove administrators.

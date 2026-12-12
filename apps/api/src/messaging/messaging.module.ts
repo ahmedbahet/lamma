@@ -1,6 +1,14 @@
 import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
 import {
   chatId,
+  chatDetail,
+  chatDone,
+  chatKey,
+  chatList,
+  chatListQuery,
+  createGroupChat,
+  groupChatIntent,
+  openDirectChat,
   empty,
   messageAck,
   messagePage,
@@ -12,10 +20,70 @@ import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { sendMessage } from './messaging.repository';
 import { recoverMessages } from './recovery.repository';
+import {
+  createGroup,
+  getChat,
+  listChats,
+  manageGroup,
+  openDirect,
+} from './conversations.repository';
 
 @Controller('chats')
 class MessagingController {
   constructor(@Inject(SessionService) private readonly sessions: SessionService) {}
+
+  @Get()
+  list(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      const query = validated(chatListQuery, req.query);
+      return chatList.parse(await listChats(this.sessions.repo.db, actor, query));
+    });
+  }
+
+  @Post('direct')
+  open(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const { userId } = validated(openDirectChat, req.body);
+      return chatKey.parse(
+        await this.sessions.repo.db.$transaction((tx) => openDirect(tx, actor, userId)),
+      );
+    });
+  }
+
+  @Post('groups')
+  create(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const input = validated(createGroupChat, req.body);
+      return chatKey.parse(
+        await this.sessions.repo.db.$transaction((tx) => createGroup(tx, actor, input)),
+      );
+    });
+  }
+
+  @Get(':id')
+  detail(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      return chatDetail.parse(
+        await this.sessions.repo.db.$transaction((tx) => getChat(tx, actor, id)),
+      );
+    });
+  }
+
+  @Post(':id/group')
+  group(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const input = validated(groupChatIntent, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) => manageGroup(tx, actor, id, input)),
+      );
+    });
+  }
 
   @Get(':id/messages')
   history(@Req() req: Request, @Res() res: Response) {
