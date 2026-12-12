@@ -28,6 +28,11 @@ const slugs = [
   'would-you-rather',
   'most-likely-to',
   'compatibility',
+  'xo',
+  'four-in-a-row',
+  'memory-match',
+  'word-challenge',
+  'quick-reflex',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
 const playerLimits: Record<string, { min: number; max: number }> = {
@@ -36,9 +41,15 @@ const playerLimits: Record<string, { min: number; max: number }> = {
   'would-you-rather': { min: 2, max: 20 },
   'most-likely-to': { min: 3, max: 15 },
   compatibility: { min: 2, max: 2 },
+  xo: { min: 2, max: 2 },
+  'four-in-a-row': { min: 2, max: 2 },
+  'memory-match': { min: 2, max: 4 },
+  'quick-reflex': { min: 2, max: 6 },
 };
 const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
+  if (['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(slug))
+    return c.skillGame;
   if (slug === 'compatibility') return c.compatibilityGame;
   if (slug === 'most-likely-to') return c.likelyGame;
   if (slug === 'would-you-rather') return c.ratherGame;
@@ -140,8 +151,19 @@ export function Create({ slug }: { slug?: string }) {
         version: '1',
         kind: 'PRIVATE_CASUAL',
         settings: {
-          rounds: game === slugs[0] ? 10 : 2,
-          timerMs: 15000,
+          rounds:
+            game === slugs[0]
+              ? 10
+              : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
+                    game,
+                  )
+                ? 1
+                : 2,
+          timerMs: ['xo', 'four-in-a-row', 'memory-match'].includes(game)
+            ? 180000
+            : game === 'word-challenge'
+              ? 60000
+              : 15000,
           limit: limits(game).max,
           ...(game === 'bluff-master' && { contentLocale: locale }),
           categories:
