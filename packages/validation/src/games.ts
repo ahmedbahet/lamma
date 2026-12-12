@@ -97,8 +97,19 @@ const pollOption = z.strictObject({
   seat: z.int().positive().optional(),
   votes: z.int().nonnegative(),
 });
+export const similaritySummary = z.strictObject({
+  matched: z.int().nonnegative(),
+  different: z.int().nonnegative(),
+  declined: z.int().nonnegative(),
+});
 export const matchResults = z.strictObject({
   scores: z.record(gameId, z.number().finite()),
+  compatibility: z
+    .strictObject({
+      summary: similaritySummary.nullable(),
+      shareAllowed: z.boolean(),
+    })
+    .optional(),
   polls: z
     .array(
       z.strictObject({
@@ -132,9 +143,30 @@ export const partyView = z.strictObject({
   hint: z.strictObject({ ar: z.string(), en: z.string() }).optional(),
   social: z
     .strictObject({
-      controls: z.array(z.enum(['truth', 'dare', 'done', 'skip', 'joinNominations', 'optOut'])),
+      controls: z.array(
+        z.enum([
+          'truth',
+          'dare',
+          'done',
+          'skip',
+          'joinNominations',
+          'optOut',
+          'consentYes',
+          'consentNo',
+          'shareYes',
+          'shareNo',
+        ]),
+      ),
       options: z.array(pollOption.partial({ votes: true })).optional(),
-      message: z.literal('nominationPrompt').optional(),
+      message: z
+        .enum([
+          'nominationPrompt',
+          'compatibilityConsent',
+          'compatibilityShare',
+          'compatibilityFinished',
+        ])
+        .optional(),
+      summary: similaritySummary.optional(),
     })
     .optional(),
   bluff: z

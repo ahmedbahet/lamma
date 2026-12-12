@@ -25,6 +25,7 @@ import { createBluffMaster } from './bluff-master';
 import { bluffPrompt } from './bluff-master/state';
 import { socialCatalog, socialPrompt } from './social-content';
 import { createMostLikelyTo } from './most-likely-to';
+import { createCompatibility } from './compatibility';
 import { createTruthOrDare, truthPrompt } from './truth-or-dare';
 import { createWouldYouRather, choicePrompt } from './would-you-rather';
 
@@ -54,6 +55,7 @@ export function gameWithQuestions(slug: string, data: unknown[]): Module {
   if (slug === 'truth-or-dare') return createTruthOrDare(z.array(truthPrompt).parse(data));
   if (slug === 'would-you-rather') return createWouldYouRather(z.array(choicePrompt).parse(data));
   if (slug === 'most-likely-to') return createMostLikelyTo(z.array(socialPrompt).parse(data));
+  if (slug === 'compatibility') return createCompatibility(z.array(choicePrompt).parse(data));
   if (slug === 'egyptian-movies') return createMovies(z.array(choiceQuestion).parse(data));
   if (slug === 'football-quiz')
     return createFootball(

@@ -1,4 +1,27 @@
 export function socialFixtures(slug: string) {
+  if (slug === 'compatibility')
+    return [
+      {
+        id: 'morning',
+        category: 'social',
+        ar: 'بتحب تبدأ يوم الإجازة إزاي؟',
+        en: 'How do you like to start a day off?',
+        choices: [
+          { ar: 'فطار هادي', en: 'A quiet breakfast' },
+          { ar: 'تمشية بدري', en: 'An early walk' },
+        ],
+      },
+      {
+        id: 'story',
+        category: 'social',
+        ar: 'تختار حكاية إيه للسهرة؟',
+        en: 'What kind of story would you pick for the evening?',
+        choices: [
+          { ar: 'حكاية مضحكة', en: 'A funny story' },
+          { ar: 'حكاية غموض', en: 'A mystery' },
+        ],
+      },
+    ];
   if (slug === 'most-likely-to')
     return [
       {

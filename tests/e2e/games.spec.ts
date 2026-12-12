@@ -177,6 +177,37 @@ test('Arabic mobile match most-likely-to', async ({ browser, page }) => {
   await expect(page.getByText('الأصوات 3', { exact: true })).toHaveCount(2);
 });
 
+test('Arabic mobile match compatibility', async ({ browser, page }) => {
+  test.setTimeout(180000);
+  const peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await socialMatch([page, peer], 'compatibility', async () => {
+    await button(page, 'موافق ألعب').click({ timeout: 12000 });
+    await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+    await expect(page.locator('.choices button')).toHaveCount(0);
+    await button(peer, 'موافق ألعب').click();
+    await page.locator('.choices button').last().click({ timeout: 12000 });
+    await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+    await expect(peer.getByText('ملخص اختياراتكم')).toHaveCount(0);
+    await peer.locator('.choices button').last().click();
+    await expect(page.getByTestId('match')).toHaveAttribute('data-round', '2', { timeout: 12000 });
+    await button(page, 'عدّي').click({ timeout: 12000 });
+    await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+    await peer.locator('.choices button').last().click();
+    await expect(page.getByText('اختيارات متشابهة 1')).toBeVisible();
+    await expect(page.getByText('أسئلة اتعدّت 1')).toBeVisible();
+    await button(page, 'موافق على نسخ الملخص').click();
+    await expect(button(page, 'انسخ الملخص')).toHaveCount(0);
+    await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+    await button(peer, 'موافق على نسخ الملخص').click();
+  });
+  await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+  await button(page, 'انسخ الملخص').click();
+  await expect(page.getByText('اتنسخ')).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('اختيارات متشابهة 1');
+  expect(text).not.toContain('حكاية');
+});
+
 for (const [slug, count] of [
   ['egyptian-trivia', 10],
   ['who-knows-me', 2],

@@ -58,6 +58,7 @@ export async function replayRoom(
   if (!source || source.phase !== 'RESULTS_PERSISTED') return denied();
   const old = await roomAction(tx, id, source.roomId, { op: 'view' });
   if (!('memberId' in old)) return denied();
+  if (old.slug === 'compatibility' && input.kind === 'challenge') return denied();
   const created = await createRoom(tx, id, {
     requestId: input.requestId,
     kind: 'PRIVATE_CASUAL',
@@ -206,6 +207,7 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
       where: { definitionId: definition.id, version: input.version },
     })) ?? denied();
   resolveGame(definition.slug, version.version);
+  if (definition.slug === 'compatibility' && input.kind !== 'PRIVATE_CASUAL') return denied();
   if (definition.slug === 'who-knows-me' && input.settings.rounds > 8) throw Error('INVALID_INPUT');
   if (
     definition.slug === 'egyptian-trivia' &&

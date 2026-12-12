@@ -14,6 +14,7 @@ import { gameCopy, load } from '@lamma/localization';
 import { Card, Button, Input } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import { useGameSocket } from '../realtime/provider';
+import { SimilaritySummary } from './similarity';
 export function uuid() {
   const time = Date.now().toString(16).padStart(12, '0'),
     id = crypto.randomUUID();
@@ -145,8 +146,12 @@ export function Play({ room }: { room: RoomView }) {
                   (room.members.findIndex((m) => m.id === v.subject) + 1)}
             </p>
           )}
-          <h2>{(locale === 'en' ? v.en : v.ar) || (v.social && c.pickPrompt)}</h2>
-          {v.social?.message && <p>{c[v.social.message]}</p>}
+          <h2>
+            {(locale === 'en' ? v.en : v.ar) ||
+              (v.social?.message ? c[v.social.message] : c.pickPrompt)}
+          </h2>
+          {v.social?.message && (v.ar || v.en) && <p>{c[v.social.message]}</p>}
+          {v.social?.summary && <SimilaritySummary summary={v.social.summary} />}
           {v.bluff?.stage === 'bluff' && <p>{c.bluffWrite}</p>}
           {v.bluff?.stage === 'vote' && <p>{c.bluffVote}</p>}
           <div className="choices">

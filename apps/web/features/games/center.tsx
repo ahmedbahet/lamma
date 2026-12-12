@@ -13,6 +13,7 @@ import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { Share } from './share';
 import { Play, uuid } from './play';
+import { SimilaritySummary } from './similarity';
 import './games.css';
 const slugs = [
   'egyptian-trivia',
@@ -26,6 +27,7 @@ const slugs = [
   'truth-or-dare',
   'would-you-rather',
   'most-likely-to',
+  'compatibility',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
 const playerLimits: Record<string, { min: number; max: number }> = {
@@ -33,9 +35,11 @@ const playerLimits: Record<string, { min: number; max: number }> = {
   'truth-or-dare': { min: 2, max: 10 },
   'would-you-rather': { min: 2, max: 20 },
   'most-likely-to': { min: 3, max: 15 },
+  compatibility: { min: 2, max: 2 },
 };
 const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
+  if (slug === 'compatibility') return c.compatibilityGame;
   if (slug === 'most-likely-to') return c.likelyGame;
   if (slug === 'would-you-rather') return c.ratherGame;
   if (slug === 'truth-or-dare') return c.truthGame;
@@ -77,7 +81,9 @@ export function Center({ slug }: { slug?: string }) {
               <div className="row highlight">
                 <Icon size={32} />
                 <span>
-                  {number.format(limits(s).min)}–{number.format(limits(s).max)} {c.playerPlural}
+                  {number.format(limits(s).min)}
+                  {limits(s).min !== limits(s).max && '–' + number.format(limits(s).max)}{' '}
+                  {c.playerPlural}
                 </span>
                 <ArrowUpRight />
               </div>
@@ -351,7 +357,18 @@ export function Results({ id }: { id: string }) {
         <Trophy />
         <h1>{c.results}</h1>
       </div>
-      {q.data.polls ? (
+      {q.data.compatibility ? (
+        <Card>
+          {q.data.compatibility.summary ? (
+            <SimilaritySummary
+              summary={q.data.compatibility.summary}
+              shareAllowed={q.data.compatibility.shareAllowed}
+            />
+          ) : (
+            <p>{c.compatibilityIncomplete}</p>
+          )}
+        </Card>
+      ) : q.data.polls ? (
         q.data.polls.map((poll, index) => (
           <Card key={index}>
             <h2>{locale === 'en' ? poll.en : poll.ar}</h2>
@@ -385,7 +402,7 @@ export function Results({ id }: { id: string }) {
           ))}
         </Card>
       )}
-      <Share id={id} />
+      {!q.data.compatibility && <Share id={id} />}
       <Link href="/games">{t('games')}</Link>
     </section>
   );
