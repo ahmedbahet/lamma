@@ -29,6 +29,66 @@ import { createCompatibility } from './compatibility';
 import { createTruthOrDare, truthPrompt } from './truth-or-dare';
 import { createWouldYouRather, choicePrompt } from './would-you-rather';
 
+import { xo } from './xo';
+import { fourInARow } from './four-in-a-row';
+import { memoryMatch } from './memory-match';
+import { quickReflex } from './quick-reflex';
+import { createWordChallenge } from './word-challenge';
+import { developmentDictionary, developmentLetterSets } from './word-challenge/fixtures';
+
+export const skillCatalog = [
+  {
+    id: 'xo',
+    minPlayers: 2,
+    maxPlayers: 2,
+    minutes: 3,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['board'],
+  },
+  {
+    id: 'four-in-a-row',
+    minPlayers: 2,
+    maxPlayers: 2,
+    minutes: 5,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['board'],
+  },
+  {
+    id: 'memory-match',
+    minPlayers: 2,
+    maxPlayers: 4,
+    minutes: 5,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['board'],
+  },
+  {
+    id: 'word-challenge',
+    minPlayers: 2,
+    maxPlayers: 8,
+    minutes: 5,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['words'],
+  },
+  {
+    id: 'quick-reflex',
+    minPlayers: 2,
+    maxPlayers: 6,
+    minutes: 3,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['skill'],
+  },
+];
+const word = createWordChallenge(developmentDictionary, developmentLetterSets);
+const initialWordState = word.createInitialState;
+word.createInitialState = (config, players, ctx) => {
+  if (process.env.NODE_ENV === 'production') throw Error('REVIEWED_DICTIONARY_REQUIRED');
+  return initialWordState(config, players, ctx);
+};
 const textQuestion = z.object({
   id: z.string().min(1),
   ar: z.string().min(1),
@@ -76,6 +136,7 @@ export function gameWithQuestions(slug: string, data: unknown[]): Module {
 export const needsQuestions = (slug: string) =>
   (p06Slugs as readonly string[]).includes(slug) || socialCatalog.some((game) => game.id === slug);
 export const catalog = [
+  ...skillCatalog,
   ...socialCatalog,
   ...p06Slugs.map((id) => ({
     id,
@@ -109,3 +170,5 @@ register(trivia);
 register(friends);
 for (const slug of p06Slugs) register(gameWithQuestions(slug, []));
 for (const { id } of socialCatalog) register(gameWithQuestions(id, []));
+
+for (const game of [xo, fourInARow, memoryMatch, word, quickReflex]) register(game);

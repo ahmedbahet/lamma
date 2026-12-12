@@ -181,6 +181,31 @@ export const partyView = z.strictObject({
     })
     .optional(),
 });
+export const skillView = z.union([
+  z.strictObject({
+    board: z.array(z.string().nullable()),
+    turn: z.boolean(),
+    winner: z.string().nullable(),
+    finished: z.boolean(),
+  }),
+  z.strictObject({
+    tiles: z.array(
+      z.strictObject({ id: z.int(), value: z.int().nullable(), matched: z.boolean() }),
+    ),
+    scores: matchResults.shape.scores,
+    turn: z.boolean(),
+    pending: z.boolean(),
+    finished: z.boolean(),
+  }),
+  z.strictObject({
+    letters: z.string(),
+    words: z.array(z.string()),
+    scores: matchResults.shape.scores,
+    finished: z.boolean(),
+  }),
+  z.strictObject({ cue: z.int().nullable(), responded: z.boolean(), finished: z.boolean() }),
+]);
+export type SkillView = z.infer<typeof skillView>;
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;
 export const joinCode = code;

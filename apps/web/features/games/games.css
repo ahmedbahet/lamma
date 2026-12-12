@@ -80,3 +80,13 @@
 .party .answer {
   border: 2px solid var(--accent);
 }
+.skill-grid {
+  display: grid;
+  gap: calc(var(--unit) * 1);
+  margin-block: var(--gap);
+}
+.skill-grid button {
+  min-inline-size: 0;
+  min-block-size: var(--touch);
+  padding-inline: 0;
+}

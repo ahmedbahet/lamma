@@ -25,6 +25,7 @@ async function socialMatch(
   slug: string,
   play: () => Promise<void>,
   configure?: () => Promise<void>,
+  timerMs?: number,
 ) {
   const db = database();
   const [host, ...guests] = pages;
@@ -39,6 +40,15 @@ async function socialMatch(
     await expect(invite).toBeVisible({ timeout: 30000 });
     const roomUrl = host!.url();
     roomId = roomUrl.split('/').pop()!;
+    if (timerMs) {
+      const room = await db.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
+      const config = await db.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
+      await db.gameConfig.update({
+        where: { id: room.configId },
+        data: { settings: { ...(config.settings as object), timerMs } },
+      });
+      await host!.reload();
+    }
     const endpoint = origin + '/api/v1/rooms/' + roomId;
     const post = async (p: Page, data: object) => {
       const bootstrap = await p.request.get(origin + '/api/v1/auth/bootstrap');
@@ -426,3 +436,61 @@ test('guest warm-up on a throttled phone', async ({ page, browser }) => {
     await db.$disconnect();
   }
 });
+
+for (const slug of [
+  'xo',
+  'four-in-a-row',
+  'memory-match',
+  'word-challenge',
+  'quick-reflex',
+] as const) {
+  test(`Arabic mobile match ${slug}`, async ({ browser, page }) => {
+    test.setTimeout(180000);
+    const peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await socialMatch(
+      [page, peer],
+      slug,
+      async () => {
+        if (slug === 'xo') {
+          for (const [player, cell] of [
+            [page, 1],
+            [peer, 4],
+            [page, 2],
+            [peer, 5],
+            [page, 3],
+          ] as const)
+            await button(player, `خانة ${cell}`).click({ timeout: 12000 });
+        } else if (slug === 'four-in-a-row') {
+          for (const [player, column] of [
+            [page, 1],
+            [peer, 2],
+            [page, 1],
+            [peer, 2],
+            [page, 1],
+            [peer, 2],
+            [page, 1],
+          ] as const)
+            await button(player, `عمود ${column}`).click({ timeout: 12000 });
+        } else if (slug === 'memory-match') {
+          await button(page, 'كارت 1').click({ timeout: 12000 });
+          await button(page, 'كارت 2').click({ timeout: 12000 });
+          await button(page, 'كمّل').click({ timeout: 12000 });
+        } else if (slug === 'word-challenge') {
+          await page.getByLabel('إجابتك').fill('كتاب');
+          await button(page, 'جاوب').click({ timeout: 12000 });
+          await expect(page.getByText('كتاب', { exact: true })).toBeVisible();
+        } else {
+          await expect(peer.getByRole('button', { name: /اضغط بسرعة/ })).toBeEnabled({
+            timeout: 12000,
+          });
+          const version = await peer.getByTestId('match').getAttribute('data-version');
+          await page.getByRole('button', { name: /اضغط بسرعة/ }).click({ timeout: 12000 });
+          await expect(peer.getByTestId('match')).not.toHaveAttribute('data-version', version!);
+          await peer.getByRole('button', { name: /اضغط بسرعة/ }).click({ timeout: 12000 });
+        }
+      },
+      undefined,
+      12000,
+    );
+  });
+}

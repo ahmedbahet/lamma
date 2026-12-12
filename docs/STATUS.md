@@ -16,7 +16,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P05 | Trivia, Who Knows Me, guest join, sharing | DONE | Seven steps and all four local acceptance checks passed. |
 | P06 | Games A: question games | DONE_WITH_ISSUES | Synthetic fixtures only; reviewed production content remains pending. |
 | P07 | Games B: social games | DONE_WITH_ISSUES | [PR #8](https://github.com/ahmedbahet/lamma/pull/8) · Phase acceptance passed. Production prompt review remains pending. |
-| P08 | Games C: board and skill games | TODO | |
+| P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
 | P10 | Friendships, discovery, communities, search | TODO | |
 | P11 | Messaging core | TODO | |
@@ -35,6 +35,22 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P08 completed steps
+
+- [x] 1. `xo`: 3×3, turn validation, win lines, draws. — Twelve targeted tests, package lint and root typecheck passed; registered and covered by the mobile journey. Timeouts are unscored.
+- [x] 2. `four-in-a-row`: 6×7 with gravity, wins in all four directions, draws. — Six focused tests, package lint and root typecheck passed; registered and covered by the mobile journey.
+- [x] 3. `memory-match`: server-generated board; unrevealed values never leave the server. — Four seeded tests, package lint and root typecheck passed; registered and covered by the mobile journey.
+- [x] 4. `word-challenge`: letter sets, curated Arabic word list behind an interface, normalization policy documented, duplicates rejected, scoring by length and rarity. — Three focused tests, package lint and root typecheck passed. Development fixtures only; production dictionary review remains pending.
+- [x] 5. `quick-reflex`: randomized cue, early responses rejected, server-side timing with a latency allowance. — Three focused and seven engine tests, package lint and root typecheck passed. Runtime payload integration and mobile journey passed.
+- [x] 6. Register all five; casual and friend-challenge modes. — Catalog, development seeds, localized controls, CI payload tests and five Arabic mobile journeys passed. The full browser suite also had an existing Compatibility summary failure; rerun pending.
+
+## P08 acceptance
+
+- [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/48928519922) passed Node 24 lint, typecheck, 163 unit tests, 38 integration tests, health checks, 23 Playwright journeys and all nine application builds.
+- Seeded minimum and maximum player simulations, invalid actions and snapshot replay passed for all five games. Runtime snapshots hid unrevealed memory values and Quick Reflex's future cue and deadline.
+- Five Arabic mobile journeys created rooms, played and reached results; Memory Match and Word Challenge used a shortened test timer. An initial Word Challenge form submission failure was fixed. A later unrelated Compatibility summary assertion passed on the full rerun.
+- Word Challenge uses a small development fixture dictionary. Human review of a production catalog remains pending, and the fixture refuses production matches. New game definitions default disabled in production.
 
 ## P07 completed steps
 
@@ -192,6 +208,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Backlog
 
 ## Known defects
+
+- P08 Word Challenge needs a reviewed production Arabic dictionary; the development fixture is blocked in production.
 
 - P06 production content is not ready: the movie and football catalogs use synthetic fixtures, and phrase fixtures lack reviewed English translations. New game definitions default disabled in production pending content review.
 
