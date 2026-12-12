@@ -55,8 +55,10 @@ export function Play({ room }: { room: RoomView }) {
     [pending, setPending] = useState<number>(),
     [text, setText] = useState(''),
     [bluffFailed, setBluffFailed] = useState(false),
+    [skillFailed, setSkillFailed] = useState(false),
     [offline, setOffline] = useState(false);
   const bluffSubmission = useRef<string | null>(null);
+  const skillSubmission = useRef<string | null>(null);
   useEffect(() => {
     if (!socket) return;
     const sync = () => {
@@ -78,6 +80,10 @@ export function Play({ room }: { room: RoomView }) {
         bluffSubmission.current = null;
         setBluffFailed(false);
         setText('');
+      }
+      if (p.actionId && p.actionId === skillSubmission.current) {
+        skillSubmission.current = null;
+        setSkillFailed(false);
       }
       if (p.phase === 'RESULTS_PERSISTED') {
         router.replace('/results/' + id);
@@ -119,21 +125,37 @@ export function Play({ room }: { room: RoomView }) {
       bluffSubmission.current = event.eventId;
       setBluffFailed(false);
     }
+    const sendingSkill = 'board' in v || 'tiles' in v || 'letters' in v || 'cue' in v;
+    if (sendingSkill) {
+      skillSubmission.current = event.eventId;
+      setSkillFailed(false);
+    }
     socket.emit(e.submit, event);
     setTimeout(
       () => {
         setPending((p) => (p === stateVersion ? undefined : p));
+        if (skillSubmission.current === event.eventId) {
+          skillSubmission.current = null;
+          setSkillFailed(true);
+        }
         if (bluffSubmission.current === event.eventId) {
           bluffSubmission.current = null;
           setBluffFailed(true);
         }
       },
-      sendingBluff ? 2500 : 1200,
+      sendingBluff || sendingSkill ? 2500 : 1200,
     );
   };
   if ('board' in v || 'tiles' in v || 'letters' in v || 'cue' in v)
     return (
-      <Card data-testid="match" data-round={round} data-deadline={deadline} data-me={me}>
+      <Card
+        data-testid="match"
+        data-round={round}
+        data-deadline={deadline}
+        data-me={me}
+        data-version={stateVersion}
+      >
+        {skillFailed && <p role="alert">{c.skillRejected}</p>}
         <SkillControls
           view={v}
           slug={room.slug}

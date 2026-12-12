@@ -88,7 +88,6 @@ export function SkillControls({
             event.preventDefault();
             if (text.trim()) {
               send({ word: text });
-              setText('');
             }
           }}
         >
@@ -99,7 +98,9 @@ export function SkillControls({
             dir="auto"
             disabled={!active}
           />
-          <Button disabled={!active || !text.trim()}>{c.submitAnswer}</Button>
+          <Button type="submit" disabled={!active || !text.trim()}>
+            {c.submitAnswer}
+          </Button>
         </form>
         <p dir="auto">{view.words.join('، ')}</p>
       </>

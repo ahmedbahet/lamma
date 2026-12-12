@@ -480,7 +480,12 @@ for (const slug of [
           await button(page, 'جاوب').click({ timeout: 12000 });
           await expect(page.getByText('كتاب', { exact: true })).toBeVisible();
         } else {
+          await expect(peer.getByRole('button', { name: /اضغط بسرعة/ })).toBeEnabled({
+            timeout: 12000,
+          });
+          const version = await peer.getByTestId('match').getAttribute('data-version');
           await page.getByRole('button', { name: /اضغط بسرعة/ }).click({ timeout: 12000 });
+          await expect(peer.getByTestId('match')).not.toHaveAttribute('data-version', version!);
           await peer.getByRole('button', { name: /اضغط بسرعة/ }).click({ timeout: 12000 });
         }
       },
