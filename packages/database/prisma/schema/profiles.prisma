@@ -16,6 +16,15 @@ model ProfilePreferences {
  theme String @default("system")
  @@map("profile_preferences")
 }
+model DiscoveryPreferences {
+ userId String @id @map("user_id") @db.Uuid
+ profile UserProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)
+ language String @default("")
+ governorate String @default("")
+ games String[] @default([])
+ disclosed Boolean @default(false)
+ @@map("discovery_preferences")
+}
 model UserStatistics {
  userId String @id @map("user_id") @db.Uuid
  profile UserProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)

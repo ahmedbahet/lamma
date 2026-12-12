@@ -1,5 +1,6 @@
 import { MatchmakingModule } from './matchmaking/matchmaking.module';
 import { FriendshipsModule } from './friendships/friendships.module';
+import { DiscoveryModule } from './discovery/discovery.module';
 import { GamesModule } from './games/games.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
@@ -24,6 +25,7 @@ class HealthController {
   imports: [
     GamesModule,
     FriendshipsModule,
+    DiscoveryModule,
     MatchmakingModule,
     AuthModule,
     ProfilesModule,

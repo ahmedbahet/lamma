@@ -75,6 +75,7 @@ model PasswordCredential {
 }
 
 model UserProfile {
+  discovery DiscoveryPreferences?
   privacy UserPrivacySettings?
   preferences ProfilePreferences?
   statistics UserStatistics?
