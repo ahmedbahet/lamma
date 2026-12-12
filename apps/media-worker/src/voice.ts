@@ -40,7 +40,7 @@ export async function voiceVariants(bytes: Buffer, format: string) {
     const pcm = join(work, 'samples.pcm');
     const voice = join(work, 'voice.m4a');
     await writeFile(source, bytes);
-    const container = format === 'mp4' ? 'mov' : format === 'webm' ? 'matroska' : 'ogg';
+    const container = format === 'mp4' ? 'mov' : format === 'webm' ? 'matroska' : format;
     await run(
       'ffmpeg',
       [

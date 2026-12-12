@@ -23,6 +23,7 @@ export function sniffVideo(b: Buffer) {
   return null;
 }
 export function sniffVoice(b: Buffer) {
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WAVE') return 'wav';
   if (b.toString('ascii', 0, 4) === 'OggS') return 'ogg';
   return sniffVideo(b);
 }

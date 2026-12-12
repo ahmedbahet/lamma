@@ -4,6 +4,32 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@lamma/ui';
 import { useChatCopy } from './common';
 
+function wave(chunks: Int16Array[]) {
+  const bytes = chunks.reduce((size, chunk) => size + chunk.byteLength, 0);
+  const header = new DataView(new ArrayBuffer(44));
+  header.setUint32(0, 0x52494646);
+  header.setUint32(4, 36 + bytes, true);
+  header.setUint32(8, 0x57415645);
+  header.setUint32(12, 0x666d7420);
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, 1, true);
+  header.setUint32(24, 16000, true);
+  header.setUint32(28, 32000, true);
+  header.setUint16(32, 2, true);
+  header.setUint16(34, 16, true);
+  header.setUint32(36, 0x64617461);
+  header.setUint32(40, bytes, true);
+  const pcm = new DataView(new ArrayBuffer(bytes));
+  let offset = 0;
+  for (const chunk of chunks)
+    for (const sample of chunk) {
+      pcm.setInt16(offset, sample, true);
+      offset += 2;
+    }
+  return new Blob([header.buffer, pcm.buffer], { type: 'audio/wav' });
+}
+
 export function RecordVoice({
   disabled,
   send,
@@ -13,72 +39,73 @@ export function RecordVoice({
 }) {
   const c = useChatCopy();
   const cancel = useRef<() => void>(null);
-  const mounted = useRef(false);
-  const recorder = useRef<MediaRecorder>(null);
+  const finish = useRef<() => void>(null);
   const [state, setState] = useState<'idle' | 'permission' | 'recording' | 'failed'>('idle');
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      cancel.current?.();
-    };
-  }, []);
+  useEffect(() => () => cancel.current?.(), []);
 
   async function start() {
     setState('permission');
+    let audio: AudioContext | undefined;
     let stream: MediaStream | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
+    const release = () => {
+      if (!active) return;
+      active = false;
+      clearTimeout(timer);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (audio && audio.state !== 'closed') void audio.close();
+      cancel.current = null;
+      finish.current = null;
+    };
+    cancel.current = release;
     try {
-      if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices)
-        throw Error('UNAVAILABLE');
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const tracks = stream.getTracks();
-      if (!mounted.current) {
-        tracks.forEach((track) => track.stop());
-        return;
-      }
-      const mimeType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus'].find(
-        (type) => MediaRecorder.isTypeSupported(type),
-      );
-      const current = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64000 });
-      const chunks: Blob[] = [];
-      let discard = false;
-      const release = () => {
-        clearTimeout(timer);
-        tracks.forEach((track) => track.stop());
-        recorder.current = null;
-        cancel.current = null;
-      };
-      const stop = () => {
-        if (current.state !== 'inactive') current.stop();
-      };
-      current.ondataavailable = (event) => {
-        if (event.data.size) chunks.push(event.data);
-      };
-      current.onerror = () => {
-        discard = true;
+      if (!navigator.mediaDevices) throw Error('UNAVAILABLE');
+      audio = new AudioContext();
+      if (!audio.audioWorklet) throw Error('UNAVAILABLE');
+      // Resume during the button gesture. Permission and module loading can outlast user activation.
+      const ready = audio.resume();
+      const loaded = audio.audioWorklet.addModule('/voice-recorder.js');
+      const capture = navigator.mediaDevices.getUserMedia({ audio: true }).then((input) => {
+        if (!active) input.getTracks().forEach((track) => track.stop());
+        stream = input;
+        return input;
+      });
+      const [input] = await Promise.all([capture, ready, loaded]);
+      if (!active) return;
+      const chunks: Int16Array[] = [];
+      const recorder = new AudioWorkletNode(audio, 'lamma-voice', {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [1],
+        channelCount: 1,
+        channelCountMode: 'explicit',
+      });
+      const source = audio.createMediaStreamSource(input);
+      source.connect(recorder).connect(audio.destination);
+      recorder.port.onmessage = (event: MessageEvent<Int16Array | null>) => {
+        if (!active) return;
+        if (event.data) {
+          chunks.push(event.data);
+          return;
+        }
         release();
-        if (mounted.current) setState('failed');
+        setState(chunks.length ? 'idle' : 'failed');
+        if (chunks.length) send(wave(chunks));
       };
-      current.onstop = () => {
+      recorder.onprocessorerror = () => {
+        if (!active) return;
         release();
-        if (!mounted.current || discard) return;
-        const audio = new Blob(chunks, { type: current.mimeType || chunks[0]?.type });
-        setState(audio.size ? 'idle' : 'failed');
-        if (audio.size) send(audio);
+        setState('failed');
       };
-      current.start();
-      recorder.current = current;
-      cancel.current = () => {
-        discard = true;
-        stop();
-        release();
-        if (mounted.current) setState('idle');
-      };
-      const timer = setTimeout(stop, 179000);
+      finish.current = () => recorder.port.postMessage(null);
+      timer = setTimeout(finish.current, 179000);
       setState('recording');
     } catch {
-      stream?.getTracks().forEach((track) => track.stop());
-      if (mounted.current) setState('failed');
+      if (active) {
+        release();
+        setState('failed');
+      }
     }
   }
 
@@ -86,14 +113,15 @@ export function RecordVoice({
     return (
       <div className="chat-row">
         <span role="status">{c.recordingVoice}</span>
+        <Button onClick={() => finish.current?.()}>{c.sendVoice}</Button>
         <Button
           onClick={() => {
-            if (recorder.current?.state === 'recording') recorder.current.stop();
+            cancel.current?.();
+            setState('idle');
           }}
         >
-          {c.sendVoice}
+          {c.cancelVoice}
         </Button>
-        <Button onClick={() => cancel.current?.()}>{c.cancelVoice}</Button>
       </div>
     );
   return (
@@ -102,6 +130,7 @@ export function RecordVoice({
         {c.recordVoice}
       </Button>
       {state === 'failed' && <span role="alert">{c.voiceUnavailable}</span>}
+      {state === 'permission' && <span role="status">{c.loading}</span>}
     </div>
   );
 }
