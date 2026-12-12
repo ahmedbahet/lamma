@@ -10,7 +10,10 @@ it('filters blocked and hidden people before scoring and only uses disclosed fie
       f.account(),
       f.account(),
     ]);
-    await a.request('profiles/me', 'PATCH', { interests: ['music'] });
+    await a.request('profiles/me', 'PATCH', {
+      interests: ['music'],
+      fields: { interests: 'PUBLIC' },
+    });
     await b.request('profiles/me', 'PATCH', {
       interests: ['music'],
       fields: { interests: 'PUBLIC' },
@@ -40,6 +43,9 @@ it('filters blocked and hidden people before scoring and only uses disclosed fie
     expect((await list('?interest=music')).map((v) => v.userId)).toContain(b.id);
     expect((await list('?interest=music')).map((v) => v.userId)).not.toContain(hidden.id);
     expect((await list('?interest=music')).map((v) => v.userId)).not.toContain(blocked.id);
+    const reverse = (await (await blocked.request('discover/users?interest=music')).json()).data
+      .data as { userId: string }[];
+    expect(reverse.map((v) => v.userId)).not.toContain(a.id);
     const first = (await (await a.request('discover/users?interest=music&limit=1')).json()).data;
     const second = (
       await (
