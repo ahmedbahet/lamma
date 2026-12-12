@@ -102,6 +102,13 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
           r.senderId !== c.id && r.recipientId !== c.id,
       ),
     ).toBe(true);
+    await f.db.user.update({
+      where: { id: a.id },
+      data: { state: 'RESTRICTED', restrictedFeatures: ['friends', 'edit'] },
+    });
+    expect((await a.request('friendships')).status).toBe(403);
+    expect((await a.request('friendships/blocks')).status).toBe(403);
+    expect((await a.request('discover/preferences')).status).toBe(403);
   } finally {
     await f.close();
   }

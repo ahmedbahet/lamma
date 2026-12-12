@@ -6,6 +6,11 @@ import type { Transaction } from '@lamma/database';
 import { actor, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
 import { visiblePage, type PageQuery } from '../social-pagination';
+import { allows } from '@lamma/permissions';
+async function authorize(tx: Transaction, id: string) {
+  if (!allows(await actor(tx, id), 'friends', { ownerId: 'friendships', blocked: false }))
+    throw Error('DENIED');
+}
 async function peer(tx: Transaction, viewer: string, target: string) {
   const profile = await tx.userProfile.findUnique({
     where: { userId: target },
@@ -34,6 +39,7 @@ export class FriendshipsService {
   }
   async requests(id: string, query: PageQuery) {
     return this.sessions.repo.db.$transaction(async (tx) => {
+      await authorize(tx, id);
       return visiblePage(
         query,
         (cursor) => repo.requests(tx, id, cursor),
@@ -47,6 +53,7 @@ export class FriendshipsService {
   }
   friends(id: string, query: PageQuery) {
     return this.sessions.repo.db.$transaction(async (tx) => {
+      await authorize(tx, id);
       return visiblePage(
         query,
         (cursor) => repo.friends(tx, id, cursor),
@@ -59,26 +66,35 @@ export class FriendshipsService {
     });
   }
   unfriend(id: string, targetId: string) {
-    return this.sessions.repo.db.$transaction((tx) => repo.unfriend(tx, id, targetId));
+    return this.sessions.repo.db.$transaction(async (tx) => {
+      await authorize(tx, id);
+      return repo.unfriend(tx, id, targetId);
+    });
   }
   block(id: string, targetId: string) {
     return this.sessions.repo.db.$transaction((tx) => repo.block(tx, id, targetId));
   }
   unblock(id: string, targetId: string) {
-    return this.sessions.repo.db.$transaction((tx) => repo.unblock(tx, id, targetId));
+    return this.sessions.repo.db.$transaction(async (tx) => {
+      await authorize(tx, id);
+      return repo.unblock(tx, id, targetId);
+    });
   }
   async blocks(id: string, query: PageQuery) {
-    return visiblePage(
-      query,
-      (cursor) =>
-        this.sessions.repo.db.userBlock.findMany({
-          where: { ownerId: id, ...(cursor ? { targetId: { gt: cursor } } : {}) },
-          select: { targetId: true },
-          orderBy: { targetId: 'asc' },
-          take: 50,
-        }),
-      (r) => r.targetId,
-      async (r) => ({ userId: r.targetId }),
-    );
+    return this.sessions.repo.db.$transaction(async (tx) => {
+      await authorize(tx, id);
+      return visiblePage(
+        query,
+        (cursor) =>
+          tx.userBlock.findMany({
+            where: { ownerId: id, ...(cursor ? { targetId: { gt: cursor } } : {}) },
+            select: { targetId: true },
+            orderBy: { targetId: 'asc' },
+            take: 50,
+          }),
+        (r) => r.targetId,
+        async (r) => ({ userId: r.targetId }),
+      );
+    });
   }
 }

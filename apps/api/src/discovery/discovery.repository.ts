@@ -2,6 +2,11 @@ import type { Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import type { DiscoveryPreferences, DiscoveryQuery } from '@lamma/validation';
 export async function preferences(tx: Transaction, id: string, input?: DiscoveryPreferences) {
+  const a = await tx.user.findUniqueOrThrow({
+    where: { id },
+    select: { id: true, state: true, restrictedFeatures: true },
+  });
+  if (!allows(a, 'edit', { ownerId: id, blocked: false })) throw Error('DENIED');
   const select = { language: true, governorate: true, games: true, disclosed: true } as const;
   if (input)
     return tx.discoveryPreferences.upsert({
