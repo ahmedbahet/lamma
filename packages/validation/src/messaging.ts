@@ -23,6 +23,7 @@ export const messagePageQuery = z
   })
   .refine((q) => q.after === undefined || q.before === undefined);
 export type MessagePageQuery = z.output<typeof messagePageQuery>;
+export const chatEmoji = z.enum(['👍', '❤️', '😂', '😮', '😢', '🙌']);
 export const messageView = z.strictObject({
   id: chatId,
   sequence: z.int().positive(),
@@ -35,6 +36,11 @@ export const messageView = z.strictObject({
   editedAt: z.iso.datetime().nullable(),
   deleted: z.boolean(),
   pinned: z.boolean(),
+  reactions: z.array(
+    z.strictObject({ emoji: chatEmoji, count: z.int().positive(), mine: z.boolean() }),
+  ),
+  deliveredTo: z.int().nonnegative().nullable(),
+  readBy: z.int().nonnegative().nullable(),
 });
 export const messagePage = z.strictObject({
   items: z.array(messageView),
@@ -80,6 +86,30 @@ export const messageRequestIntent = z.strictObject({
   action: z.enum(['accept', 'decline', 'block', 'report']),
 });
 export type MessageRequestIntent = z.infer<typeof messageRequestIntent>;
+export const messageIntent = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('edit'), text: chatText }),
+  z.strictObject({ action: z.literal('hide') }),
+  z.strictObject({ action: z.literal('delete') }),
+  z.strictObject({ action: z.literal('react'), emoji: chatEmoji.nullable() }),
+  z.strictObject({ action: z.literal('pin'), pinned: z.boolean() }),
+]);
+export type MessageIntent = z.infer<typeof messageIntent>;
+export const chatPreferenceIntent = z
+  .strictObject({
+    archived: z.boolean().optional(),
+    shareReads: z.boolean().optional(),
+    mute: z.union([z.literal('off'), z.literal('forever'), z.iso.datetime()]).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+export type ChatPreferenceIntent = z.infer<typeof chatPreferenceIntent>;
+export const chatReceipt = z.strictObject({
+  messageIds: z
+    .array(chatId)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length),
+  through: z.int().min(1).max(2147483647).optional(),
+});
+export type ChatReceipt = z.infer<typeof chatReceipt>;
 export const groupName = z.string().trim().min(1).max(100);
 export const createGroupChat = z.strictObject({
   clientId: chatId,
@@ -100,6 +130,7 @@ export const groupChatIntent = z.discriminatedUnion('action', [
 ]);
 export type GroupChatIntent = z.infer<typeof groupChatIntent>;
 const id = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(chatId) };
+const messageId = { ...id, name: 'messageId' };
 export const messagingPaths = {
   '/api/v1/chats': {
     get: {
@@ -123,6 +154,18 @@ export const messagingPaths = {
     post: {
       ...operation('respondToMessageRequest', chatDone, messageRequestIntent),
       parameters: [id],
+    },
+  },
+  '/api/v1/chats/{id}/preferences': {
+    post: { ...operation('setChatPreferences', chatDone, chatPreferenceIntent), parameters: [id] },
+  },
+  '/api/v1/chats/{id}/receipts': {
+    post: { ...operation('acknowledgeChatMessages', chatDone, chatReceipt), parameters: [id] },
+  },
+  '/api/v1/chats/{id}/messages/{messageId}': {
+    post: {
+      ...operation('changeChatMessage', chatDone, messageIntent),
+      parameters: [id, messageId],
     },
   },
   '/api/v1/chats/{id}/messages': {

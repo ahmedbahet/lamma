@@ -52,8 +52,56 @@ it('denies forged sessions and origins, ignores guessed rooms and disconnects on
 }, 15000);
 
 import { randomUUIDv7 } from 'node:crypto';
-import { events, type DurableEvent } from '../../packages/event-contracts/src';
+import { chatTyping, events, type DurableEvent } from '../../packages/event-contracts/src';
 import { publishStream, startStream } from '../../apps/worker/src/stream';
+it('sends expiring typing hints only to active, unblocked conversation peers', async () => {
+  const f = await gatewayFixture();
+  const users = await Promise.all([f.account(), f.account(), f.account(), f.account()]);
+  const [sender, , blocked, removed] = users as [
+    (typeof users)[number],
+    (typeof users)[number],
+    (typeof users)[number],
+    (typeof users)[number],
+  ];
+  const conversation = await f.db.conversation.create({
+    data: {
+      kind: 'GROUP',
+      creatorId: sender.id,
+      name: 'Synthetic typing',
+      creationKey: randomUUIDv7(),
+      members: {
+        create: users.map((user) => ({
+          userId: user.id,
+          removedAt: user.id === removed.id ? new Date() : null,
+        })),
+      },
+    },
+  });
+  await f.db.userBlock.create({ data: { ownerId: blocked.id, targetId: sender.id } });
+  const sockets = users.map((user) => connect(f.url, user.cookie));
+  const seen: unknown[][] = [[], [], [], []];
+  try {
+    await Promise.all(
+      sockets.map((socket, index) => {
+        socket.on(events.chatTyping, (event) => seen[index]!.push(event));
+        return new Promise<void>((resolve) => socket.once('connect', resolve));
+      }),
+    );
+    sockets[3]!.emit(events.chatTyping, { conversationId: conversation.id });
+    sockets[0]!.emit(events.chatTyping, { conversationId: conversation.id, text: 'invalid field' });
+    sockets[0]!.emit(events.chatTyping, { conversationId: conversation.id });
+    await expect.poll(() => seen.map((items) => items.length)).toEqual([0, 1, 0, 0]);
+    const event = chatTyping.parse(seen[1]![0]);
+    expect(event.aggregateId).toBe(conversation.id);
+    expect(event.payload.userId).toBe(sender.id);
+    expect(+new Date(event.payload.expiresAt) - +new Date(event.occurredAt)).toBe(4500);
+  } finally {
+    sockets.forEach((socket) => socket.close());
+    await f.db.conversation.delete({ where: { id: conversation.id } });
+    await f.close();
+  }
+}, 20000);
+
 it('commits once on redelivery and syncs only missed events after a network drop', async () => {
   const f = await gatewayFixture();
   const a = await f.account(),

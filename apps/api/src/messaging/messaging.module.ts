@@ -6,11 +6,14 @@ import {
   chatKey,
   chatList,
   chatListQuery,
+  chatPreferenceIntent,
+  chatReceipt,
   createGroupChat,
   groupChatIntent,
   openDirectChat,
   empty,
   messageAck,
+  messageIntent,
   messagePage,
   messagePageQuery,
   messageRequestIntent,
@@ -22,6 +25,7 @@ import { respond, validated, type Request, type Response } from '../profiles/pri
 import { sendMessage } from './messaging.repository';
 import { recoverMessages } from './recovery.repository';
 import { respondToRequest } from './requests.repository';
+import { acknowledge, changeMessage, preferences } from './actions.repository';
 import { RiskRepository } from '../auth/risk.repository';
 import { digest } from '../auth/challenge.service';
 import {
@@ -117,6 +121,45 @@ class MessagingController {
       const query = validated(messagePageQuery, req.query);
       return messagePage.parse(
         await this.sessions.repo.db.$transaction((tx) => recoverMessages(tx, actor, id, query)),
+      );
+    });
+  }
+
+  @Post(':id/messages/:messageId')
+  change(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const messageId = validated(chatId, req.params.messageId);
+      const input = validated(messageIntent, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) =>
+          changeMessage(tx, actor, id, messageId, input),
+        ),
+      );
+    });
+  }
+
+  @Post(':id/preferences')
+  prefer(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const input = validated(chatPreferenceIntent, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) => preferences(tx, actor, id, input)),
+      );
+    });
+  }
+
+  @Post(':id/receipts')
+  receipts(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const input = validated(chatReceipt, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) => acknowledge(tx, actor, id, input)),
       );
     });
   }

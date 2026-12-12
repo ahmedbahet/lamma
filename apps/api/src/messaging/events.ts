@@ -9,9 +9,10 @@ export async function chatChanged(
   actorId: string,
   blocked: ReadonlySet<string>,
   send?: { id: string; sequence: number },
+  privateTo?: string,
 ) {
   const members = await tx.conversationMember.findMany({
-    where: { conversationId, removedAt: null },
+    where: { conversationId, removedAt: null, userId: privateTo },
     include: { user: true, preference: true },
   });
   const now = new Date();

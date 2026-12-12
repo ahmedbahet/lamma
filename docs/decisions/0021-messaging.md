@@ -8,3 +8,4 @@
 - Group members can see only messages sent since their latest admission. Removal ends history access immediately.
 - Owners and admins can add accepted friends. Only owners can change administrator roles or remove administrators.
 - A non-friend may send a single 500-character request, up to ten new recipients per day. Decline and report close the request for both accounts.
+- Read sharing starts off per conversation. Deleting for everyone is available to the author and removes ciphertext while preserving sequence.

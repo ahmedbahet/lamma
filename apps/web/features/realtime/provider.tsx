@@ -6,7 +6,13 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { events, durableEvent, presenceChanged, type EventEnvelope } from '@lamma/event-contracts';
+import {
+  events,
+  chatTyping,
+  durableEvent,
+  presenceChanged,
+  type EventEnvelope,
+} from '@lamma/event-contracts';
 import { notices } from '@lamma/api-client';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
@@ -92,11 +98,19 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (err.message === 'DENIED') void client.invalidateQueries({ queryKey: key });
     });
     socket.onAny((name, raw) => {
-      const result = (name === events.presenceChanged ? presenceChanged : durableEvent).safeParse(
-        raw,
-      );
+      const schema =
+        name === events.presenceChanged
+          ? presenceChanged
+          : name === events.chatTyping
+            ? chatTyping
+            : durableEvent;
+      const result = schema.safeParse(raw);
       if (!result.success || name !== result.data.eventType) return;
-      if (result.data.eventType === events.presenceChanged) send(result.data);
+      if (
+        result.data.eventType === events.presenceChanged ||
+        result.data.eventType === events.chatTyping
+      )
+        send(result.data);
       else void stream.live(result.data).catch(sync);
     });
     setConnection(socket);

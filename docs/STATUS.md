@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. Ordered recovery after the last confirmed sequence. — Cursor validation, focused lint, types and OpenAPI generation passed. CI covers repeated recovery across pages.
 - [x] 4. Direct and group conversations, membership and history policy. — Focused contract and permission tests, lint, types and OpenAPI generation passed. CI covers membership change, capacity contention and blocks.
 - [x] 5. Limited non-friend message requests. — Request contract tests, focused lint, types and OpenAPI generation passed. CI covers inbox separation, limits, acceptance, decline, block and report.
-- [ ] 6. Message actions, preferences, typing and privacy-controlled receipts.
+- [x] 6. Message actions, preferences, typing and privacy-controlled receipts. — Nine focused tests, lint, types and OpenAPI generation passed. CI covers message actions and private Socket.IO typing delivery.
 - [ ] 7. Localized inbox, chat, new chat and group creation screens.
 
 ## P10 completed steps

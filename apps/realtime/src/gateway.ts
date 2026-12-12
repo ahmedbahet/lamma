@@ -1,5 +1,6 @@
 import { durableEvent, streamChannel } from '@lamma/event-contracts';
 import { games } from './games';
+import { chatTypingListeners } from './chat-typing';
 import { presence } from './presence';
 import { createHash } from 'node:crypto';
 import type { Server as HttpServer } from 'node:http';
@@ -26,6 +27,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
   });
   const game = games(io, db, pub);
   const live = presence(io, db, pub);
+  chatTypingListeners(io, db, pub);
   const feed = pub.duplicate();
   const ready = feed.subscribe(streamChannel);
   feed.on('message', (_, message) => {
