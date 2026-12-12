@@ -1,6 +1,8 @@
 import type { database } from '@lamma/database';
-import { storage, fingerprint } from '@lamma/config/storage';
+import { storage, fingerprint, sniffVideo } from '@lamma/config/storage';
+import { mediaLimits } from '@lamma/config/media-limits';
 import { variants } from './images';
+import { videoVariants } from './video';
 type Db = ReturnType<typeof database>;
 export const day = 86400000;
 export async function processAsset(db: Db, id: string) {
@@ -18,12 +20,25 @@ export async function processAsset(db: Db, id: string) {
       data: { state },
     });
   try {
-    const bytes = await store.get(key, asset.bytes);
-    if (asset.digest !== fingerprint(bytes)) {
+    const bytes = await store.get(
+      key,
+      asset.bytes,
+      asset.video ? mediaLimits.video : mediaLimits.photo,
+    );
+    if (
+      asset.digest !== fingerprint(bytes) ||
+      bytes.includes('EICAR-STANDARD-ANTIVIRUS-TEST-FILE') ||
+      (asset.video && (!asset.format || sniffVideo(bytes) !== asset.format))
+    ) {
       await change('REJECTED');
       return;
     }
-    const output = await variants(bytes).catch(() => null);
+    const output = await (
+      asset.video ? videoVariants(bytes, asset.format!) : variants(bytes)
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT' && error.syscall?.startsWith('spawn ')) throw error;
+      return null;
+    });
     if (!output) {
       await change('REJECTED');
       return;
@@ -42,6 +57,24 @@ export async function processAsset(db: Db, id: string) {
   }
 }
 export async function cleanup(db: Db, now = Date.now()) {
+  await db.$transaction(async (tx) => {
+    const stale = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM media_assets a WHERE a.chat_only
+        AND a.state IN ('READY', 'REVIEW_REQUIRED') AND a.created_at <= ${new Date(now - day)}
+        AND NOT EXISTS (
+          SELECT 1 FROM message_attachments ma JOIN messages m ON m.id = ma.message_id
+          WHERE ma.asset_id = a.id AND m.deleted_at IS NULL
+        )
+      LIMIT 100 FOR UPDATE SKIP LOCKED`;
+    if (stale.length)
+      await tx.mediaAsset.updateMany({
+        where: {
+          id: { in: stale.map(({ id }) => id) },
+          OR: [{ attachment: null }, { attachment: { message: { deletedAt: { not: null } } } }],
+        },
+        data: { state: 'DELETED', purgedAt: null },
+      });
+  });
   await db.mediaAsset.updateMany({
     where: { state: 'UPLOAD_PENDING', createdAt: { lte: new Date(now - day) } },
     data: { state: 'DELETED' },
@@ -63,7 +96,9 @@ export async function cleanup(db: Db, now = Date.now()) {
     const store = storage();
     await store.remove('quarantine/' + row.id);
     if (row.state !== 'READY')
-      for (const name of ['profile.webp', 'display.webp', 'thumbnail.webp'])
+      for (const name of row.video
+        ? ['video.mp4', 'poster.webp']
+        : ['profile.webp', 'display.webp', 'thumbnail.webp'])
         await store.remove('media/' + row.id + '/' + name);
     await db.mediaAsset.updateMany({
       where: { id: row.id, state: row.state },

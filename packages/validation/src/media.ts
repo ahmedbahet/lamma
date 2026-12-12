@@ -1,10 +1,17 @@
 import { z } from 'zod';
 import { operation, empty } from './profiles';
 export const assetId = z.uuidv7();
-export const startUpload = z.strictObject({
-  idempotencyKey: z.uuid(),
-  bytes: z.number().int().min(1).max(15728640),
-});
+export const startUpload = z
+  .strictObject({
+    idempotencyKey: z.uuid(),
+    bytes: z.int().positive(),
+    chatId: assetId.optional(),
+    video: z.literal(true).optional(),
+  })
+  .refine((upload) =>
+    upload.video ? !!upload.chatId && upload.bytes <= 52428800 : upload.bytes <= 15728640,
+  );
+export type UploadRequest = z.infer<typeof startUpload>;
 export const uploadTicket = z.strictObject({ id: assetId, url: z.url() });
 export const assetStatus = z.strictObject({
   id: assetId,
@@ -30,7 +37,8 @@ export const mediaPaths = {
     get: { ...operation('uploadStatus', assetStatus), parameters: idParam },
   },
 };
-export const variant = z.enum(['profile', 'display', 'thumbnail']);
+export const variant = z.enum(['profile', 'display', 'thumbnail', 'video', 'poster']);
+export type MediaVariant = z.infer<typeof variant>;
 export const deliveryRequest = z.strictObject({ variant });
 export const deliveryQuery = deliveryRequest.extend({
   expires: z.string().regex(/^\d{13}$/),
@@ -62,7 +70,10 @@ export const deliveryPaths = {
           schema: z.toJSONSchema(schema),
         })),
       ],
-      responses: { 200: { description: 'Authorized WebP', content: { 'image/webp': {} } } },
+      responses: {
+        200: { description: 'Authorized media', content: { 'image/webp': {}, 'video/mp4': {} } },
+        206: { description: 'Authorized media range', content: { 'video/mp4': {} } },
+      },
     },
   },
 };

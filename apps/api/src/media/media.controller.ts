@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Req, Res, Inject } from '@nestjs/common';
 import { assetStatus, assetId, startUpload, uploadTicket, empty } from '@lamma/validation';
-import { storage, sniff, fingerprint } from '@lamma/config/storage';
+import { storage, sniff, sniffVideo, fingerprint } from '@lamma/config/storage';
+import { mediaLimits } from '@lamma/config/media-limits';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { reserve, owned, finish } from './media.repository';
@@ -10,11 +11,9 @@ export class MediaController {
   @Post()
   start(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (owner) => {
-      const { bytes, idempotencyKey } = validated(startUpload, req.body);
-      const { id } = await this.sessions.repo.db.$transaction((tx) =>
-        reserve(tx, owner, idempotencyKey, bytes),
-      );
-      return uploadTicket.parse({ id, url: await storage().authorize(id, bytes) });
+      const upload = validated(startUpload, req.body);
+      const { id } = await this.sessions.repo.db.$transaction((tx) => reserve(tx, owner, upload));
+      return uploadTicket.parse({ id, url: await storage().authorize(id, upload.bytes) });
     });
   }
   @Get(':id')
@@ -29,8 +28,12 @@ export class MediaController {
         id = validated(assetId, req.params.id);
       let asset = await owned(db, owner, id);
       if (req.method === 'POST' && asset.state === 'UPLOAD_PENDING') {
-        const b = await storage().get('quarantine/' + id, asset.bytes);
-        await finish(db, id, sniff(b), fingerprint(b));
+        const b = await storage().get(
+          'quarantine/' + id,
+          asset.bytes,
+          asset.video ? mediaLimits.video : mediaLimits.photo,
+        );
+        await finish(db, id, asset.video ? sniffVideo(b) : sniff(b), fingerprint(b));
         asset = await owned(db, owner, id);
       }
       return assetStatus.parse({ id, state: asset.state });

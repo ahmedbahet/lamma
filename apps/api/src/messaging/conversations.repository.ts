@@ -172,7 +172,7 @@ export async function manageGroup(
     if (
       input.assetId &&
       !(await tx.mediaAsset.findFirst({
-        where: { id: input.assetId, ownerId: userId, state: 'READY', photo: { is: null } },
+        where: { id: input.assetId, ownerId: userId, state: 'READY', photo: null, chatOnly: false },
         select: { id: true },
       }))
     )

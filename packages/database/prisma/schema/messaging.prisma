@@ -17,6 +17,7 @@ enum MessageRequestStatus {
 }
 
 model Conversation {
+  uploads MediaAsset[] @relation("ChatUploads")
   id String @id @default(uuid(7)) @db.Uuid
   kind ConversationKind
   name String?
@@ -74,6 +75,7 @@ model ConversationRole {
 }
 
 model Message {
+  attachment MessageAttachment?
   id String @id @default(uuid(7)) @db.Uuid
   conversationId String @map("conversation_id") @db.Uuid
   senderId String @map("sender_id") @db.Uuid
@@ -96,6 +98,15 @@ model Message {
   @@unique([conversationId, senderId, clientId])
   @@unique([conversationId, sequence])
   @@map("messages")
+}
+
+model MessageAttachment {
+  messageId String @id @map("message_id") @db.Uuid
+  assetId String @unique @map("asset_id") @db.Uuid
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@map("message_attachments")
 }
 
 model MessageReaction {

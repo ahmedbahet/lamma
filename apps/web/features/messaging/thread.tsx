@@ -24,6 +24,7 @@ import {
 import { MessageTile } from './message-tile';
 import { ChatSettings, type Detail } from './settings';
 import { refreshTimeline } from './timeline';
+import { uploadImage } from '../profile/upload-image';
 
 type Page = Awaited<ReturnType<typeof chats.messages>>;
 const noMessages: MessageView[] = [];
@@ -240,7 +241,7 @@ function Conversation({
                     </Button>
                     <Button
                       onClick={() => {
-                        compose.setValue('text', pending.text);
+                        compose.setValue('text', pending.text ?? '');
                         send.reset();
                       }}
                     >
@@ -254,6 +255,31 @@ function Conversation({
         </div>
       </ChatState>
       {!!typingUntil && !locked && <small role="status">{c.typing}</small>}
+      {!locked && (
+        <label className="chat-layout">
+          {c.attachMedia}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm"
+            disabled={disabled || send.isPending || send.isError || timeline.isError}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (!file) return;
+              const client = clientId();
+              let attachmentId: string | undefined;
+              action.mutate(async () => {
+                attachmentId ??= await uploadImage(file, {
+                  chatId: id,
+                  video: file.type.startsWith('video/') ? true : undefined,
+                });
+                await chats.send(id, { clientId: client, attachmentId, replyToId: reply?.id });
+                setReply(undefined);
+              });
+            }}
+          />
+        </label>
+      )}
       {!locked && (
         <form
           className="chat-layout"

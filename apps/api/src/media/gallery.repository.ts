@@ -68,7 +68,7 @@ export async function manage(db: Transaction, ownerId: string, input: GalleryInt
     if (input.action === 'add' || input.action === 'replace') {
       if (input.action === 'add' && current) return gallery(db, ownerId);
       const ready = await db.mediaAsset.findFirst({
-        where: { id: assetId, ownerId, state: 'READY', photo: null },
+        where: { id: assetId, ownerId, state: 'READY', photo: null, chatOnly: false },
       });
       if (!ready) throw Error('NOT_FOUND');
       const slot =

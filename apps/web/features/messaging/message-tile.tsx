@@ -4,6 +4,7 @@ import { Pin } from 'lucide-react';
 import { Button } from '@lamma/ui';
 import { chatEmoji, type MessageIntent, type MessageView } from '@lamma/validation';
 import { useChatCopy } from './common';
+import { Attachment } from './attachment';
 
 export function MessageTile({
   item,
@@ -44,6 +45,7 @@ export function MessageTile({
         </a>
       )}
       <p dir="auto">{item.deleted ? c.deleted : item.text}</p>
+      {item.attachment && <Attachment attachment={item.attachment} disabled={disabled} />}
       <div className="chat-meta">
         {item.editedAt && !item.deleted && <small>{c.edited}</small>}
         {own && !!item.deliveredTo && <small>{item.readBy ? c.read : c.delivered}</small>}

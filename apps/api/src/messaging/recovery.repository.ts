@@ -31,6 +31,7 @@ export async function recoverMessages(
     take: limit + 1,
     orderBy: { sequence: ascending ? 'asc' : 'desc' },
     include: {
+      attachment: { select: { asset: { select: { id: true, video: true, state: true } } } },
       sender: { select: { profile: { select: { displayName: true } } } },
       receipts: {
         where: {
@@ -77,6 +78,10 @@ export async function recoverMessages(
         senderName: row.sender.profile?.displayName ?? '',
         clientId: own ? row.clientId : null,
         text: row.ciphertext ? decryptText((key ??= messageKey()), row, row.ciphertext) : null,
+        attachment:
+          !row.deletedAt && row.attachment?.asset.state === 'READY'
+            ? { id: row.attachment.asset.id, video: row.attachment.asset.video }
+            : undefined,
         replyToId:
           row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length
             ? row.replyTo.id

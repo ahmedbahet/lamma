@@ -31,7 +31,7 @@ export function encryptText(key: Buffer, identity: Identity, text: string) {
 
 export function decryptText(key: Buffer, identity: Identity, value: Uint8Array) {
   const offset = 1 + nonceLength + tagLength;
-  if (value[0] !== version || value.length <= offset) throw Error('INVALID_MESSAGE_CIPHERTEXT');
+  if (value[0] !== version || value.length < offset) throw Error('INVALID_MESSAGE_CIPHERTEXT');
   const nonce = value.subarray(1, 1 + nonceLength);
   const decipher = createDecipheriv(algorithm, key, nonce);
   decipher.setAAD(associatedData(identity));

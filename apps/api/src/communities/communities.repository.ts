@@ -119,7 +119,10 @@ function view(c: Awaited<ReturnType<typeof context>>) {
 }
 async function readyAssets(tx: Transaction, ownerId: string, ids: (string | null)[]) {
   for (const id of ids)
-    if (id && !(await tx.mediaAsset.findFirst({ where: { id, ownerId, state: 'READY' } })))
+    if (
+      id &&
+      !(await tx.mediaAsset.findFirst({ where: { id, ownerId, state: 'READY', chatOnly: false } }))
+    )
       throw Error('NOT_FOUND');
 }
 export async function create(tx: Transaction, actorId: string, input: CommunityCreate) {

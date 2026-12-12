@@ -4,11 +4,14 @@ import { paginated, pageParameters, pageQuery } from './pagination';
 
 export const chatId = z.uuidv7();
 export const chatText = z.string().trim().min(1).max(4000);
-export const messageSend = z.strictObject({
-  clientId: chatId,
-  text: chatText,
-  replyToId: chatId.optional(),
-});
+export const messageSend = z
+  .strictObject({
+    clientId: chatId,
+    text: chatText.optional(),
+    replyToId: chatId.optional(),
+    attachmentId: chatId.optional(),
+  })
+  .refine((message) => !!(message.text || message.attachmentId));
 export type MessageSend = z.infer<typeof messageSend>;
 export const messageAck = z.strictObject({
   id: chatId,
@@ -31,6 +34,7 @@ export const messageView = z.strictObject({
   senderName: z.string(),
   clientId: chatId.nullable(),
   text: z.string().nullable(),
+  attachment: z.strictObject({ id: chatId, video: z.boolean() }).optional(),
   replyToId: chatId.nullable(),
   createdAt: z.iso.datetime(),
   editedAt: z.iso.datetime().nullable(),

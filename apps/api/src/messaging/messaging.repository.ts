@@ -32,7 +32,8 @@ export async function commitMessage(
     request?.status === 'PENDING' &&
     (request.senderId !== senderId ||
       conversation.nextSequence !== 1 ||
-      input.text.length > 500 ||
+      (input.text?.length ?? 0) > 500 ||
+      input.attachmentId ||
       input.replyToId)
   )
     throw Error('DENIED');
@@ -50,11 +51,28 @@ export async function commitMessage(
     });
     if (!reply) throw Error('NOT_FOUND');
   }
+  if (input.attachmentId) {
+    // Serialize sending with retirement of abandoned uploads.
+    await tx.$queryRaw`SELECT id FROM media_assets WHERE id=${input.attachmentId}::uuid FOR UPDATE`;
+    const asset = await tx.mediaAsset.findFirst({
+      where: {
+        id: input.attachmentId,
+        ownerId: senderId,
+        chatId: conversationId,
+        chatOnly: true,
+        state: 'READY',
+        attachment: null,
+      },
+      select: { id: true },
+    });
+    if (!asset) throw Error('NOT_FOUND');
+  }
   const ack = await tx.message.create({
     data: {
       ...identity,
       sequence: conversation.nextSequence,
-      ciphertext: encryptText(messageKey(), identity, input.text),
+      ciphertext: encryptText(messageKey(), identity, input.text ?? ''),
+      attachment: input.attachmentId ? { create: { assetId: input.attachmentId } } : undefined,
       replyToId: input.replyToId,
     },
     select,

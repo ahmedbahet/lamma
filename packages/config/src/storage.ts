@@ -1,6 +1,7 @@
 import { AwsClient } from 'aws4fetch';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
+import { mediaLimits } from './media-limits';
 const config = z.object({
   STORAGE_ENDPOINT: z.url({ protocol: /^https?$/ }),
   STORAGE_BUCKET: z.string().regex(/^[a-z0-9.-]+$/),
@@ -14,6 +15,11 @@ export function sniff(b: Buffer) {
   if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP')
     return 'webp';
   if (/^ftyp(heic|heix|hevc|hevx)$/.test(b.toString('latin1', 4, 12))) return 'heic';
+  return null;
+}
+export function sniffVideo(b: Buffer) {
+  if (b.toString('latin1', 4, 8) === 'ftyp' && !sniff(b)) return 'mp4';
+  if (b.subarray(0, 4).toString('hex') === '1a45dfa3') return 'webm';
   return null;
 }
 export function storage() {
@@ -48,10 +54,10 @@ export function storage() {
         })
       ).url;
     },
-    async get(key: string, expected?: number) {
+    async get(key: string, expected?: number, maxBytes: number = mediaLimits.photo) {
       const r = await send(key, 'GET');
       const n = Number(r.headers.get('content-length'));
-      if (!n || n > 15728640 || (expected !== undefined && expected !== n)) {
+      if (!n || n > maxBytes || (expected !== undefined && expected !== n)) {
         await r.body?.cancel();
         throw Error('INVALID_INPUT');
       }
