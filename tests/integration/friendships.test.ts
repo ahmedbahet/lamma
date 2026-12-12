@@ -58,6 +58,22 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
       (await a.request('friendships/requests', 'POST', { requestId: randomUUIDv7(), userId: b.id }))
         .status,
     ).toBe(409);
+    const expiring = { requestId: randomUUIDv7(), userId: c.id };
+    const expiredId = (await (await a.request('friendships/requests', 'POST', expiring)).json())
+      .data.id;
+    await f.db.friendRequest.update({
+      where: { id: expiredId },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect(
+      (await (await a.request('friendships/requests', 'POST', expiring)).json()).data.status,
+    ).toBe('EXPIRED');
+    await c.request('profiles/me', 'PATCH', { audience: 'FRIENDS' });
+    expect(
+      (await a.request('friendships/requests', 'POST', { requestId: randomUUIDv7(), userId: c.id }))
+        .status,
+    ).toBe(404);
+    await c.request('profiles/me', 'PATCH', { audience: 'PUBLIC' });
     expect((await c.request(`friendships/blocks/${a.id}`, 'POST', {})).status).toBe(200);
     expect((await c.request(`friendships/blocks/${a.id}`, 'POST', {})).status).toBe(200);
     expect(

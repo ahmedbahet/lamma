@@ -74,6 +74,8 @@ model GameRoomMember {
  @@unique([roomId, userId])
  // Find current rooms at disconnect.
  @@index([userId, leftAt])
+ // Find recent rooms for discovery.
+ @@index([userId, joinedAt(sort: Desc)])
  @@map("game_room_members")
 }
 

@@ -13,6 +13,8 @@ model Friendship {
   low User @relation("FriendLow", fields: [lowId], references: [id], onDelete: Cascade)
   high User @relation("FriendHigh", fields: [highId], references: [id], onDelete: Cascade)
   @@id([lowId, highId])
+  // Resolve high-side friendships for discovery.
+  @@index([highId, lowId])
   @@map("friendships")
 }
 

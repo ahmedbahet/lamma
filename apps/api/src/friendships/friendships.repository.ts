@@ -33,7 +33,7 @@ async function permitted(tx: Transaction, actorId: string, targetId: string) {
     !actor ||
     !target?.profile ||
     !['ACTIVE', 'RESTRICTED'].includes(target.state) ||
-    target.profile.privacy?.audience === 'PRIVATE' ||
+    (target.profile.privacy?.audience ?? 'PUBLIC') !== 'PUBLIC' ||
     !allows(actor, 'friends', { ownerId: targetId, blocked: !!blocked })
   )
     throw Error('NOT_FOUND');
@@ -77,6 +77,13 @@ export async function createRequest(
   if (existing) {
     if (existing.senderId !== actorId || existing.recipientId !== input.userId)
       throw Error('CONFLICT');
+    if (existing.status === 'PENDING' && existing.expiresAt <= now)
+      return view(
+        await tx.friendRequest.update({
+          where: { id: existing.id },
+          data: { status: 'EXPIRED', updatedAt: now },
+        }),
+      );
     return view(existing);
   }
   await tx.friendRequest.updateMany({

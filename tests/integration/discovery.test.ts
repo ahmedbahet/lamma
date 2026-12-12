@@ -3,7 +3,8 @@ import { fixture } from './profile-fixture';
 it('filters blocked and hidden people before scoring and only uses disclosed fields', async () => {
   const f = await fixture();
   try {
-    const [a, b, hidden, blocked] = await Promise.all([
+    const [a, b, hidden, blocked, other] = await Promise.all([
+      f.account(),
       f.account(),
       f.account(),
       f.account(),
@@ -30,11 +31,22 @@ it('filters blocked and hidden people before scoring and only uses disclosed fie
       fields: { interests: 'PUBLIC' },
     });
     await blocked.request(`friendships/blocks/${a.id}`, 'POST', {});
+    await other.request('profiles/me', 'PATCH', {
+      interests: ['music'],
+      fields: { interests: 'PUBLIC' },
+    });
     const list = async (query: string) =>
       (await (await a.request('discover/users' + query)).json()).data.data as { userId: string }[];
     expect((await list('?interest=music')).map((v) => v.userId)).toContain(b.id);
     expect((await list('?interest=music')).map((v) => v.userId)).not.toContain(hidden.id);
     expect((await list('?interest=music')).map((v) => v.userId)).not.toContain(blocked.id);
+    const first = (await (await a.request('discover/users?interest=music&limit=1')).json()).data;
+    const second = (
+      await (
+        await a.request('discover/users?interest=music&limit=1&cursor=' + first.nextCursor)
+      ).json()
+    ).data;
+    expect(first.data[0].userId).not.toBe(second.data[0].userId);
     expect((await list('?language=ar')).map((v) => v.userId)).not.toContain(b.id);
     await b.request('discover/preferences', 'POST', {
       language: 'ar',
