@@ -104,6 +104,7 @@ test.describe('voice notes on mobile', () => {
     page,
     context,
     browser,
+    browserName,
     chatFixtures: f,
   }) => {
     test.skip(process.platform === 'win32', 'Portable FFmpeg and mobile engines run in CI');
@@ -115,19 +116,24 @@ test.describe('voice notes on mobile', () => {
     ]);
     await peerContext.close();
     await f.db.friendship.create({ data: pair(owner.id, peer.id) });
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: async () => {
-          const audio = new AudioContext();
-          await audio.resume();
-          const destination = audio.createMediaStreamDestination();
-          const oscillator = audio.createOscillator();
-          oscillator.connect(destination);
-          oscillator.start();
-          return destination.stream;
-        },
+    if (browserName === 'webkit') {
+      // Playwright WebKit supplies its own synthetic capture device when permission is granted.
+      await context.grantPermissions(['microphone'], { origin: base });
+    } else {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+          value: async () => {
+            const audio = new AudioContext();
+            const destination = audio.createMediaStreamDestination();
+            const oscillator = audio.createOscillator();
+            oscillator.connect(destination);
+            oscillator.start();
+            void audio.resume();
+            return destination.stream;
+          },
+        });
       });
-    });
+    }
     await page.goto(base + '/chats/new');
     await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
     await page.getByRole('button', { name: 'سجّل رسالة صوتية' }).click();
