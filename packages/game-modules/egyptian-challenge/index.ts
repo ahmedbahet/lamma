@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GameModule, PollResult } from '@lamma/game-engine';
+import type { GameModule } from '@lamma/game-engine';
 
 export const playlistGames = [
   'egyptian-trivia',
@@ -27,7 +27,6 @@ type State = {
   timer: number;
   index: number;
   scores: Record<string, number>;
-  polls: PollResult[];
   complete: boolean;
 };
 
@@ -84,7 +83,6 @@ export function createEgyptianChallenge(
         timer,
         index: 0,
         complete: false,
-        polls: [],
         scores: Object.fromEntries(players.map(({ id }) => [id, 0])),
       };
     },
@@ -107,10 +105,8 @@ export function createEgyptianChallenge(
     onDeadline(state, ctx) {
       const game = active(state);
       const resultState = game.module.onDeadline(game.state, ctx);
-      const polls = game.module.getResult(resultState)?.polls ?? [];
       return {
         ...update(state, game.slug, resultState),
-        polls: [...state.polls, ...polls],
         complete: state.index === state.order.length - 1,
       };
     },
@@ -131,9 +127,7 @@ export function createEgyptianChallenge(
       };
     },
     getResult(state) {
-      return state.complete
-        ? { scores: totalScores(state), ...(state.polls.length > 0 && { polls: state.polls }) }
-        : null;
+      return state.complete ? { scores: totalScores(state) } : null;
     },
   };
 }

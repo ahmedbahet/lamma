@@ -1,6 +1,7 @@
 import { call } from './profiles';
 import {
   newRoom,
+  popularGamesReply,
   roomView,
   roomIntent,
   gameId,
@@ -18,6 +19,7 @@ import {
   type CreateRoom,
 } from '@lamma/validation';
 export const games = {
+  popular: () => call('games/popular', popularGamesReply),
   quickPlay: (input: MatchmakingCreate) =>
     call('matchmaking/tickets', matchmakingTicket, matchmakingCreate.parse(input)),
   ticket: (id: string) => call('matchmaking/tickets/' + gameId.parse(id), matchmakingTicket),

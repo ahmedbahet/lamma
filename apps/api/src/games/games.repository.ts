@@ -408,3 +408,21 @@ export async function roomAction(
     await notice(tx, roomId, gameEvents.updated, member.id);
   return describe(tx, roomId, member.id, code);
 }
+
+export async function popularGames(tx: Transaction) {
+  const rows = await tx.$queryRaw<{ slug: string }[]>`
+    SELECT d.slug
+    FROM game_results r
+    JOIN game_matches m ON m.id = r.match_id
+    JOIN game_rooms room ON room.id = m.room_id
+    JOIN game_configs c ON c.id = room.config_id
+    JOIN game_versions v ON v.id = c.version_id
+    JOIN game_definitions d ON d.id = v.definition_id
+    WHERE d.enabled AND r.created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
+    GROUP BY d.slug
+    HAVING COUNT(*) >= 3
+    ORDER BY COUNT(*) DESC, d.slug
+    LIMIT 6
+  `;
+  return rows.map(({ slug }) => slug);
+}

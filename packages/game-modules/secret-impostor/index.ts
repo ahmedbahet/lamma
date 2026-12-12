@@ -49,7 +49,7 @@ function view(state: State, player: string) {
   const entries = { clue: state.clues, discussion: state.remarks, vote: state.votes };
   const stage = state.stage;
   return {
-    scores: state.scores,
+    scores: { [player]: state.scores[player]! },
     impostor: {
       stage,
       role: isImpostor ? ('impostor' as const) : ('crew' as const),

@@ -42,7 +42,9 @@ test.each([4, 12])('plays and replays the full match with %s players', (size) =>
   const verifyViews = () => {
     const secret = init.state.deck[0]!;
     for (const { id } of players) {
-      const own = game.getPlayerView(frame.state, id).impostor;
+      const projected = game.getPlayerView(frame.state, id);
+      expect(Object.keys(projected.scores)).toEqual([id]);
+      const own = projected.impostor;
       expect(own.role).toBe(id === spy ? 'impostor' : 'crew');
       expect(own.word).toEqual(id === spy ? undefined : { ar: secret.ar, en: secret.en });
       expect(own).not.toHaveProperty('votes');

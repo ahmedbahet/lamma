@@ -1,12 +1,13 @@
 'use client';
 import { useContext, useState, useRef, useEffect } from 'react';
 import { useGameSocket } from '../realtime/provider';
-import { gameDelivery } from '@lamma/validation';
+import { gameDelivery, joinCode } from '@lamma/validation';
 import { useQuery, useMutation, useInfiniteQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Brain, Users, ArrowUpRight, Trophy } from 'lucide-react';
-import { games } from '@lamma/api-client';
+import { authRequest, games } from '@lamma/api-client';
 import { gameCopy, load } from '@lamma/localization';
 import { Card, Button, Input, Skeleton } from '@lamma/ui';
 import type { RoomIntent } from '@lamma/validation';
@@ -91,6 +92,122 @@ function Failure({ error, retry }: { error: Error; retry: () => void }) {
     </Card>
   );
 }
+function JoinWithCode() {
+  const { c } = useCopy();
+  const router = useRouter();
+  const { register, handleSubmit, setError, formState } = useForm({ defaultValues: { code: '' } });
+  const invalid = Boolean(formState.errors.code);
+  return (
+    <Card>
+      <h2>{c.joinByCode}</h2>
+      <form
+        noValidate
+        onSubmit={handleSubmit(({ code }) => {
+          const parsed = joinCode.safeParse(code.trim());
+          if (!parsed.success) {
+            setError('code', { type: 'validate' }, { shouldFocus: true });
+            return;
+          }
+          router.push('/join/' + parsed.data);
+        })}
+      >
+        <label>
+          {c.code}
+          <Input
+            dir="ltr"
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            aria-invalid={invalid}
+            aria-describedby={invalid ? 'invalid-join-code' : undefined}
+            {...register('code')}
+          />
+        </label>
+        {invalid && (
+          <p id="invalid-join-code" role="alert">
+            {c.invalidCode}
+          </p>
+        )}
+        <Button type="submit">{c.join}</Button>
+      </form>
+    </Card>
+  );
+}
+
+function GameHighlights() {
+  const { c, t } = useCopy();
+  const popular = useQuery({
+    queryKey: ['games', 'popular'],
+    queryFn: games.popular,
+    staleTime: 60000,
+    retry: false,
+  });
+  const session = useQuery({
+    queryKey: ['games', 'session'],
+    queryFn: async () => (await authRequest('bootstrap', {})).authenticated,
+    retry: false,
+  });
+  const recent = useQuery({
+    queryKey: ['games', 'history', 'recent'],
+    queryFn: () => games.history(),
+    enabled: session.data === true,
+    retry: false,
+  });
+  const ranked = slugs
+    .filter((slug) => popular.data?.slugs.includes(slug))
+    .sort((a, b) => popular.data!.slugs.indexOf(a) - popular.data!.slugs.indexOf(b));
+  const featured = ['egyptian-trivia', 'secret-impostor', 'draw-and-guess'] as const;
+  return (
+    <>
+      <Card>
+        <h2>{popular.isPending || popular.isError || ranked.length ? c.popular : c.featured}</h2>
+        {popular.isError ? (
+          <Failure error={popular.error} retry={() => void popular.refetch()} />
+        ) : popular.isPending ? (
+          <Skeleton label={t('loading')} />
+        ) : (
+          <ul>
+            {(ranked.length ? ranked : featured).map((slug) => (
+              <li key={slug}>
+                <Link className="button" href={'/games/' + slug}>
+                  {c[slug]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <h2>{c.recent}</h2>
+        {session.isError ? (
+          <Failure error={session.error} retry={() => void session.refetch()} />
+        ) : session.isPending ? (
+          <Skeleton label={t('loading')} />
+        ) : !session.data ? (
+          <Link href="/login">{c.recentSignIn}</Link>
+        ) : recent.isError ? (
+          <Failure error={recent.error} retry={() => void recent.refetch()} />
+        ) : recent.isPending ? (
+          <Skeleton label={t('loading')} />
+        ) : recent.data.items.length ? (
+          <ul>
+            {recent.data.items.slice(0, 4).map((match) => (
+              <li key={match.id}>
+                <Link className="button" href={'/results/' + match.id}>
+                  {c[choose(match.slug)]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t('empty')}</p>
+        )}
+      </Card>
+    </>
+  );
+}
+
 export function Center({ slug }: { slug?: string }) {
   const { c, t, locale } = useCopy();
   const number = new Intl.NumberFormat(locale === 'ar-EG' ? 'ar-EG-u-nu-arab' : 'en');
@@ -100,7 +217,14 @@ export function Center({ slug }: { slug?: string }) {
         <h1>{slug ? c[choose(slug)] : t('games')}</h1>
         <p>{c.intro}</p>
       </div>
-      {!slug && <QuickPlay copy={c} />}
+      {!slug && (
+        <>
+          <QuickPlay copy={c} />
+          <JoinWithCode />
+          <GameHighlights />
+          <h2>{c.library}</h2>
+        </>
+      )}
       {slugs
         .filter((s) => !slug || slug === s)
         .map((s) => {
@@ -131,21 +255,6 @@ export function Center({ slug }: { slug?: string }) {
               {c.history}
             </Link>
           </div>
-          <form
-            action={(data) => {
-              const token = String(data.get('code')).trim();
-              if (/^[\w-]{32}$/.test(token)) location.assign('/join/' + token);
-            }}
-          >
-            <Input
-              name="code"
-              aria-label={c.code}
-              placeholder={c.code}
-              pattern={'[a-zA-Z0-9_\\-]{32}'}
-              required
-            />
-            <Button type="submit">{c.join}</Button>
-          </form>
           <p>
             {c.ranked} — {t('soon')}
           </p>

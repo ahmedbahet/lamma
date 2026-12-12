@@ -548,6 +548,7 @@ test('Arabic mobile Draw & Guess with ten players', async ({ browser, page }) =>
       const artist = players[views.indexOf(1)]!;
       const viewer = players.find((p) => p !== artist)!;
       const word = await artist.getByRole('heading', { name: words }).textContent();
+      await expect(artist.getByRole('timer')).toBeVisible();
       const canvas = artist.getByRole('img', { name: 'لوحة الرسم' });
       const rect = (await canvas.boundingBox())!;
       await artist.mouse.move(rect.x + 20, rect.y + 20);
@@ -599,4 +600,57 @@ test('Arabic mobile Egyptian Challenge transitions between playlist games', asyn
     },
     9000,
   );
+});
+
+test('Arabic mobile Game Center validates an invitation code and opens the invite', async ({
+  page,
+  browser,
+}) => {
+  const host = await browser.newPage();
+  const db = database();
+  const owner = await signIn(db, host);
+  let roomId = '';
+  try {
+    const csrf = (await (await host.request.get(origin + '/api/v1/auth/bootstrap')).json()).data
+      .csrf;
+    const result = await host.request.post(origin + '/api/v1/rooms', {
+      headers: { origin, 'x-csrf-token': csrf },
+      data: {
+        requestId: randomUUIDv7(),
+        slug: 'xo',
+        version: '1',
+        kind: 'PRIVATE_CASUAL',
+        settings: {
+          rounds: 1,
+          timerMs: 12000,
+          limit: 2,
+          categories: [],
+          difficulty: 'easy',
+          spectators: false,
+          chat: false,
+        },
+      },
+    });
+    expect(result.ok()).toBe(true);
+    const room = (await result.json()).data;
+    roomId = room.roomId;
+    await page.goto('/games');
+    const form = page.locator('form').filter({ has: page.getByLabel('كود الدعوة') });
+    await form.getByLabel('كود الدعوة').fill('wrong');
+    await form.getByRole('button').click();
+    await expect(form.getByRole('alert')).toBeVisible();
+    await form.getByLabel('كود الدعوة').fill(room.code);
+    await form.getByRole('button').click();
+    await expect(page.getByLabel('اسمك في اللعبة')).toBeVisible({ timeout: 30000 });
+  } finally {
+    await host.close();
+    if (roomId) {
+      const room = await db.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
+      await db.gameRoom.delete({ where: { id: roomId } });
+      await db.gameConfig.delete({ where: { id: room.configId } });
+    }
+    await db.session.deleteMany({ where: { userId: owner } });
+    await db.user.delete({ where: { id: owner } });
+    await db.$disconnect();
+  }
 });

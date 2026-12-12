@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. Draw & Guess with batched strokes, rate limits, private words, normalized guesses and drawing reports. — Three seeded tests, targeted lint and root typecheck passed. Throttled ten-player browser journey added and pending live verification.
 - [x] 3. Egyptian Challenge playlist with host-selected games, rounds and difficulty, module transitions and aggregate scores. — Thirteen targeted tests, lint and root typecheck passed. Browser journey added and pending live verification.
 - [x] 4. Casual Quick Play with durable tickets, Redis queues by region and game, and room fallback. — Two contract tests, targeted lint, Prisma generation and root typecheck passed. Live integration pending. Linked the existing ioredis version to the API for cache-backed queues.
-- [ ] 5. Game Center popular games, recently played and join with code.
+- [x] 5. Game Center popular games, recently played and join with code. — OpenAPI contract generation, targeted lint and root typecheck passed. Added live catalog and mobile invite tests; execution pending.
 
 ## P08 completed steps
 

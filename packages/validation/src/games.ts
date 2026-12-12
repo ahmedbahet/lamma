@@ -296,7 +296,11 @@ export const matchmakingTicket = z.strictObject({
   roomId: gameId.nullable(),
 });
 export type MatchmakingTicket = z.infer<typeof matchmakingTicket>;
+export const popularGamesReply = z.strictObject({
+  slugs: z.array(z.string().min(1).max(80)).max(6),
+});
 export const gamePaths = {
+  '/api/v1/games/popular': { get: operation('popularGames', popularGamesReply) },
   '/api/v1/matchmaking/tickets': {
     post: operation('matchmakingCreate', matchmakingTicket, matchmakingCreate),
   },

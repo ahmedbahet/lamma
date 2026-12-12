@@ -138,6 +138,8 @@ model GameResult {
  idempotencyKey String @unique @map("idempotency_key")
  result Json
  createdAt DateTime @db.Timestamptz(3) @map("created_at") @default(now())
+ // Scan the recent result window for the game catalog.
+ @@index([createdAt])
  @@map("game_results")
 }
 
