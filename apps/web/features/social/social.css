@@ -29,6 +29,14 @@
   display: grid;
   gap: var(--unit);
 }
+.social summary,
+.social-form input[type='file'] {
+  min-block-size: var(--touch);
+}
+.social-form input[type='checkbox'] {
+  inline-size: var(--touch);
+  block-size: var(--touch);
+}
 .social-form select,
 .social-form textarea {
   color: var(--text);
