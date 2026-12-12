@@ -5,7 +5,7 @@ import { profiles } from '@lamma/api-client';
 import { Button } from '@lamma/ui';
 import type { MessageView } from '@lamma/validation';
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChatState, useChatCopy } from './common';
 
 export function Attachment({
@@ -22,12 +22,24 @@ export function Attachment({
   const voice = !!attachment.waveform;
   const label = voice ? c.openVoice : attachment.video ? c.openVideo : c.openPhoto;
   const source = useQuery({
-    queryKey: ['chats', 'attachment', attachment.id],
-    queryFn: async () => {
+    queryKey: [voice ? 'voice-note' : 'chats', 'attachment', attachment.id],
+    queryFn: async ({ signal }) => {
       const content = await profiles.link(
         attachment.id,
         voice ? 'voice' : attachment.video ? 'video' : 'display',
       );
+      // Fetch the bounded note once with session credentials. WebKit's media loader
+      // can abort its own range requests before playback begins.
+      if (voice) {
+        const response = await fetch(content.url, {
+          signal,
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+        if (!response.ok || response.headers.get('content-type') !== 'audio/mp4')
+          throw Error('UNAVAILABLE');
+        return { clip: await response.blob() };
+      }
       const poster = attachment.video ? await profiles.link(attachment.id, 'poster') : undefined;
       return { ...content, poster: poster?.url };
     },
@@ -37,6 +49,18 @@ export function Attachment({
     refetchOnWindowFocus: false,
     retry: false,
   });
+  const clip = source.data?.clip;
+  useEffect(() => {
+    const player = audio.current;
+    if (!player || !clip || failed) return;
+    const url = URL.createObjectURL(clip);
+    player.src = url;
+    return () => {
+      player.pause();
+      player.removeAttribute('src');
+      URL.revokeObjectURL(url);
+    };
+  }, [clip, failed]);
   if (!requested)
     return (
       <Button disabled={disabled} onClick={() => setRequested(true)}>
@@ -53,7 +77,7 @@ export function Attachment({
       }}
     >
       {source.data &&
-        (voice ? (
+        (source.data.clip ? (
           <div>
             <div aria-hidden="true" className="chat-waveform">
               {attachment.waveform?.map((value, index) => (
@@ -63,7 +87,6 @@ export function Attachment({
             <audio
               aria-label={label}
               ref={audio}
-              src={source.data.url}
               controls
               preload="metadata"
               onError={() => setFailed(true)}
