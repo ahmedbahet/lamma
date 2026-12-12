@@ -2,6 +2,7 @@ import { MatchmakingModule } from './matchmaking/matchmaking.module';
 import { FriendshipsModule } from './friendships/friendships.module';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { CommunitiesModule } from './communities/communities.module';
+import { SearchModule } from './search/search.module';
 import { GamesModule } from './games/games.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
@@ -28,6 +29,7 @@ class HealthController {
     FriendshipsModule,
     DiscoveryModule,
     CommunitiesModule,
+    SearchModule,
     MatchmakingModule,
     AuthModule,
     ProfilesModule,

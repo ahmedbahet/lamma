@@ -81,6 +81,9 @@ importers:
       '@lamma/game-modules':
         specifier: workspace:*
         version: link:../../packages/game-modules
+      '@lamma/localization':
+        specifier: workspace:*
+        version: link:../../packages/localization
       '@lamma/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions

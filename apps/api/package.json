@@ -27,6 +27,7 @@
     "@lamma/database": "workspace:*",
     "@lamma/permissions": "workspace:*",
     "@lamma/event-contracts": "workspace:*",
-    "@lamma/game-modules": "workspace:*"
+    "@lamma/game-modules": "workspace:*",
+    "@lamma/localization": "workspace:*"
   }
 }

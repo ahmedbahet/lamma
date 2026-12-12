@@ -35,10 +35,10 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Friendships: canonical pairs, request lifecycle, limits and cooldown. — Two unit tests, lint and typecheck passed locally; CI passed the live concurrency and authorization integration suite.
-- [ ] 2. Blocking wired into friendships, discovery and invites through permissions. — Friendship and game-invite enforcement implemented; discovery and community invite checks follow with those steps, and live validation awaits CI.
+- [x] 2. Blocking enforced through permissions for friendships, discovery and game and community invites. — Local unit, lint and type checks passed; CI passed both block directions and invite denial integration tests.
 - [x] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Unit, lint and types passed locally; CI passed live disclosure, hidden-profile and block filtering tests.
-- [ ] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — Implementation, three unit tests, targeted lint and root typecheck passed locally; live community authorization and moderation tests await CI.
-- [ ] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes.
+- [x] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — Local unit, lint and types passed; CI passed private membership, moderation, poll, invitation and ban integration tests.
+- [ ] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes. — Targeted unit and lint passed locally; live normalization and privacy tests await CI. Linked the existing localization package for bilingual game titles.
 - [ ] 6. Localized discovery, friends, communities and search screens.
 
 ## P09 completed steps
