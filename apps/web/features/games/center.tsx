@@ -23,10 +23,20 @@ const slugs = [
   'finish-the-phrase',
   'riddles',
   'bluff-master',
+  'truth-or-dare',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
 const limits = (slug: string) =>
-  slug === 'bluff-master' ? { min: 3, max: 10 } : { min: 2, max: 8 };
+  slug === 'bluff-master'
+    ? { min: 3, max: 10 }
+    : { min: 2, max: slug === 'truth-or-dare' ? 10 : 8 };
+function description(c: (typeof gameCopy)['en'], slug: string) {
+  if (slug === 'truth-or-dare') return c.truthGame;
+  if (slug === 'bluff-master') return c.bluffGame;
+  if (slug === slugs[0]) return c.trivia;
+  if (slug === slugs[1]) return c.friends;
+  return c.questionGame;
+}
 function useCopy() {
   const locale = useContext(LocaleContext);
   return { c: gameCopy[locale], locale, ...load(locale) };
@@ -58,19 +68,17 @@ export function Center({ slug }: { slug?: string }) {
             <Link key={s} className="card" href={slug ? '/games/create?game=' + s : '/games/' + s}>
               <div className="row highlight">
                 <Icon size={32} />
-                <span>{s === 'bluff-master' ? c.bluffPlayers : c.players}</span>
+                <span>
+                  {s === 'bluff-master'
+                    ? c.bluffPlayers
+                    : s === 'truth-or-dare'
+                      ? c.truthPlayers
+                      : c.players}
+                </span>
                 <ArrowUpRight />
               </div>
               <h2>{c[s]}</h2>
-              <p>
-                {s === slugs[0]
-                  ? c.trivia
-                  : s === slugs[1]
-                    ? c.friends
-                    : s === 'bluff-master'
-                      ? c.bluffGame
-                      : c.questionGame}
-              </p>
+              <p>{description(c, s)}</p>
               <span className="button">{slug ? c.create : c.play}</span>
             </Link>
           );
@@ -126,7 +134,8 @@ export function Create({ slug }: { slug?: string }) {
           timerMs: 15000,
           limit: limits(game).max,
           ...(game === 'bluff-master' && { contentLocale: locale }),
-          categories: game === 'egyptian-movies' && category ? [category] : [],
+          categories:
+            ['egyptian-movies', 'truth-or-dare'].includes(game) && category ? [category] : [],
           difficulty: 'easy',
           chat: false,
           spectators: false,
@@ -147,7 +156,10 @@ export function Create({ slug }: { slug?: string }) {
           <select
             className="input"
             value={game}
-            onChange={(e) => setGame(choose(e.currentTarget.value))}
+            onChange={(e) => {
+              setGame(choose(e.currentTarget.value));
+              setCategory('');
+            }}
           >
             {slugs.map((s) => (
               <option key={s} value={s}>
@@ -156,16 +168,8 @@ export function Create({ slug }: { slug?: string }) {
             ))}
           </select>
         </label>
-        <p>
-          {game === slugs[0]
-            ? c.trivia
-            : game === slugs[1]
-              ? c.friends
-              : game === 'bluff-master'
-                ? c.bluffGame
-                : c.questionGame}
-        </p>
-        {game === 'egyptian-movies' && (
+        <p>{description(c, game)}</p>
+        {['egyptian-movies', 'truth-or-dare'].includes(game) && (
           <label>
             {c.category}
             <select
@@ -174,8 +178,17 @@ export function Create({ slug }: { slug?: string }) {
               onChange={(event) => setCategory(event.currentTarget.value)}
             >
               <option value="">{c.allCategories}</option>
-              <option value="actors">{c.actors}</option>
-              <option value="periods">{c.periods}</option>
+              {game === 'egyptian-movies' ? (
+                <>
+                  <option value="actors">{c.actors}</option>
+                  <option value="periods">{c.periods}</option>
+                </>
+              ) : (
+                <>
+                  <option value="light">{c.lightPrompts}</option>
+                  <option value="creative">{c.creativePrompts}</option>
+                </>
+              )}
             </select>
           </label>
         )}

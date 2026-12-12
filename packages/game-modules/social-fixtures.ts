@@ -1,4 +1,36 @@
 export function socialFixtures(slug: string) {
+  if (slug === 'truth-or-dare')
+    return [
+      ['light', 'truth', 'إيه أكتر فصل بتحبه؟', 'Which season do you like most?'],
+      ['light', 'truth', 'إيه أكلة بتحب تطبخها؟', 'What is a dish you like to cook?'],
+      ['light', 'dare', 'اختار اسم مضحك لشجرة خيالية.', 'Pick a funny name for an imaginary tree.'],
+      ['light', 'dare', 'فكّر في ٣ حاجات لونها أصفر.', 'Think of three yellow things.'],
+      [
+        'creative',
+        'truth',
+        'لو هتصمّم كوكب، السما هيبقى لونها إيه؟',
+        'What color sky would your own planet have?',
+      ],
+      [
+        'creative',
+        'truth',
+        'بتفضّل ترسم منظر بحر ولا جبل؟',
+        'Would you rather draw a sea or a mountain?',
+      ],
+      [
+        'creative',
+        'dare',
+        'اخترع اسم لمحطة قطر على القمر.',
+        'Invent a name for a train station on the moon.',
+      ],
+      ['creative', 'dare', 'تخيّل عنوان كتاب بطلته سلحفاة.', 'Invent a book title about a turtle.'],
+    ].map(([category, kind, ar, en], i) => ({
+      id: 'prompt-' + i,
+      category: category!,
+      kind: kind!,
+      ar: ar!,
+      en: en!,
+    }));
   if (slug !== 'bluff-master') return [];
   return [
     {

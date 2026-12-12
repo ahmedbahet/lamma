@@ -16,4 +16,13 @@ export const socialCatalog = [
     ranked: false,
     categories: ['social'],
   },
+  {
+    id: 'truth-or-dare',
+    minPlayers: 2,
+    maxPlayers: 10,
+    minutes: 5,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['light', 'creative'],
+  },
 ] as const;

@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. `bluff-master`: private bluffs, randomized vote options, duplicate and self-vote rejection, server scoring. — Twenty targeted game/engine tests, lint and typecheck passed. Arabic mobile journey awaits live-service verification.
-- [ ] 2. `truth-or-dare`: truth, dare or skip with host-selected moderated prompt categories.
+- [x] 2. `truth-or-dare`: truth, dare or skip with host-selected moderated prompt categories. — Both player-count simulations, lint and typecheck passed. The Arabic mobile test covers private prompts and voluntary skips.
 - [ ] 3. `would-you-rather`: private votes and aggregate reveal.
 - [ ] 4. `most-likely-to`: group votes, aggregate reveal and nomination opt-out.
 - [ ] 5. `compatibility`: two consenting players, independent answers, per-question decline, finished summary and share opt-in.

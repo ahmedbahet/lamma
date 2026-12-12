@@ -24,6 +24,7 @@ import { p06Slugs } from './p06-fixtures';
 import { createBluffMaster } from './bluff-master';
 import { bluffPrompt } from './bluff-master/state';
 import { socialCatalog } from './social-content';
+import { createTruthOrDare, truthPrompt } from './truth-or-dare';
 
 const textQuestion = z.object({
   id: z.string().min(1),
@@ -48,6 +49,7 @@ const choiceQuestion = z
   );
 export function gameWithQuestions(slug: string, data: unknown[]): Module {
   if (slug === 'bluff-master') return createBluffMaster(z.array(bluffPrompt).parse(data));
+  if (slug === 'truth-or-dare') return createTruthOrDare(z.array(truthPrompt).parse(data));
   if (slug === 'egyptian-movies') return createMovies(z.array(choiceQuestion).parse(data));
   if (slug === 'football-quiz')
     return createFootball(

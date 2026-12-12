@@ -112,6 +112,11 @@ export const partyView = z.strictObject({
   category: z.string().optional(),
   difficulty: z.number().optional(),
   hint: z.strictObject({ ar: z.string(), en: z.string() }).optional(),
+  social: z
+    .strictObject({
+      controls: z.array(z.enum(['truth', 'dare', 'done', 'skip'])),
+    })
+    .optional(),
   bluff: z
     .strictObject({
       stage: z.enum(['bluff', 'vote', 'reveal']),

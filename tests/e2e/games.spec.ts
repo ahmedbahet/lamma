@@ -104,6 +104,31 @@ test('Arabic mobile match bluff-master', async ({ browser, page }) => {
     }
   });
 });
+test('Arabic mobile match truth-or-dare', async ({ browser, page }) => {
+  test.setTimeout(180000);
+  const peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await socialMatch(
+    [page, peer],
+    'truth-or-dare',
+    async () => {
+      for (const round of [1, 2]) {
+        await expect(page.getByTestId('match')).toHaveAttribute('data-round', String(round), {
+          timeout: 12000,
+        });
+        await button(page, round === 1 ? 'صراحة' : 'تحدّي').click({ timeout: 12000 });
+        await expect(button(page, 'خلصت')).toBeEnabled();
+        await expect(button(peer, 'خلصت')).toHaveCount(0);
+        await button(page, 'خلصت').click();
+        await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+        await button(peer, 'عدّي').click({ timeout: 12000 });
+      }
+    },
+    async () => {
+      await page.getByLabel('التصنيف').selectOption('creative');
+    },
+  );
+});
+
 for (const [slug, count] of [
   ['egyptian-trivia', 10],
   ['who-knows-me', 2],

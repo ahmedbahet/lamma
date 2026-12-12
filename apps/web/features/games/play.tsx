@@ -117,9 +117,11 @@ export function Play({ room }: { room: RoomView }) {
         <strong>
           {c.round} {round} / {room.settings.rounds}
         </strong>
-        <span aria-live="polite">
-          {v.scores[me]} {c.points}
-        </span>
+        {!v.social && (
+          <span aria-live="polite">
+            {v.scores[me]} {c.points}
+          </span>
+        )}
       </div>
       {active && (
         <>
@@ -142,10 +144,15 @@ export function Play({ room }: { room: RoomView }) {
                   (room.members.findIndex((m) => m.id === v.subject) + 1)}
             </p>
           )}
-          <h2>{locale === 'en' ? v.en : v.ar}</h2>
+          <h2>{(locale === 'en' ? v.en : v.ar) || (v.social && c.pickPrompt)}</h2>
           {v.bluff?.stage === 'bluff' && <p>{c.bluffWrite}</p>}
           {v.bluff?.stage === 'vote' && <p>{c.bluffVote}</p>}
           <div className="choices">
+            {v.social?.controls.map((option) => (
+              <Button key={option} disabled={locked} onClick={() => send({ option })}>
+                {c[option]}
+              </Button>
+            ))}
             {options?.map((o) => (
               <Button
                 className={v.correct === o.id ? 'answer' : ''}
@@ -157,7 +164,7 @@ export function Play({ room }: { room: RoomView }) {
               </Button>
             ))}
           </div>
-          {(!options || v.bluff?.stage === 'bluff') && (
+          {!v.social && (!options || v.bluff?.stage === 'bluff') && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
