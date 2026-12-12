@@ -5,6 +5,7 @@ import {
   friendRequestCreate,
   friendRequestView,
   friendList,
+  blockList,
   requestList,
   gameId,
 } from '@lamma/validation';
@@ -65,6 +66,21 @@ class FriendshipsController {
       validated(empty, req.query);
       validated(empty, req.body);
       return this.service.block(id, validated(gameId, req.params.id));
+    });
+  }
+  @Get('blocks')
+  blocks(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      return blockList.parse(await this.service.blocks(id));
+    });
+  }
+  @Post('blocks/:id/remove')
+  unblock(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      validated(empty, req.query);
+      validated(empty, req.body);
+      return this.service.unblock(id, validated(gameId, req.params.id));
     });
   }
 }

@@ -1,0 +1,52 @@
+.social {
+  display: grid;
+  gap: calc(var(--unit) * 4);
+}
+.social-nav {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--unit) * 3);
+}
+.social-nav a {
+  display: inline-flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  min-block-size: var(--touch);
+  padding-inline: calc(var(--unit) * 3);
+}
+.social-form {
+  display: grid;
+  gap: calc(var(--unit) * 3);
+}
+.social-form label {
+  display: grid;
+  gap: var(--unit);
+}
+.social-form select,
+.social-form textarea {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: calc(var(--unit) * 3);
+  min-block-size: var(--touch);
+}
+.social-photo {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius);
+}
+.social section {
+  display: grid;
+  gap: calc(var(--unit) * 3);
+}
+.social small {
+  overflow-wrap: anywhere;
+}

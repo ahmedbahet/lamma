@@ -12,6 +12,8 @@ import {
   communityRequestList,
   communityInviteList,
   communityReportList,
+  communityMemberList,
+  communityBanList,
   empty,
   gameId,
 } from '@lamma/validation';
@@ -88,6 +90,26 @@ class CommunitiesController {
       const communityId = validated(gameId, req.params.id);
       return communityReportList.parse(
         await this.sessions.repo.db.$transaction((tx) => repo.reports(tx, id, communityId)),
+      );
+    });
+  }
+  @Get(':id/members')
+  members(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      const communityId = validated(gameId, req.params.id);
+      return communityMemberList.parse(
+        await this.sessions.repo.db.$transaction((tx) => repo.members(tx, id, communityId)),
+      );
+    });
+  }
+  @Get(':id/bans')
+  bans(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      validated(empty, req.query);
+      const communityId = validated(gameId, req.params.id);
+      return communityBanList.parse(
+        await this.sessions.repo.db.$transaction((tx) => repo.bans(tx, id, communityId)),
       );
     });
   }

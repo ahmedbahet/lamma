@@ -495,6 +495,29 @@ export async function reports(tx: Transaction, actorId: string, id: string) {
     take: 50,
   });
 }
+export async function members(tx: Transaction, actorId: string, id: string) {
+  requireMember(await context(tx, actorId, id));
+  const edges = await tx.userBlock.findMany({
+    where: { OR: [{ ownerId: actorId }, { targetId: actorId }] },
+  });
+  const excluded = edges.map((v) => (v.ownerId === actorId ? v.targetId : v.ownerId));
+  return tx.communityMember.findMany({
+    where: { communityId: id, userId: { notIn: excluded } },
+    select: { userId: true, role: true },
+    take: 50,
+  });
+}
+export async function bans(tx: Transaction, actorId: string, id: string) {
+  moderate(await context(tx, actorId, id));
+  const rows = await tx.communityBan.findMany({
+    where: { communityId: id },
+    select: { userId: true },
+    take: 50,
+  });
+  const result = [];
+  for (const row of rows) if (!(await blocked(tx, actorId, row.userId))) result.push(row);
+  return result;
+}
 export async function invites(tx: Transaction, actorId: string) {
   const rows = await tx.communityInvite.findMany({
     where: { recipientId: actorId, acceptedAt: null },

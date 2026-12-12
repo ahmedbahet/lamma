@@ -1,5 +1,6 @@
 import { arNotices, enNotices } from './notifications';
 export { gameCopy } from './games';
+export { socialCopy } from './social';
 import { arProfile, enProfile } from './profile';
 export const messages = {
   'ar-EG': {

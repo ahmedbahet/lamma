@@ -12,11 +12,21 @@ export const friendRequestView = z.strictObject({
   status: z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED']),
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
+  incoming: z.boolean(),
+  peer: z.strictObject({ username: z.string(), displayName: z.string() }).optional(),
 });
 export const friendList = z.array(
-  z.strictObject({ userId: z.uuidv7(), createdAt: z.iso.datetime() }),
+  z.strictObject({
+    userId: z.uuidv7(),
+    createdAt: z.iso.datetime(),
+    peer: z.strictObject({ username: z.string(), displayName: z.string() }).optional(),
+  }),
 );
 export const requestList = z.array(friendRequestView);
+export const friendRemoved = z.strictObject({ removed: z.literal(true) });
+export const userBlocked = z.strictObject({ blocked: z.literal(true) });
+export const blockList = z.array(z.strictObject({ userId: z.uuidv7() }));
+export const userUnblocked = z.strictObject({ unblocked: z.literal(true) });
 const pathId = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(z.uuidv7()) }];
 export const friendPaths = {
   '/api/v1/friendships': { get: operation('listFriends', friendList) },
@@ -45,5 +55,9 @@ export const friendPaths = {
       ...operation('blockUser', z.strictObject({ blocked: z.literal(true) }), z.strictObject({})),
       parameters: pathId,
     },
+  },
+  '/api/v1/friendships/blocks': { get: operation('listBlocks', blockList) },
+  '/api/v1/friendships/blocks/{id}/remove': {
+    post: { ...operation('unblockUser', userUnblocked, z.strictObject({})), parameters: pathId },
   },
 };

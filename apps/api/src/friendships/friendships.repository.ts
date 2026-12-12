@@ -216,6 +216,12 @@ export async function block(tx: Transaction, actorId: string, targetId: string) 
   });
   return { blocked: true };
 }
+export async function unblock(tx: Transaction, actorId: string, targetId: string) {
+  const ids = pair(actorId, targetId);
+  await lock(tx, 'friend-pair:' + ids.lowId + ':' + ids.highId);
+  await tx.userBlock.deleteMany({ where: { ownerId: actorId, targetId } });
+  return { unblocked: true as const };
+}
 export async function unfriend(tx: Transaction, actorId: string, targetId: string) {
   const ids = pair(actorId, targetId);
   await lock(tx, 'friend-pair:' + ids.lowId + ':' + ids.highId);

@@ -98,6 +98,10 @@ export const communityInviteList = z.array(z.strictObject({ id, communityId: id,
 export const communityReportList = z.array(
   z.strictObject({ id, postId: id, reporterId: id, reason: z.string() }),
 );
+export const communityMemberList = z.array(
+  z.strictObject({ userId: id, role: z.enum(['OWNER', 'ADMIN', 'MODERATOR', 'MEMBER']) }),
+);
+export const communityBanList = z.array(z.strictObject({ userId: id }));
 const pathId = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(id) }];
 export const communityPaths = {
   '/api/v1/communities': {
@@ -127,6 +131,12 @@ export const communityPaths = {
   },
   '/api/v1/communities/{id}/reports': {
     get: { ...operation('communityReports', communityReportList), parameters: pathId },
+  },
+  '/api/v1/communities/{id}/members': {
+    get: { ...operation('communityMembers', communityMemberList), parameters: pathId },
+  },
+  '/api/v1/communities/{id}/bans': {
+    get: { ...operation('communityBans', communityBanList), parameters: pathId },
   },
   '/api/v1/communities/invites': { get: operation('communityInvites', communityInviteList) },
 };

@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
+import { SocialPage } from '../../../features/social/page';
 export default function Page() {
-  return <Placeholder page="search" />;
+  return <SocialPage screen="search" />;
 }
