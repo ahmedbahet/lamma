@@ -40,6 +40,7 @@ export function RecordVoice({
   const c = useChatCopy();
   const cancel = useRef<() => void>(null);
   const finish = useRef<() => void>(null);
+  const failure = useRef('');
   const [state, setState] = useState<'mounting' | 'idle' | 'permission' | 'recording' | 'failed'>(
     'mounting',
   );
@@ -64,21 +65,40 @@ export function RecordVoice({
       finish.current = null;
     };
     cancel.current = release;
+    let stage = 'devices';
+    function failureAt(stage: string, error: unknown) {
+      failure.current = stage + '/' + (error instanceof Error ? error.name : 'unknown');
+    }
+    function monitor<T>(stage: string, pending: Promise<T>) {
+      return pending.catch((error: unknown) => {
+        failureAt(stage, error);
+        throw error;
+      });
+    }
+    failure.current = '';
     try {
       if (!navigator.mediaDevices) throw Error('UNAVAILABLE');
+      stage = 'context';
       audio = new AudioContext();
+      stage = 'worklet';
       if (!audio.audioWorklet) throw Error('UNAVAILABLE');
       // Resume during the button gesture. Permission and module loading can outlast user activation.
-      const ready = audio.resume();
-      const loaded = audio.audioWorklet.addModule('/voice-recorder.js');
-      const capture = navigator.mediaDevices.getUserMedia({ audio: true }).then((input) => {
-        if (!active) input.getTracks().forEach((track) => track.stop());
-        stream = input;
-        return input;
-      });
+      stage = 'resume';
+      const ready = monitor(stage, audio.resume());
+      stage = 'module';
+      const loaded = monitor(stage, audio.audioWorklet.addModule('/voice-recorder.js'));
+      stage = 'capture';
+      const capture = monitor(stage, navigator.mediaDevices.getUserMedia({ audio: true })).then(
+        (input) => {
+          if (!active) input.getTracks().forEach((track) => track.stop());
+          stream = input;
+          return input;
+        },
+      );
       const [input] = await Promise.all([capture, ready, loaded]);
       if (!active) return;
       const chunks: Int16Array[] = [];
+      stage = 'node';
       const recorder = new AudioWorkletNode(audio, 'lamma-voice', {
         numberOfInputs: 1,
         numberOfOutputs: 1,
@@ -86,7 +106,9 @@ export function RecordVoice({
         channelCount: 1,
         channelCountMode: 'explicit',
       });
+      stage = 'source';
       const source = audio.createMediaStreamSource(input);
+      stage = 'connect';
       source.connect(recorder).connect(audio.destination);
       recorder.port.onmessage = (event: MessageEvent<Int16Array | null>) => {
         if (!active) return;
@@ -100,14 +122,16 @@ export function RecordVoice({
       };
       recorder.onprocessorerror = () => {
         if (!active) return;
+        failure.current = 'processor';
         release();
         setState('failed');
       };
       finish.current = () => recorder.port.postMessage(null);
       timer = setTimeout(finish.current, 179000);
       setState('recording');
-    } catch {
+    } catch (error) {
       if (active) {
+        if (!failure.current) failureAt(stage, error);
         release();
         setState('failed');
       }
@@ -130,7 +154,10 @@ export function RecordVoice({
       </div>
     );
   return (
-    <div className="chat-row" data-voice-state={state}>
+    <div
+      className="chat-row"
+      data-voice-state={state === 'failed' ? state + '/' + failure.current : state}
+    >
       <Button
         onClick={() => void start()}
         disabled={disabled || state === 'permission' || state === 'mounting'}

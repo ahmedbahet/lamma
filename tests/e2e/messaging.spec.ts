@@ -135,6 +135,18 @@ test.describe('voice notes on mobile', () => {
     await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
     const record = page.getByRole('button', { name: 'سجّل رسالة صوتية' });
     await expect(record).toBeEnabled();
+    console.log(
+      'Voice APIs',
+      await page.evaluate(() => ({
+        secure: isSecureContext,
+        context: typeof AudioContext,
+        worklet: typeof AudioWorkletNode,
+        source: typeof AudioContext.prototype.createMediaStreamSource,
+        destination: typeof AudioContext.prototype.createMediaStreamDestination,
+        stream: typeof MediaStream,
+        aac: document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"'),
+      })),
+    );
     await record.tap();
     const stop = page.getByRole('button', { name: 'وقّف التسجيل وابعت الرسالة' });
     await expect(page.locator('[data-voice-state]')).toHaveAttribute(
