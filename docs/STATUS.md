@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P07
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -15,7 +15,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
 | P05 | Trivia, Who Knows Me, guest join, sharing | DONE | Seven steps and all four local acceptance checks passed. |
 | P06 | Games A: question games | DONE_WITH_ISSUES | Synthetic fixtures only; reviewed production content remains pending. |
-| P07 | Games B: social games | TODO | |
+| P07 | Games B: social games | IN_PROGRESS | |
 | P08 | Games C: board and skill games | TODO | |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
 | P10 | Friendships, discovery, communities, search | TODO | |
@@ -34,7 +34,12 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. `bluff-master`: private bluffs, randomized vote options, duplicate and self-vote rejection, server scoring.
+- [ ] 2. `truth-or-dare`: truth, dare or skip with host-selected moderated prompt categories.
+- [ ] 3. `would-you-rather`: private votes and aggregate reveal.
+- [ ] 4. `most-likely-to`: group votes, aggregate reveal and nomination opt-out.
+- [ ] 5. `compatibility`: two consenting players, independent answers, per-question decline, finished summary and share opt-in.
+- [ ] 6. Pending-review prompt seeds and basic profanity/abuse filter hook.
 
 ## P06 completed steps
 
