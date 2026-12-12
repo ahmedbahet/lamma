@@ -36,8 +36,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 - [x] 1. Friendships: canonical pairs, request lifecycle, limits and cooldown. — Two unit tests, lint and typecheck passed locally; CI passed the live concurrency and authorization integration suite.
 - [ ] 2. Blocking wired into friendships, discovery and invites through permissions. — Friendship and game-invite enforcement implemented; discovery and community invite checks follow with those steps, and live validation awaits CI.
-- [ ] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Implementation, targeted unit test, lint and root typecheck passed locally; live privacy and filtering tests await CI.
-- [ ] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans.
+- [x] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Unit, lint and types passed locally; CI passed live disclosure, hidden-profile and block filtering tests.
+- [ ] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — Implementation, three unit tests, targeted lint and root typecheck passed locally; live community authorization and moderation tests await CI.
 - [ ] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes.
 - [ ] 6. Localized discovery, friends, communities and search screens.
 

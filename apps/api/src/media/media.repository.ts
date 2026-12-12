@@ -45,6 +45,19 @@ export async function canRead(db: Transaction, viewer: string, id: string) {
     include: { photo: true, owner: { select: { profile: { select: { username: true } } } } },
   });
   const a = await actor(db, viewer);
+  if (asset && viewer !== asset.ownerId) {
+    const granted = await db.$queryRaw<{ id: string }[]>`
+      SELECT c.id FROM communities c
+      JOIN community_members m ON m.community_id = c.id AND m.user_id = ${viewer}::uuid
+      WHERE NOT EXISTS (SELECT 1 FROM community_bans b WHERE b.community_id = c.id AND b.user_id = ${viewer}::uuid)
+      AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.owner_id = ${viewer}::uuid AND b.target_id IN (c.creator_id, ${asset.ownerId}::uuid)) OR (b.target_id = ${viewer}::uuid AND b.owner_id IN (c.creator_id, ${asset.ownerId}::uuid)))
+      AND (c.image_id = ${id}::uuid OR c.cover_id = ${id}::uuid OR EXISTS (SELECT 1 FROM community_posts p WHERE p.community_id = c.id AND p.author_id = ${asset.ownerId}::uuid AND p.removed_at IS NULL AND p.kind = 'PHOTO' AND p.payload->>'assetId' = ${id})) LIMIT 1`;
+    if (
+      granted.length &&
+      allows(a, 'media', { ownerId: asset.ownerId, blocked: false, audience: 'PUBLIC' })
+    )
+      return;
+  }
   if (
     !asset ||
     !allows(a, 'media', {

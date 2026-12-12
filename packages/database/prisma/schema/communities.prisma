@@ -1,0 +1,124 @@
+enum CommunityVisibility {
+ PUBLIC
+ PRIVATE
+}
+enum CommunityRole {
+ OWNER
+ ADMIN
+ MODERATOR
+ MEMBER
+}
+enum CommunityRequestStatus {
+ PENDING
+ ACCEPTED
+ DECLINED
+}
+enum CommunityPostKind {
+ TEXT
+ PHOTO
+ POLL
+ GAME_INVITE
+}
+model Community {
+ id String @id @default(uuid(7)) @db.Uuid
+ creatorId String @map("creator_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ name String
+ description String @default("")
+ category String @default("")
+ language String @default("")
+ rules String @default("")
+ imageId String? @map("image_id") @db.Uuid
+ coverId String? @map("cover_id") @db.Uuid
+ visibility CommunityVisibility
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ @@unique([creatorId, requestId])
+ @@map("communities")
+}
+model CommunityMember {
+ communityId String @map("community_id") @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ role CommunityRole @default(MEMBER)
+ joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+ @@id([communityId,userId])
+ @@index([userId,communityId])
+ @@map("community_members")
+}
+model CommunityRequest {
+ communityId String @map("community_id") @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ status CommunityRequestStatus @default(PENDING)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+ @@id([communityId,userId])
+ @@map("community_requests")
+}
+model CommunityPost {
+ id String @id @default(uuid(7)) @db.Uuid
+ communityId String @map("community_id") @db.Uuid
+ authorId String @map("author_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ kind CommunityPostKind
+ text String
+ payload Json
+ removedAt DateTime? @map("removed_at") @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ @@unique([authorId,requestId])
+ @@index([communityId,createdAt])
+ @@map("community_posts")
+}
+model CommunityComment {
+ id String @id @default(uuid(7)) @db.Uuid
+ postId String @map("post_id") @db.Uuid
+ authorId String @map("author_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ text String
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ @@unique([authorId,requestId])
+ @@index([postId,createdAt])
+ @@map("community_comments")
+}
+model CommunityReaction {
+ postId String @map("post_id") @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ reaction String
+ @@id([postId,userId])
+ @@map("community_reactions")
+}
+model CommunityVote {
+ postId String @map("post_id") @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ option Int
+ @@id([postId,userId])
+ @@map("community_votes")
+}
+model CommunityInvite {
+ id String @id @default(uuid(7)) @db.Uuid
+ communityId String @map("community_id") @db.Uuid
+ senderId String @map("sender_id") @db.Uuid
+ recipientId String @map("recipient_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ @@unique([senderId,requestId])
+ @@index([recipientId,acceptedAt])
+ @@map("community_invites")
+}
+model CommunityBan {
+ communityId String @map("community_id") @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ @@id([communityId,userId])
+ @@map("community_bans")
+}
+model CommunityReport {
+ id String @id @default(uuid(7)) @db.Uuid
+ postId String @map("post_id") @db.Uuid
+ reporterId String @map("reporter_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ reason String
+ resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+ @@unique([reporterId,requestId])
+ @@index([postId,resolvedAt])
+ @@map("community_reports")
+}

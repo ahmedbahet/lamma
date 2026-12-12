@@ -24,7 +24,7 @@ export type Subject = {
   state: string;
   restrictedFeatures: readonly string[];
   staff?: { role: 'moderator' | 'support' | 'admin'; mfa: boolean };
-  community?: { id: string; role: 'member' | 'moderator' | 'owner' };
+  community?: { id: string; role: 'member' | 'moderator' | 'admin' | 'owner' };
 };
 export type Action =
   | 'profile'
@@ -64,6 +64,7 @@ export function allows(actor: Subject, action: Action, r: Resource) {
         !!actor.community &&
         actor.community.id === r.communityId &&
         (actor.community.role === 'owner' ||
+          actor.community.role === 'admin' ||
           (action === 'moderate' && actor.community.role === 'moderator'))
       );
     case 'notify':

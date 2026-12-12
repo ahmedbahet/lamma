@@ -1,6 +1,8 @@
 import { gamePaths } from './games';
 import { friendPaths } from './friendships';
 import { discoveryPaths } from './discovery';
+import { communityPaths } from './communities';
+export * from './communities';
 export * from './discovery';
 export * from './friendships';
 export * from './games';
@@ -38,6 +40,7 @@ export const openApi = {
   paths: {
     ...friendPaths,
     ...discoveryPaths,
+    ...communityPaths,
     ...gamePaths,
     ...notificationPaths,
     ...streamPaths,
