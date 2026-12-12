@@ -34,24 +34,26 @@ export class FriendshipsService {
   async requests(id: string) {
     return this.sessions.repo.db.$transaction(async (tx) => {
       const rows = await repo.requests(tx, id);
-      return Promise.all(
+      const enriched = await Promise.all(
         rows.map(async (r) => ({
           ...r,
           incoming: r.recipientId === id,
           peer: await peer(tx, id, r.recipientId === id ? r.senderId : r.recipientId),
         })),
       );
+      return enriched.filter((r) => !!r.peer);
     });
   }
   friends(id: string) {
-    return this.sessions.repo.db.$transaction(async (tx) =>
-      Promise.all(
+    return this.sessions.repo.db.$transaction(async (tx) => {
+      const enriched = await Promise.all(
         (await repo.friends(tx, id)).map(async (r) => ({
           ...r,
           peer: await peer(tx, id, r.userId),
         })),
-      ),
-    );
+      );
+      return enriched.filter((r) => !!r.peer);
+    });
   }
   unfriend(id: string, targetId: string) {
     return this.sessions.repo.db.$transaction((tx) => repo.unfriend(tx, id, targetId));

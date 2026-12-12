@@ -31,6 +31,7 @@ it('normalizes Arabic and English while hiding private and blocked profiles and 
       });
     const publicId = (await (await create(visible, 'PUBLIC')).json()).data.id;
     const privateId = (await (await create(hidden, 'PRIVATE')).json()).data.id;
+    const hiddenCreatorId = (await (await create(hidden, 'PUBLIC')).json()).data.id;
     const blockedId = (await (await create(blocked, 'PUBLIC')).json()).data.id;
     const response = await viewer.request('search?q=' + encodeURIComponent('احمد'));
     expect(response.status).toBe(200);
@@ -40,6 +41,9 @@ it('normalizes Arabic and English while hiding private and blocked profiles and 
     expect(result.users.items.map((x: { id: string }) => x.id)).not.toContain(blocked.id);
     expect(result.communities.items.map((x: { id: string }) => x.id)).toContain(publicId);
     expect(result.communities.items.map((x: { id: string }) => x.id)).not.toContain(privateId);
+    expect(result.communities.items.map((x: { id: string }) => x.id)).not.toContain(
+      hiddenCreatorId,
+    );
     expect(result.communities.items.map((x: { id: string }) => x.id)).not.toContain(blockedId);
     const english = await viewer.request('search?q=example&category=users');
     expect((await english.json()).data.users.items.map((x: { id: string }) => x.id)).toContain(

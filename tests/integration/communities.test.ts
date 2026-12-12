@@ -45,6 +45,15 @@ it('enforces private membership, roles, post access, invitations and bans', asyn
     });
     expect(post.status).toBe(200);
     const postId = (await post.json()).data.id;
+    await member.request('profiles/me', 'PATCH', { audience: 'PRIVATE' });
+    expect((await (await owner.request(path + '/posts')).json()).data).toEqual([]);
+    expect(
+      (await (await owner.request(path + '/members')).json()).data.some(
+        (v: { userId: string }) => v.userId === member.id,
+      ),
+    ).toBe(false);
+    expect((await owner.request('communities/posts/' + postId)).status).toBe(404);
+    await member.request('profiles/me', 'PATCH', { audience: 'PUBLIC' });
     expect((await stranger.request(path + '/posts')).status).toBe(404);
     expect(
       (await member.request('communities/posts/' + postId, 'POST', { op: 'vote', option: 1 }))

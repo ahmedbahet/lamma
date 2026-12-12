@@ -25,7 +25,9 @@ export async function search(tx: Transaction, id: string, q: SearchQuery) {
   const communities = wanted('communities')
     ? await tx.$queryRaw<(Item & { ownerId: string })[]>`
     SELECT c.id,c.name AS label,c.creator_id AS "ownerId" FROM communities c
+    JOIN users creator ON creator.id=c.creator_id JOIN user_profiles cp ON cp.user_id=creator.id LEFT JOIN user_privacy_settings cv ON cv.user_id=creator.id
     WHERE c.visibility='PUBLIC' AND (${cursor}::uuid IS NULL OR c.id>${cursor}::uuid)
+      AND creator.state IN ('ACTIVE','RESTRICTED') AND (c.creator_id=${id}::uuid OR COALESCE(cv.audience::text,'PUBLIC')='PUBLIC')
       AND NOT EXISTS (SELECT 1 FROM community_bans x WHERE x.community_id=c.id AND x.user_id=${id}::uuid)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.owner_id=${id}::uuid AND b.target_id=c.creator_id) OR (b.target_id=${id}::uuid AND b.owner_id=c.creator_id))
       AND (strpos(lamma_search_normalize(c.name),lamma_search_normalize(${q.q}))>0 OR lamma_search_normalize(c.name) % lamma_search_normalize(${q.q}))

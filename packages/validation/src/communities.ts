@@ -95,9 +95,7 @@ export const communityPostDetails = z.strictObject({
 });
 export const communityRequestList = z.array(z.strictObject({ userId: id }));
 export const communityInviteList = z.array(z.strictObject({ id, communityId: id, senderId: id }));
-export const communityReportList = z.array(
-  z.strictObject({ id, postId: id, reporterId: id, reason: z.string() }),
-);
+export const communityReportList = z.array(z.strictObject({ id, postId: id, reason: z.string() }));
 export const communityMemberList = z.array(
   z.strictObject({ userId: id, role: z.enum(['OWNER', 'ADMIN', 'MODERATOR', 'MEMBER']) }),
 );

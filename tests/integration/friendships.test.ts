@@ -22,6 +22,10 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
       ),
     );
     expect(accepted.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
+    await b.request('profiles/me', 'PATCH', { audience: 'PRIVATE' });
+    expect((await (await a.request('friendships')).json()).data).toEqual([]);
+    expect((await (await a.request('friendships/requests')).json()).data).toEqual([]);
+    await b.request('profiles/me', 'PATCH', { audience: 'PUBLIC' });
     expect(
       await f.db.friendship.count({
         where: {
