@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P10
+Current phase: none
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -18,7 +18,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P07 | Games B: social games | DONE_WITH_ISSUES | [PR #8](https://github.com/ahmedbahet/lamma/pull/8) · Phase acceptance passed. Production prompt review remains pending. |
 | P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
-| P10 | Friendships, discovery, communities, search | IN_PROGRESS | |
+| P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
 | P11 | Messaging core | TODO | |
 | P12 | Chat media, voice notes, search | TODO | |
 | P13 | Stories, home feed | TODO | |
@@ -34,12 +34,23 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. Friendships: canonical pairs, request lifecycle, limits and cooldown. — CI passed concurrency, expiry, privacy and pagination; account-state checks await live CI.
-- [x] 2. Blocking and friends-only access through permissions. — CI passed block directions, invite denial, friends-only gallery and link revocation tests.
-- [x] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Local unit, lint and typecheck passed; CI passed updated live filtering and PostgreSQL-ranked pagination tests.
-- [x] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — CI passed membership, moderation, hidden-profile and cursor pagination tests.
-- [x] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes. — Local lint and typecheck passed; CI passed normalized search and hidden-creator tests. Linked existing localization for bilingual game titles.
-- [ ] 6. Localized discovery, friends, communities and search screens. — Focused journey passed; the full suite hit a five-second community navigation timeout, now raised to 30 seconds and awaiting CI.
+(none)
+
+## P10 completed steps
+
+- [x] 1. Friendships: canonical pairs, request lifecycle, account, session and device limits, and resend cooldown. — Concurrent acceptance, expiry, hidden-profile and account-state tests passed in CI.
+- [x] 2. Blocking and friends-only access through permissions. — CI covered blocked requests and invites, friends-only gallery access, and signed-link revocation.
+- [x] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Live disclosure, hidden-profile and PostgreSQL-ranked pagination tests passed.
+- [x] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — CI covered private membership, moderation, polls, media access and cursor pagination.
+- [x] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes. — CI covered Arabic and English search, hidden creators and blocked room results. Linked existing localization for bilingual game titles.
+- [x] 6. Localized discovery, friends, communities and search screens. — Arabic mobile discovery, friendship, community posting and search passed in the focused and full suites.
+
+## P10 acceptance
+
+- [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/48983568371) passed Node 24 lint, typecheck, 182 unit tests, 44 integration tests, 28 browser journeys and all nine application builds.
+- Concurrent accepts produced one canonical friendship. Blocked requests, discovery, game and community invites were denied; the completion head adds reverse-direction discovery and game-invite assertions for final CI.
+- The first mobile run exposed missing web API proxy routes. A later full run hit a cold community-route timeout; proxy and navigation wait fixes passed the focused and full journeys.
+- Community photos use the existing quarantine and READY pipeline. Production image scanning and moderation remain external blockers. Search covers implemented public users, games, communities and rooms; later domains follow their phases.
 
 ## P09 completed steps
 
@@ -229,6 +240,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Backlog
 
 ## Known defects
+
+- P10 community images remain held for review in production until malware scanning and image moderation are approved and integrated.
 
 - P09 Secret Impostor, Draw & Guess and The Egyptian Challenge require approved production content. Draw & Guess staff report review remains in P19.
 
