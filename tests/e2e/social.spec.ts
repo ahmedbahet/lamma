@@ -59,6 +59,18 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     ]);
     await page.goto('http://localhost:3000/discover');
     await expect(page.getByRole('heading', { name: 'اكتشف' })).toBeVisible({ timeout: 30000 });
+    await page.getByLabel('الاهتمام').fill('social-e2e-unique');
+    const discovery = page.waitForResponse(
+      (r) =>
+        r.url().includes('/api/v1/discover/users?') &&
+        r.url().includes('interest=social-e2e-unique'),
+    );
+    await page.getByRole('button', { name: 'بحث', exact: true }).click();
+    const response = await discovery;
+    expect(response.status()).toBe(200);
+    expect((await response.json()).data.data.map((v: { userId: string }) => v.userId)).toContain(
+      peer.id,
+    );
     const peerCard = page.locator('section.card').filter({ hasText: 'صديق تجريبي' });
     await expect(peerCard).toBeVisible({ timeout: 30000 });
     await peerCard.getByRole('button', { name: 'طلب صداقة' }).click();

@@ -2,6 +2,7 @@
 import { useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import {
   QueryClient,
   QueryClientProvider,
@@ -10,7 +11,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { social, profiles } from '@lamma/api-client';
+import { social, profiles, games } from '@lamma/api-client';
 import { socialCopy } from '@lamma/localization';
 import { Button, Card, Input, Skeleton, EmptyState, ErrorState, Toast } from '@lamma/ui';
 import type { CommunityIntent, CommunityPostCreate } from '@lamma/validation';
@@ -546,6 +547,7 @@ function Search() {
   const c = useCopy(),
     locale = useContext(LocaleContext);
   const action = useAction();
+  const router = useRouter();
   const { register, handleSubmit } = useForm<{ q: string }>();
   const [term, setTerm] = useState('');
   const [category, setCategory] = useState<'users' | 'games' | 'communities' | 'rooms'>();
@@ -594,19 +596,32 @@ function Search() {
                   {q.data![kind].items.length ? (
                     q.data![kind].items.map((item) => (
                       <Card key={item.id}>
-                        <Link
-                          href={
-                            kind === 'users'
-                              ? '/u/' + encodeURIComponent(item.secondary ?? '')
-                              : kind === 'communities'
-                                ? '/community/' + item.id
-                                : kind === 'games'
-                                  ? '/games/' + encodeURIComponent(item.secondary ?? '')
-                                  : '/game-room/' + item.id
-                          }
-                        >
-                          <span dir="auto">{item.label}</span>
-                        </Link>
+                        {kind === 'rooms' ? (
+                          <Button
+                            onClick={() =>
+                              action.mutate(async () => {
+                                await games.room(item.id, { op: 'join' });
+                                router.push('/game-room/' + item.id);
+                              })
+                            }
+                          >
+                            <span dir="auto">{item.label}</span> · {c.join}
+                          </Button>
+                        ) : (
+                          <Link
+                            href={
+                              kind === 'users'
+                                ? '/u/' + encodeURIComponent(item.secondary ?? '')
+                                : kind === 'communities'
+                                  ? '/community/' + item.id
+                                  : kind === 'games'
+                                    ? '/games/' + encodeURIComponent(item.secondary ?? '')
+                                    : '/game-room/' + item.id
+                            }
+                          >
+                            <span dir="auto">{item.label}</span>
+                          </Link>
+                        )}
                         {kind === 'users' && (
                           <>
                             <Button
