@@ -86,6 +86,7 @@ export async function recoverMessages(
         senderId: row.senderId,
         senderName: row.sender.profile?.displayName ?? '',
         clientId: own ? row.clientId : null,
+        forwarded: row.forwarded && !row.deletedAt ? true : undefined,
         text: row.ciphertext ? decryptText((key ??= messageKey()), row, row.ciphertext) : null,
         interactive: row.interactiveKind
           ? interactiveMessage.parse(row.interactiveKind)

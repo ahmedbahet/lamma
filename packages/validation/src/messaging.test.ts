@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { randomUUIDv7 } from 'node:crypto';
 import { createGroupChat, messagePageQuery, openDirectChat } from './messaging';
+import { chatSearchQuery, forwardMessage, messageSend } from './messaging';
 
 it('validates forward and backward recovery independently and caps a page at fifty', () => {
   expect(messagePageQuery.parse({ after: '0' })).toEqual({ after: 0, limit: 50 });
@@ -33,4 +34,17 @@ it('reserves one of the hundred group places for the owner and rejects duplicate
   expect(
     createGroupChat.safeParse({ ...input, memberIds: [memberIds[0], memberIds[0]] }).success,
   ).toBe(false);
+});
+
+it('keeps typed sends mutually exclusive and bounds conversation searches', () => {
+  const clientId = randomUUIDv7();
+  expect(messageSend.safeParse({ clientId, inviteRoomId: randomUUIDv7() }).success).toBe(true);
+  expect(
+    messageSend.safeParse({ clientId, attachmentId: randomUUIDv7(), inviteRoomId: randomUUIDv7() })
+      .success,
+  ).toBe(false);
+  expect(
+    forwardMessage.safeParse({ clientId, destinationId: randomUUIDv7(), text: 'injected' }).success,
+  ).toBe(false);
+  expect(chatSearchQuery.safeParse({ query: 'x'.repeat(101) }).success).toBe(false);
 });

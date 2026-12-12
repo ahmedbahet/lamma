@@ -17,6 +17,7 @@ export function MessageTile({
   edit,
   change,
   join,
+  forward,
 }: {
   item: MessageView;
   own: boolean;
@@ -28,6 +29,7 @@ export function MessageTile({
   edit: () => void;
   change: (action: MessageIntent) => void;
   join: () => void;
+  forward: () => void;
 }) {
   const c = useChatCopy();
   return (
@@ -47,6 +49,7 @@ export function MessageTile({
         </a>
       )}
       <p dir="auto">{item.deleted ? c.deleted : item.text}</p>
+      {item.forwarded && <small>{c.forwarded}</small>}
       {item.attachment && <Attachment attachment={item.attachment} disabled={disabled} />}
       {item.interactive === 'gameInvitation' && (
         <Button disabled={disabled || locked} onClick={join}>
@@ -86,6 +89,11 @@ export function MessageTile({
                 {own && Date.now() - +new Date(item.createdAt) < 15 * 60000 && (
                   <Button disabled={disabled} onClick={edit}>
                     {c.edit}
+                  </Button>
+                )}
+                {own && item.text && !item.interactive && !item.attachment && (
+                  <Button disabled={disabled} onClick={forward}>
+                    {c.forward}
                   </Button>
                 )}
                 {canPin && (

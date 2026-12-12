@@ -26,6 +26,8 @@ import { ChatSettings, type Detail } from './settings';
 import { refreshTimeline } from './timeline';
 import { uploadImage } from '../profile/upload-image';
 import { RecordVoice } from './record-voice';
+import { HistorySearch } from './history-search';
+import { ChatPicker } from './chat-picker';
 
 type Page = Awaited<ReturnType<typeof chats.messages>>;
 const noMessages: MessageView[] = [];
@@ -131,6 +133,7 @@ function Conversation({
   const compose = useForm<{ text: string }>();
   const [reply, setReply] = useState<MessageView>();
   const [editing, setEditing] = useState<MessageView>();
+  const [forwarding, setForwarding] = useState<string>();
   const [invalid, setInvalid] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const last = items.at(-1)?.id;
@@ -168,6 +171,25 @@ function Conversation({
         </div>
       </header>
       {!locked && <ChatSettings chat={chat} run={action.mutate} disabled={disabled} />}
+      {!locked && <HistorySearch id={id} disabled={disabled} />}
+      {!locked && forwarding && (
+        <div className="chat-layout">
+          <ChatPicker
+            exclude={id}
+            disabled={disabled}
+            pick={(destinationId) => {
+              const key = clientId();
+              action.mutate(async () => {
+                await chats.forward(id, forwarding, { destinationId, clientId: key });
+                setForwarding(undefined);
+              });
+            }}
+          />
+          <Button disabled={action.isPending} onClick={() => setForwarding(undefined)}>
+            {c.cancel}
+          </Button>
+        </div>
+      )}
       {chat.request && (
         <div className="chat-layout chat-request">
           <strong>{chat.request.incoming ? c.incoming : c.pending}</strong>
@@ -242,6 +264,7 @@ function Conversation({
                   compose.setFocus('text');
                 }}
                 change={(input) => action.mutate(() => chats.change(id, item.id, input))}
+                forward={() => setForwarding(item.id)}
                 join={() =>
                   action.mutate(async () => {
                     const { roomId } = await chats.joinInvitation(id, item.id);

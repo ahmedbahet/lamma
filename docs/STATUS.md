@@ -37,7 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 1. Message attachments through the P02 pipeline, including photo and video limits, compression and poster generation. — Local typecheck, focused lint and 12 unit tests passed. Live authorization and synthetic FFmpeg checks are queued for CI.
 - [x] 2. In-browser voice notes with normalization, waveform, playback speed and a three-minute cap. — Local typecheck, focused lint and six unit tests passed. Portable FFmpeg and Chromium/WebKit journeys are configured for CI.
 - [x] 3. Game invitations, story replies and a virtual gift placeholder. — Stored typed interactions and added authorized room entry without exposing share codes. Local typecheck, focused lint and eight unit tests passed. Story reply and gift creation remain for P13 and P16.
-- [ ] 4. Eligible forwarding and conversation search scoped to permitted history.
+- [x] 4. Eligible forwarding and conversation search scoped to permitted history. — PostgreSQL matches Arabic-normalized authorized batches without a persistent plaintext index. Local typecheck, focused lint and nine unit tests passed.
 - [ ] 5. Message reporting backed by the reports table.
 - [ ] 6. [stretch] GIF picker with a provider interface, disabled pending a licensed provider.
 

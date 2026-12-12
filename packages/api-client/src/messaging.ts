@@ -16,6 +16,9 @@ import {
   messageRequestIntent,
   messageSend,
   invitationRoom,
+  forwardMessage,
+  chatSearchPage,
+  chatSearchQuery,
   openDirectChat,
   type ChatListQuery,
   type ChatPreferenceIntent,
@@ -48,6 +51,14 @@ export const chats = {
     call(path(id) + '/messages', messageAck, messageSend.parse(input)),
   joinInvitation: (id: string, messageId: string) =>
     call(path(id) + '/messages/' + chatId.parse(messageId) + '/join', invitationRoom, {}),
+  searchHistory: (id: string, input: { query: string; before?: number }) =>
+    call(path(id) + '/search', chatSearchPage, chatSearchQuery.parse(input)),
+  forward: (id: string, messageId: string, input: { destinationId: string; clientId: string }) =>
+    call(
+      path(id) + '/messages/' + chatId.parse(messageId) + '/forward',
+      messageAck,
+      forwardMessage.parse(input),
+    ),
   open: (input: OpenDirectChat) => call('chats/direct', chatKey, openDirectChat.parse(input)),
   create: (input: CreateGroupChat) => call('chats/groups', chatKey, createGroupChat.parse(input)),
   group: (id: string, input: GroupChatIntent) =>
