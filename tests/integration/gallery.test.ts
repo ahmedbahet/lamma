@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomUUIDv7 } from 'node:crypto';
 import { fixture } from './profile-fixture';
 import { storage } from '../../packages/config/src/storage';
 import { processAsset } from '../../apps/media-worker/src/processor';
@@ -55,6 +55,38 @@ it('serializes eleven uploads, keeps primary separate and revokes links on priva
     const path = 'media/links/' + assetId + '?variant=display';
     const link = (await (await b.request(path)).json()).data.url.slice(8);
     expect((await b.request(link)).status).toBe(200);
+    const created = await a.request('communities', 'POST', {
+      requestId: randomUUIDv7(),
+      name: 'Photos',
+      description: '',
+      category: '',
+      language: '',
+      rules: '',
+      visibility: 'PRIVATE',
+      imageId: null,
+      coverId: null,
+    });
+    const communityId = (await created.json()).data.id;
+    const communityPath = 'communities/' + communityId;
+    await b.request(communityPath, 'POST', { op: 'join' });
+    await a.request(communityPath, 'POST', { op: 'acceptRequest', userId: b.id });
+    await change({ action: 'edit', assetId, ...details, audience: 'PRIVATE' });
+    expect(
+      (
+        await a.request(communityPath + '/posts', 'POST', {
+          requestId: randomUUIDv7(),
+          kind: 'PHOTO',
+          text: '',
+          assetId,
+        })
+      ).status,
+    ).toBe(200);
+    const communityLink = await b.request(path);
+    expect(communityLink.status).toBe(200);
+    const communityUrl = (await communityLink.json()).data.url.slice(8);
+    expect((await b.request(communityUrl)).status).toBe(200);
+    await b.request(communityPath, 'POST', { op: 'leave' });
+    expect((await b.request(communityUrl)).status).toBe(404);
     await a.request('profiles/me', 'PATCH', {
       audience: 'FRIENDS',
       fields: { gallery: 'FRIENDS' },
