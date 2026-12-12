@@ -37,7 +37,17 @@ export async function publishStream(
   for (const row of rows) {
     const event = await db.$transaction(async (tx) => {
       const userId = row.aggregateId;
-      await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      const recipient = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE
+      `;
+      if (!recipient.length) {
+        // Account deletion can leave queued updates behind. Retire them without blocking the batch.
+        await tx.outboxEvent.updateMany({
+          where: { id: row.id, publishedAt: null },
+          data: { publishedAt: new Date() },
+        });
+        return null;
+      }
       if (row.eventType === events.registered) {
         const claim = await tx.outboxEvent.updateMany({
           where: { id: row.id, publishedAt: null },

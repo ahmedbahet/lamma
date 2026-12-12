@@ -140,10 +140,11 @@ export async function dispatch(db: DB, id: string, providers: Providers) {
       if (!first) return;
       const { userId } = first.notification;
       await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
-      const d = await tx.notificationDelivery.findUniqueOrThrow({
+      const d = await tx.notificationDelivery.findUnique({
         where: { id },
         include: { notification: true },
       });
+      if (!d) return;
       const n = d.notification,
         now = new Date();
       if (d.state !== 'pending' || d.dueAt > now || !ownsResource(userId, n.userId)) return;

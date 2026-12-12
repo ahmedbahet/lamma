@@ -45,12 +45,17 @@ function fixtures() {
     async close() {
       const userId = { in: ids };
       try {
-        await db.outboxEvent.deleteMany({ where: { aggregateId: userId } });
-        await db.conversation.deleteMany({ where: { creatorId: userId } });
-        await db.securityEvent.deleteMany({ where: { userId } });
-        await db.session.deleteMany({ where: { userId } });
-        await db.userProfile.deleteMany({ where: { userId } });
-        await db.user.deleteMany({ where: { id: userId } });
+        await db.$transaction(async (tx) => {
+          for (const id of [...ids].sort()) {
+            await tx.$queryRaw`SELECT id FROM users WHERE id=${id}::uuid FOR UPDATE`;
+          }
+          await tx.outboxEvent.deleteMany({ where: { aggregateId: userId } });
+          await tx.conversation.deleteMany({ where: { creatorId: userId } });
+          await tx.securityEvent.deleteMany({ where: { userId } });
+          await tx.session.deleteMany({ where: { userId } });
+          await tx.userProfile.deleteMany({ where: { userId } });
+          await tx.user.deleteMany({ where: { id: userId } });
+        });
       } finally {
         await db.$disconnect();
       }

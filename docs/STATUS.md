@@ -39,8 +39,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. Ordered recovery after the last confirmed sequence. — Cursor validation, focused lint, types and OpenAPI generation passed. CI covers repeated recovery across pages.
 - [x] 4. Direct and group conversations, membership and history policy. — Focused contract and permission tests, lint, types and OpenAPI generation passed. CI covers membership change, capacity contention and blocks.
 - [x] 5. Limited non-friend message requests. — Request contract tests, focused lint, types and OpenAPI generation passed. CI covers inbox separation, limits, acceptance, decline, block and report.
-- [x] 6. Message actions, preferences, typing and privacy-controlled receipts. — Nine focused tests, lint, types and OpenAPI generation passed. CI covers message actions and private Socket.IO typing delivery.
-- [x] 7. Localized inbox, chat, new chat and group creation screens. — Added Arabic and English text, optimistic sends, reconnection recovery, request and group controls, and authorization for group photos. Local lint, typecheck and 190 unit tests passed. The first browser run found a navigation label mismatch and fixture cleanup errors. Both are corrected for the rerun.
+- [x] 6. Message actions, preferences, typing and privacy-controlled receipts. — Focused tests, lint, types and OpenAPI generation passed. CI covers message actions and private Socket.IO typing delivery. The shared publisher retires queued notifications for deleted accounts so later alerts can proceed.
+- [x] 7. Localized inbox, chat, new chat and group creation screens. — Added Arabic and English text, optimistic sends, reconnection recovery, request and group controls, and authorization for group photos. Local lint, typecheck, 190 unit tests and the web build passed. Both P11 browser journeys passed after the label and fixture fixes. The full suite is rerunning after the shared login-alert failure.
 
 ## P10 completed steps
 

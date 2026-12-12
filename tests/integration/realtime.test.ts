@@ -54,6 +54,46 @@ it('denies forged sessions and origins, ignores guessed rooms and disconnects on
 import { randomUUIDv7 } from 'node:crypto';
 import { chatTyping, events, type DurableEvent } from '../../packages/event-contracts/src';
 import { publishStream, startStream } from '../../apps/worker/src/stream';
+it('retires notifications addressed to a deleted account before publishing later alerts', async () => {
+  const f = await fixture();
+  const missing = randomUUIDv7();
+  const active = await f.account();
+  try {
+    const expired = await f.db.outboxEvent.create({
+      data: {
+        aggregateId: missing,
+        correlationId: randomUUIDv7(),
+        eventType: events.notificationCreated,
+        schemaVersion: 1,
+        payload: { id: randomUUIDv7() },
+      },
+    });
+    await f.db.outboxEvent.create({
+      data: {
+        aggregateId: active.id,
+        correlationId: randomUUIDv7(),
+        eventType: events.newLogin,
+        schemaVersion: 1,
+        payload: {},
+      },
+    });
+    const seen: string[] = [];
+    const send = async (event: DurableEvent) => {
+      seen.push(event.aggregateId);
+    };
+    await publishStream(f.db, send, missing);
+    expect(seen).toEqual([]);
+    expect(
+      (await f.db.outboxEvent.findUniqueOrThrow({ where: { id: expired.id } })).publishedAt,
+    ).toBeInstanceOf(Date);
+    await publishStream(f.db, send, active.id);
+    expect(seen).toEqual([active.id]);
+  } finally {
+    await f.db.outboxEvent.deleteMany({ where: { aggregateId: { in: [missing, active.id] } } });
+    await f.close();
+  }
+}, 20000);
+
 it('sends expiring typing hints only to active, unblocked conversation peers', async () => {
   const f = await gatewayFixture();
   const users = await Promise.all([f.account(), f.account(), f.account(), f.account()]);
