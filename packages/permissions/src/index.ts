@@ -50,6 +50,16 @@ export type Resource = {
   audience?: 'PUBLIC' | 'PRIVATE' | 'FRIENDS';
   friends?: boolean;
 };
+export function canAccessConversation(
+  actor: Subject,
+  member: { userId: string; removedAt: Date | null } | null,
+  blocked = false,
+) {
+  return (
+    !!member && member.removedAt === null && ownsResource(actor.id, member.userId) &&
+    !blocked && mayUseFeature(actor, 'messages')
+  );
+}
 export function allows(actor: Subject, action: Action, r: Resource) {
   if (!actor.id || !r.ownerId || r.blocked || !mayUseFeature(actor, action)) return false;
   const self = ownsResource(actor.id, r.ownerId);

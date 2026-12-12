@@ -1,0 +1,7 @@
+# Messaging core
+
+- PostgreSQL owns message order, membership and idempotency. Persistent sequence numbers are never reused.
+- Message text uses authenticated AES-256-GCM with conversation, sender and client IDs bound to the ciphertext.
+- Production requires a stable 32-byte base64url `MESSAGING_ENCRYPTION_KEY` managed separately from database and session credentials.
+- Development derives a separate key from the mock session configuration. Preserve the configured key for existing data.
+- Socket and notification events only prompt an authenticated refresh or display a generic notification. They carry no message text.

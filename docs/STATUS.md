@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Messaging tables, constraints and migration. — Prisma generation, migration diff, focused lint and types passed. PostgreSQL constraint tests are queued for private CI.
-- [ ] 2. Transactional send, idempotency, sequencing and offline notification.
+- [x] 2. Transactional send, idempotency, sequencing and offline notification. — Encryption and tamper tests, focused lint, types and OpenAPI generation passed. HTTP contention and outbox delivery are covered in CI.
 - [ ] 3. Ordered recovery after the last confirmed sequence.
 - [ ] 4. Direct and group conversations, membership and history policy.
 - [ ] 5. Limited non-friend message requests.

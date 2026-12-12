@@ -9,6 +9,7 @@ import { defaults, preferences, type Preferences } from '@lamma/validation';
 import { allows, mayUseFeature, ownsResource } from '@lamma/permissions';
 import type { Transaction, database } from '@lamma/database';
 import type { Providers } from './providers';
+import { currentChatRecipient } from './chat-delivery';
 
 export function eligible(p: Preferences, category: string, conversationId?: string | null) {
   return (
@@ -42,6 +43,17 @@ async function permitted(
   if (!eligible(p, category, conversationId) || !['RESTRICTED', 'ACTIVE'].includes(user.state))
     return;
   if (category !== 'security' && !mayUseFeature(user, 'notify')) return;
+  if (category === 'messaging' && conversationId && actorId) {
+    const member = await currentChatRecipient(tx, userId, conversationId, actorId);
+    const now = new Date();
+    if (
+      !member ||
+      member.preference?.muted ||
+      (member.preference?.mutedUntil && member.preference.mutedUntil > now) ||
+      ['DECLINED', 'REPORTED'].includes(member.conversation.request?.status ?? '')
+    )
+      return;
+  }
   if (actorId) {
     const blocked = !!(await tx.userBlock.findFirst({
       where: {

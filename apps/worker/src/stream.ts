@@ -1,6 +1,13 @@
 import { materialize } from './notifications';
 import { Redis } from 'ioredis';
-import { durableEvent, events, streamChannel, type DurableEvent } from '@lamma/event-contracts';
+import {
+  chatChangeSource,
+  durableEvent,
+  events,
+  streamChannel,
+  type DurableEvent,
+} from '@lamma/event-contracts';
+import { currentChatRecipient } from './chat-delivery';
 import type { database } from '@lamma/database';
 import { log } from '@lamma/observability';
 
@@ -19,6 +26,7 @@ export async function publishStream(
           events.newLogin,
           events.notificationCreated,
           events.notificationRequested,
+          events.chatChanged,
         ],
       },
       aggregateId: recipient,
@@ -64,6 +72,17 @@ export async function publishStream(
         if (claim.count) await materialize(tx, row);
         return null;
       }
+      const chat = row.eventType === events.chatChanged;
+      if (chat) {
+        const { conversationId, actorId, sequence } = chatChangeSource.parse(row.payload);
+        if (!(await currentChatRecipient(tx, userId, conversationId, actorId, sequence))) {
+          await tx.outboxEvent.updateMany({
+            where: { id: row.id, publishedAt: null },
+            data: { publishedAt: new Date() },
+          });
+          return null;
+        }
+      }
       const saved = await tx.userEvent.findUnique({ where: { eventId: row.id } });
       if (saved) return durableEvent.parse(saved.envelope);
       if (row.eventType === events.newLogin) await materialize(tx, row);
@@ -79,7 +98,7 @@ export async function publishStream(
         correlationId: row.correlationId,
         schemaVersion: row.schemaVersion,
         occurredAt: row.occurredAt.toISOString(),
-        payload: row.payload,
+        payload: chat ? {} : row.payload,
         eventType: row.eventType,
         sequence,
       });
