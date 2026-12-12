@@ -28,6 +28,8 @@ export interface GameModule<S, A, V> {
   nextRound?(state: S): S;
   allAnswered?(state: S): boolean;
   continueRound?(state: S, ctx: Context): S | null;
+  activeDelay?(state: S, config: GameConfig): number;
+  publicDeadline?(state: S, deadline: number | null): number | null;
   getPlayerView(state: S, playerId: string): V;
   getResult(state: S): GameResult | null;
 }
@@ -130,7 +132,7 @@ export function tick<S, A, V>(game: GameModule<S, A, V>, frame: Frame<S>, clock:
   };
   switch (frame.phase) {
     case 'COUNTDOWN':
-      advance('ROUND_ACTIVE', frame.config.timerMs);
+      advance('ROUND_ACTIVE', game.activeDelay?.(next.state, frame.config) ?? frame.config.timerMs);
       break;
     case 'ROUND_ACTIVE':
       {

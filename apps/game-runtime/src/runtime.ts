@@ -113,7 +113,9 @@ export async function playerSnapshot(tx: Transaction, id: string, sessionId: str
     stateVersion: frame.stateVersion,
     round: frame.round,
     phase: frame.phase,
-    deadline: frame.deadline,
+    deadline:
+      game.publicDeadline?.(frame.state, frame.deadline) ??
+      (game.publicDeadline ? null : frame.deadline),
     view: game.getPlayerView(frame.state, member.id),
   };
 }
