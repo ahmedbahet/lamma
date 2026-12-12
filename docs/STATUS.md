@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P10
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -18,7 +18,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P07 | Games B: social games | DONE_WITH_ISSUES | [PR #8](https://github.com/ahmedbahet/lamma/pull/8) · Phase acceptance passed. Production prompt review remains pending. |
 | P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
-| P10 | Friendships, discovery, communities, search | TODO | |
+| P10 | Friendships, discovery, communities, search | IN_PROGRESS | |
 | P11 | Messaging core | TODO | |
 | P12 | Chat media, voice notes, search | TODO | |
 | P13 | Stories, home feed | TODO | |
@@ -34,7 +34,12 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. Friendships: canonical pair table, requests with the §8.3 lifecycle, rate limits and resend cooldown.
+- [ ] 2. Blocking wired into friendships, discovery and invites through permissions.
+- [ ] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring.
+- [ ] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans.
+- [ ] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes.
+- [ ] 6. Localized discovery, friends, communities and search screens.
 
 ## P09 completed steps
 
