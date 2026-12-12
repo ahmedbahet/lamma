@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Local unit, lint and typecheck passed; CI passed updated live filtering and PostgreSQL-ranked pagination tests.
 - [x] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — CI passed membership, moderation, hidden-profile and cursor pagination tests.
 - [x] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes. — Local lint and typecheck passed; CI passed normalized search and hidden-creator tests. Linked existing localization for bilingual game titles.
-- [x] 6. Localized discovery, friends, communities and search screens. — State tests and focused Arabic mobile discovery, friendship, community posting and search journey passed.
+- [ ] 6. Localized discovery, friends, communities and search screens. — Focused journey passed; the full suite hit a five-second community navigation timeout, now raised to 30 seconds and awaiting CI.
 
 ## P09 completed steps
 

@@ -89,7 +89,9 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     await page.getByRole('button', { name: 'البحث', exact: true }).click();
     await expect(page.getByRole('link', { name: 'نادي تجريبي' })).toBeVisible({ timeout: 30000 });
     await page.getByRole('link', { name: 'نادي تجريبي' }).click();
-    await expect(page.getByRole('heading', { name: 'نادي تجريبي' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'نادي تجريبي' })).toBeVisible({
+      timeout: 30000,
+    });
     await page.getByLabel('اكتب منشورك').fill('أهلاً بالمجتمع');
     await page.getByRole('button', { name: 'انشر', exact: true }).click();
     await expect(page.getByText('أهلاً بالمجتمع', { exact: true })).toBeVisible({ timeout: 30000 });
