@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. Discovery filters and rule-based suggestions with privacy and block filters before scoring. — Local unit, lint and typecheck passed; CI passed updated live filtering and PostgreSQL-ranked pagination tests.
 - [ ] 4. Communities, memberships, roles, posts, comments, reactions, invites and bans. — Local checks passed after cursor pagination; updated live tests await CI.
 - [x] 5. Permission-filtered universal search with normalized fields and pg_trgm indexes. — Local lint and typecheck passed; CI passed normalized search and hidden-creator tests. Linked existing localization for bilingual game titles.
-- [ ] 6. Localized discovery, friends, communities and search screens. — Local state tests, targeted lint and typecheck passed. First CI mobile journey could not find the expected discovery card; a targeted rerun with response diagnostics is pending.
+- [ ] 6. Localized discovery, friends, communities and search screens. — Local state tests, targeted lint and typecheck passed. The targeted browser run identified missing web proxy routes for P10; routes were added and a rerun is pending.
 
 ## P09 completed steps
 

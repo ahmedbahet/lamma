@@ -14,6 +14,10 @@ export default {
       'realtime',
       'rooms',
       'matches',
+      'friendships',
+      'discover',
+      'communities',
+      'search',
     ].map((name) => ({
       source: '/api/v1/' + name + '/:path*',
       destination: api + '/api/v1/' + name + '/:path*',
