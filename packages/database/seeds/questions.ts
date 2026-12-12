@@ -1,7 +1,8 @@
 import type { Transaction } from '../src';
 import { questions } from '../../game-modules/egyptian-trivia/content';
 import { fixtureQuestions, p06Slugs } from '../../game-modules/p06-fixtures';
-import { skillCatalog } from '../../game-modules/registry';
+import { wordFixtures } from '../../game-modules/party-words';
+import { partyCatalog, skillCatalog } from '../../game-modules/registry';
 import { socialCatalog } from '../../game-modules/social-content';
 import { socialFixtures } from '../../game-modules/social-fixtures';
 export const seeds: {
@@ -101,6 +102,7 @@ export async function seedGames(tx: Transaction) {
   for (const { id: slug, minPlayers, maxPlayers, guestsAllowed } of [
     ...p06Slugs.map((id) => ({ id, minPlayers: 2, maxPlayers: 8, guestsAllowed: true })),
     ...socialCatalog,
+    ...partyCatalog,
   ]) {
     const { id: definitionId } = await tx.gameDefinition.upsert({
       where: { slug },
@@ -112,16 +114,19 @@ export async function seedGames(tx: Transaction) {
       skipDuplicates: true,
     });
     const legacy = (p06Slugs as readonly string[]).includes(slug);
-    const prefix = legacy ? 'p06-' : `p07-${slug}-`;
+    const words = partyCatalog.some(({ id }) => id === slug);
+    const prefix = legacy ? 'p06-' : `${words ? 'p09' : 'p07'}-${slug}-`;
     const fixtures = legacy
       ? p06Slugs.flatMap((id) => (id === slug ? fixtureQuestions(id) : []))
-      : socialFixtures(slug);
+      : words
+        ? wordFixtures
+        : socialFixtures(slug);
     const created = await tx.questionBank.createManyAndReturn({
       data: fixtures.map((q) => ({
         definitionId,
         importKey: prefix + q.id,
         status: 'pending_review',
-        category: q.category,
+        category: typeof q.category === 'string' ? q.category : 'household',
         difficulty: 'difficulty' in q ? String(q.difficulty) : 'easy',
         source: 'Synthetic test fixture',
       })),

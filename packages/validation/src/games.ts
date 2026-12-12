@@ -5,6 +5,7 @@ export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
 export const roomSettings = z.strictObject({
+  impostorRule: z.enum(['elimination', 'lastGuess']).optional(),
   accuracyOnly: z.boolean().optional(),
   contentLocale: z.enum(['ar-EG', 'en']).optional(),
   limit: z.int().min(1).max(100),
@@ -181,6 +182,23 @@ export const partyView = z.strictObject({
     })
     .optional(),
 });
+const bilingual = z.strictObject({ ar: z.string(), en: z.string() });
+const seatText = z.strictObject({ seat: z.int().positive(), text: z.string().max(80) });
+export const impostorView = z.strictObject({
+  scores: matchResults.shape.scores,
+  impostor: z.strictObject({
+    stage: z.enum(['clue', 'discussion', 'vote', 'guess', 'reveal']),
+    role: z.enum(['impostor', 'crew']),
+    word: bilingual.optional(),
+    category: bilingual,
+    clues: z.array(seatText).max(12),
+    remarks: z.array(seatText).max(12),
+    candidates: z.array(z.int().positive()).max(12),
+    answered: z.boolean(),
+  }),
+});
+export type ImpostorView = z.infer<typeof impostorView>;
+
 export const skillView = z.union([
   z.strictObject({
     board: z.array(z.string().nullable()),

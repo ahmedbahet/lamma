@@ -16,7 +16,11 @@ export async function questionContent(
             { status: 'approved' },
             {
               status: 'pending_review',
-              OR: [{ importKey: { startsWith: 'p06-' } }, { importKey: { startsWith: 'p07-' } }],
+              OR: [
+                { importKey: { startsWith: 'p06-' } },
+                { importKey: { startsWith: 'p07-' } },
+                { importKey: { startsWith: 'p09-' } },
+              ],
               source: 'Synthetic test fixture',
             },
           ],

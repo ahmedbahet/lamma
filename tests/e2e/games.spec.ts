@@ -494,3 +494,35 @@ for (const slug of [
     );
   });
 }
+
+test('Arabic mobile match secret impostor', async ({ browser, page }) => {
+  test.setTimeout(180000);
+  const peers = await Promise.all(
+    Array.from({ length: 3 }, () => browser.newPage({ viewport: { width: 390, height: 844 } })),
+  );
+  const players = [page, ...peers];
+  await socialMatch(
+    players,
+    'secret-impostor',
+    async () => {
+      await expect(page.getByRole('heading', { name: 'اكتب تلميح' })).toBeVisible();
+      const roles = await Promise.all(
+        players.map((p) =>
+          p.getByRole('heading', { name: /إنت المندس|إنت من الفريق/ }).textContent(),
+        ),
+      );
+      expect(roles.filter((role) => role === 'إنت المندس')).toHaveLength(1);
+      const spy = players[roles.indexOf('إنت المندس')]!;
+      await expect(spy.getByText('حاجات في البيت', { exact: true })).toBeVisible();
+      await page.getByLabel('اكتب تلميح').fill('مفيد');
+      await button(page, 'اكتب تلميح').click();
+      await expect(page.getByText('مفيد', { exact: true })).toBeVisible({ timeout: 12000 });
+      await expect(page.getByRole('heading', { name: 'صوّت على المندس' })).toBeVisible({
+        timeout: 12000,
+      });
+      await page.getByRole('button', { name: /لاعب/ }).first().click();
+    },
+    undefined,
+    7000,
+  );
+});

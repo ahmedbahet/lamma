@@ -32,6 +32,7 @@ const slugs = [
   'four-in-a-row',
   'memory-match',
   'word-challenge',
+  'secret-impostor',
   'quick-reflex',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
@@ -44,12 +45,14 @@ const playerLimits: Record<string, { min: number; max: number }> = {
   xo: { min: 2, max: 2 },
   'four-in-a-row': { min: 2, max: 2 },
   'memory-match': { min: 2, max: 4 },
+  'secret-impostor': { min: 4, max: 12 },
   'quick-reflex': { min: 2, max: 6 },
 };
 const limits = (slug: string) => playerLimits[slug] ?? { min: 2, max: 8 };
 function description(c: (typeof gameCopy)['en'], slug: string) {
   if (['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(slug))
     return c.skillGame;
+  if (slug === 'secret-impostor') return c.impostorGame;
   if (slug === 'compatibility') return c.compatibilityGame;
   if (slug === 'most-likely-to') return c.likelyGame;
   if (slug === 'would-you-rather') return c.ratherGame;
@@ -140,6 +143,7 @@ export function Create({ slug }: { slug?: string }) {
   const { c, locale } = useCopy(),
     router = useRouter();
   const [game, setGame] = useState(choose(slug)),
+    [impostorRule, setImpostorRule] = useState<'elimination' | 'lastGuess'>('elimination'),
     [accuracy, setAccuracy] = useState(false),
     [category, setCategory] = useState(''),
     request = useRef('');
@@ -154,9 +158,14 @@ export function Create({ slug }: { slug?: string }) {
           rounds:
             game === slugs[0]
               ? 10
-              : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
-                    game,
-                  )
+              : [
+                    'xo',
+                    'four-in-a-row',
+                    'memory-match',
+                    'word-challenge',
+                    'quick-reflex',
+                    'secret-impostor',
+                  ].includes(game)
                 ? 1
                 : 2,
           timerMs: ['xo', 'four-in-a-row', 'memory-match'].includes(game)
@@ -172,6 +181,7 @@ export function Create({ slug }: { slug?: string }) {
           chat: false,
           spectators: false,
           accuracyOnly: accuracy,
+          ...(game === 'secret-impostor' && { impostorRule }),
         },
       }),
     onSuccess: (r) => {
@@ -221,6 +231,21 @@ export function Create({ slug }: { slug?: string }) {
                   <option value="creative">{c.creativePrompts}</option>
                 </>
               )}
+            </select>
+          </label>
+        )}
+        {game === 'secret-impostor' && (
+          <label>
+            {c.impostorRule}
+            <select
+              className="input"
+              value={impostorRule}
+              onChange={(e) =>
+                setImpostorRule(e.target.value === 'lastGuess' ? 'lastGuess' : 'elimination')
+              }
+            >
+              <option value="elimination">{c.elimination}</option>
+              <option value="lastGuess">{c.lastGuess}</option>
             </select>
           </label>
         )}

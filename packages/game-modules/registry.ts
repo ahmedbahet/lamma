@@ -36,6 +36,21 @@ import { quickReflex } from './quick-reflex';
 import { createWordChallenge } from './word-challenge';
 import { developmentDictionary, developmentLetterSets } from './word-challenge/fixtures';
 
+import { createSecretImpostor } from './secret-impostor';
+import { secretWord } from './party-words';
+
+export const partyCatalog = [
+  {
+    id: 'secret-impostor',
+    minPlayers: 4,
+    maxPlayers: 12,
+    minutes: 15,
+    guestsAllowed: true,
+    ranked: false,
+    categories: ['social'],
+  },
+];
+
 export const skillCatalog = [
   {
     id: 'xo',
@@ -111,6 +126,7 @@ const choiceQuestion = z
     (q) => new Set(q.options.map((o) => o.id)).size === 4 && q.options.some((o) => o.id === q.key),
   );
 export function gameWithQuestions(slug: string, data: unknown[]): Module {
+  if (slug === 'secret-impostor') return createSecretImpostor(z.array(secretWord).parse(data));
   if (slug === 'bluff-master') return createBluffMaster(z.array(bluffPrompt).parse(data));
   if (slug === 'truth-or-dare') return createTruthOrDare(z.array(truthPrompt).parse(data));
   if (slug === 'would-you-rather') return createWouldYouRather(z.array(choicePrompt).parse(data));
@@ -134,8 +150,10 @@ export function gameWithQuestions(slug: string, data: unknown[]): Module {
   throw Error('UNAVAILABLE');
 }
 export const needsQuestions = (slug: string) =>
-  (p06Slugs as readonly string[]).includes(slug) || socialCatalog.some((game) => game.id === slug);
+  (p06Slugs as readonly string[]).includes(slug) ||
+  [...socialCatalog, ...partyCatalog].some((game) => game.id === slug);
 export const catalog = [
+  ...partyCatalog,
   ...skillCatalog,
   ...socialCatalog,
   ...p06Slugs.map((id) => ({
@@ -169,6 +187,6 @@ export const catalog = [
 register(trivia);
 register(friends);
 for (const slug of p06Slugs) register(gameWithQuestions(slug, []));
-for (const { id } of socialCatalog) register(gameWithQuestions(id, []));
+for (const { id } of [...socialCatalog, ...partyCatalog]) register(gameWithQuestions(id, []));
 
 for (const game of [xo, fourInARow, memoryMatch, word, quickReflex]) register(game);
