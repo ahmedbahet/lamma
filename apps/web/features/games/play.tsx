@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useContext, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { gameEvents as e } from '@lamma/event-contracts';
 import {
   gameDelivery,
@@ -50,7 +51,9 @@ export function Play({ room }: { room: RoomView }) {
     [now, setNow] = useState(0),
     [pending, setPending] = useState<number>(),
     [text, setText] = useState(''),
+    [bluffFailed, setBluffFailed] = useState(false),
     [offline, setOffline] = useState(false);
+  const bluffSubmission = useRef<string | null>(null);
   useEffect(() => {
     if (!socket) return;
     const sync = () => {
@@ -68,6 +71,11 @@ export function Play({ room }: { room: RoomView }) {
         return;
       const p = parsed.data.payload;
       if (p.scope !== 'match') return;
+      if (p.actionId && p.actionId === bluffSubmission.current) {
+        bluffSubmission.current = null;
+        setBluffFailed(false);
+        setText('');
+      }
       if (p.phase === 'RESULTS_PERSISTED') {
         router.replace('/results/' + id);
         return;
@@ -98,8 +106,23 @@ export function Play({ room }: { room: RoomView }) {
   const send = (action: object) => {
     if (!socket?.connected) return;
     setPending(stateVersion);
-    socket.emit(e.submit, gameSubmit.parse(envelope(e.submit, id, { action, stateVersion })));
-    setTimeout(() => setPending((p) => (p === stateVersion ? undefined : p)), 1200);
+    const event = gameSubmit.parse(envelope(e.submit, id, { action, stateVersion }));
+    const sendingBluff = v.bluff?.stage === 'bluff' && 'text' in action;
+    if (sendingBluff) {
+      bluffSubmission.current = event.eventId;
+      setBluffFailed(false);
+    }
+    socket.emit(e.submit, event);
+    setTimeout(
+      () => {
+        setPending((p) => (p === stateVersion ? undefined : p));
+        if (bluffSubmission.current === event.eventId) {
+          bluffSubmission.current = null;
+          setBluffFailed(true);
+        }
+      },
+      sendingBluff ? 2500 : 1200,
+    );
   };
   const active = phase === 'ROUND_ACTIVE',
     remaining = Math.max(0, Math.min(room.settings.timerMs, (deadline ?? 0) - now));
@@ -151,6 +174,11 @@ export function Play({ room }: { room: RoomView }) {
               (v.social?.message ? c[v.social.message] : c.pickPrompt)}
           </h2>
           {v.social?.message && (v.ar || v.en) && <p>{c[v.social.message]}</p>}
+          {v.social?.message === 'leftPoll' && (
+            <Link className="button" href="/games">
+              {t('games')}
+            </Link>
+          )}
           {v.social?.summary && <SimilaritySummary summary={v.social.summary} />}
           {v.bluff?.stage === 'bluff' && <p>{c.bluffWrite}</p>}
           {v.bluff?.stage === 'vote' && <p>{c.bluffVote}</p>}
@@ -163,6 +191,7 @@ export function Play({ room }: { room: RoomView }) {
             {v.social?.options?.map((option) => (
               <Button
                 key={option.id}
+                data-poll-choice={option.id}
                 data-seat={option.seat ? option.id : undefined}
                 disabled={locked}
                 onClick={() => send({ option: option.id })}
@@ -200,7 +229,7 @@ export function Play({ room }: { room: RoomView }) {
                 event.preventDefault();
                 if (text.trim()) {
                   send({ text });
-                  setText('');
+                  if (!v.bluff) setText('');
                 }
               }}
             >
@@ -215,6 +244,9 @@ export function Play({ room }: { room: RoomView }) {
               <Button type="submit" disabled={locked || !text.trim()}>
                 {c.submitAnswer}
               </Button>
+              {v.bluff && bluffFailed && !v.answered && active && (
+                <p role="alert">{c.bluffRejected}</p>
+              )}
             </form>
           )}
           {room.slug === 'riddles' && active && !v.hint && (

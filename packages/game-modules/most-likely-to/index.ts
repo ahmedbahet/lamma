@@ -10,6 +10,7 @@ type State = {
   index: number;
   stage: 'preferences' | 'vote' | 'reveal';
   nominated: Record<string, boolean>;
+  left: string[];
   votes: Record<string, string>;
   scores: Record<string, number>;
   polls: PollResult[];
@@ -24,6 +25,14 @@ function nominees(state: State): Omit<PollOption, 'votes'>[] {
 function view(state: State, player: string) {
   const { ar, en } = state.deck[state.index]!;
   const waiting = state.stage === 'preferences';
+  if (state.left.includes(player))
+    return {
+      ar,
+      en,
+      scores: state.scores,
+      answered: true,
+      social: { controls: [], options: [], message: 'leftPoll' },
+    };
   const options = waiting ? [] : (state.polls[state.index]?.options ?? nominees(state));
   const answered = Object.hasOwn(waiting ? state.nominated : state.votes, player);
   const controls = [];
@@ -33,6 +42,7 @@ function view(state: State, player: string) {
     if (!answered) controls.push('skip');
     if (state.nominated[player]) controls.push('optOut');
   }
+  if (state.stage !== 'reveal') controls.push('leavePoll');
   return {
     ar,
     en,
@@ -57,6 +67,7 @@ export function createMostLikelyTo(
         index: 0,
         stage: 'preferences',
         nominated: {},
+        left: [],
         votes: {},
         polls: [],
         scores: Object.fromEntries(players.map(({ id }) => [id, 0])),
@@ -77,6 +88,22 @@ export function createMostLikelyTo(
     },
     applyAction(state, player, raw) {
       const { option } = vote.parse(raw);
+      if (option === 'leavePoll') {
+        return {
+          ...state,
+          left: [...state.left, player],
+          nominated: { ...state.nominated, [player]: false },
+          votes: Object.fromEntries(
+            Object.entries(state.votes).filter(
+              ([voter, target]) => voter !== player && target !== player,
+            ),
+          ),
+          polls: state.polls.map((poll) => ({
+            ...poll,
+            options: poll.options.filter(({ id }) => id !== player),
+          })),
+        };
+      }
       if (state.stage === 'preferences')
         return {
           ...state,
@@ -97,8 +124,10 @@ export function createMostLikelyTo(
       return { ...state, votes: { ...state.votes, [player]: option } };
     },
     allAnswered: (state) =>
-      state.players.every((player) =>
-        Object.hasOwn(state.stage === 'preferences' ? state.nominated : state.votes, player),
+      state.players.every(
+        (player) =>
+          state.left.includes(player) ||
+          Object.hasOwn(state.stage === 'preferences' ? state.nominated : state.votes, player),
       ),
     continueRound: (state) => (state.stage === 'preferences' ? { ...state, stage: 'vote' } : null),
     onDeadline(state) {

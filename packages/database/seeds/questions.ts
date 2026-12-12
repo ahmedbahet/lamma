@@ -100,7 +100,7 @@ export async function seedGames(tx: Transaction) {
       skipDuplicates: true,
     });
     const legacy = (p06Slugs as readonly string[]).includes(slug);
-    const prefix = legacy ? 'p06-' : 'p07-';
+    const prefix = legacy ? 'p06-' : `p07-${slug}-`;
     const fixtures = legacy
       ? p06Slugs.flatMap((id) => (id === slug ? fixtureQuestions(id) : []))
       : socialFixtures(slug);
@@ -116,11 +116,13 @@ export async function seedGames(tx: Transaction) {
       skipDuplicates: true,
     });
     await tx.questionTranslation.createMany({
-      data: created.map((q) => ({
-        questionId: q.id,
-        locale: 'ar-EG',
-        content: fixtures.find((item) => prefix + item.id === q.importKey)!,
-      })),
+      data: created.flatMap((q) =>
+        (legacy ? ['ar-EG'] : ['ar-EG', 'en']).map((locale) => ({
+          questionId: q.id,
+          locale,
+          content: fixtures.find((item) => prefix + item.id === q.importKey)!,
+        })),
+      ),
     });
   }
 }

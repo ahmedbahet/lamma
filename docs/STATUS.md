@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. `would-you-rather`: private votes and aggregate reveal. — Both player-count simulations passed, including private views, duplicate vote rejection, deterministic replay and aggregate-only results.
 - [x] 4. `most-likely-to`: group votes, aggregate reveal and nomination opt-out. — The 3- and 15-player simulations, lint and typecheck passed. Silence defaults to no nomination and withdrawal removes existing votes for that seat.
 - [x] 5. `compatibility`: two consenting players, independent answers, per-question decline, finished summary and share opt-in. — Five consent, replay, timeout and sharing simulations passed with lint and typecheck. Restricted to private two-account rooms.
-- [ ] 6. Pending-review prompt seeds and basic profanity/abuse filter hook.
+- [x] 6. Pending-review prompt seeds and basic profanity/abuse filter hook. — Sixteen original bilingual prompts are seeded for development. Added HTTP/runtime coverage for production approval gating and unit coverage for Arabic and English text filtering.
 
 ## P06 completed steps
 

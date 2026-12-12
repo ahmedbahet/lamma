@@ -388,7 +388,7 @@ export function Results({ id }: { id: string }) {
             ))}
           </Card>
         ))
-      ) : (
+      ) : !q.data.unscored ? (
         <Card>
           {ranking.map(({ id, score, i }, rank) => (
             <div key={id} className="row">
@@ -401,7 +401,7 @@ export function Results({ id }: { id: string }) {
             </div>
           ))}
         </Card>
-      )}
+      ) : null}
       {!q.data.compatibility && <Share id={id} />}
       <Link href="/games">{t('games')}</Link>
     </section>

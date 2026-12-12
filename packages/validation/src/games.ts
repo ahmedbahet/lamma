@@ -104,6 +104,7 @@ export const similaritySummary = z.strictObject({
 });
 export const matchResults = z.strictObject({
   scores: z.record(gameId, z.number().finite()),
+  unscored: z.literal(true).optional(),
   compatibility: z
     .strictObject({
       summary: similaritySummary.nullable(),
@@ -151,6 +152,7 @@ export const partyView = z.strictObject({
           'skip',
           'joinNominations',
           'optOut',
+          'leavePoll',
           'consentYes',
           'consentNo',
           'shareYes',
@@ -161,6 +163,7 @@ export const partyView = z.strictObject({
       message: z
         .enum([
           'nominationPrompt',
+          'leftPoll',
           'compatibilityConsent',
           'compatibilityShare',
           'compatibilityFinished',

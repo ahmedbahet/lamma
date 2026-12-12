@@ -8,6 +8,7 @@ export type GameResult = {
   scores: Record<string, number>;
   polls?: PollResult[];
   compatibility?: CompatibilityResult;
+  unscored?: true;
 };
 export type ValidationResult = { valid: true } | { valid: false; reason: string };
 export type Context = {

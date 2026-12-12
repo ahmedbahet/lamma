@@ -5,6 +5,29 @@ import { socialFixtures } from '../../social-fixtures';
 import { socialPrompt } from '../../social-content';
 
 const game = createMostLikelyTo(socialFixtures('most-likely-to').map((p) => socialPrompt.parse(p)));
+it('removes a player who leaves before the nomination ballot opens', () => {
+  const players = ['first', 'second', 'third'].map((id) => ({ id }));
+  let frame = initialize(game, { rounds: 1, timerMs: 1000 }, players, 4, () => 0);
+  frame = tick(game, frame, () => 3000);
+  for (const option of ['joinNominations', 'leavePoll']) {
+    frame = submit(
+      game,
+      frame,
+      {
+        playerId: 'first',
+        action: { option },
+        stateVersion: frame.stateVersion,
+        actionId: option,
+      },
+      new Set(),
+      () => 3001,
+    );
+  }
+  frame = tick(game, frame, () => 4000);
+  expect(game.getPlayerView(frame.state, 'second').social.options).toEqual([]);
+  expect(game.getPlayerView(frame.state, 'first').social.message).toBe('leftPoll');
+});
+
 it.each([3, 15])('replays %d players with opt-outs absent from picks and results', (size) => {
   const players = Array.from({ length: size }, (_, i) => ({ id: String(i) }));
   const first = initialize(game, { rounds: 1, timerMs: 1000 }, players, 30, () => 0);

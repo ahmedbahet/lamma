@@ -24,7 +24,11 @@ function view(state: State, player: string) {
   const answered = Object.hasOwn(state.responses, player);
   const prompt = state.stage === 'answer' ? state.deck[state.index]! : null;
   const controls = answered
-    ? []
+    ? state.stage === 'consent' && state.responses[player] === 'consentYes'
+      ? ['consentNo']
+      : state.stage === 'share' && state.responses[player] === 'shareYes'
+        ? ['shareNo']
+        : []
     : {
         consent: ['consentYes', 'consentNo'],
         answer: ['skip'],
@@ -84,8 +88,9 @@ export function createCompatibility(
       if (!parsed.success) return { valid: false, reason: 'INVALID' };
       const { option } = parsed.data;
       const { answered, social } = view(state, player);
+      if (social.controls.includes(option)) return { valid: true };
       if (answered) return { valid: false, reason: 'TURN' };
-      return social.controls.includes(option) || social.options?.some(({ id }) => id === option)
+      return social.options?.some(({ id }) => id === option)
         ? { valid: true }
         : { valid: false, reason: 'INVALID' };
     },

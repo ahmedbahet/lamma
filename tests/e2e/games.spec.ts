@@ -183,16 +183,17 @@ test('Arabic mobile match compatibility', async ({ browser, page }) => {
   await socialMatch([page, peer], 'compatibility', async () => {
     await button(page, 'موافق ألعب').click({ timeout: 12000 });
     await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
-    await expect(page.locator('.choices button')).toHaveCount(0);
+    await expect(button(page, 'مش عايز ألعب')).toBeVisible();
+    await expect(page.locator('.choices [data-poll-choice]')).toHaveCount(0);
     await button(peer, 'موافق ألعب').click();
-    await page.locator('.choices button').last().click({ timeout: 12000 });
+    await page.locator('[data-poll-choice="b"]').click({ timeout: 12000 });
     await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
     await expect(peer.getByText('ملخص اختياراتكم')).toHaveCount(0);
-    await peer.locator('.choices button').last().click();
+    await peer.locator('[data-poll-choice="b"]').click();
     await expect(page.getByTestId('match')).toHaveAttribute('data-round', '2', { timeout: 12000 });
     await button(page, 'عدّي').click({ timeout: 12000 });
     await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
-    await peer.locator('.choices button').last().click();
+    await peer.locator('[data-poll-choice="b"]').click();
     await expect(page.getByText('اختيارات متشابهة 1')).toBeVisible();
     await expect(page.getByText('أسئلة اتعدّت 1')).toBeVisible();
     await button(page, 'موافق على نسخ الملخص').click();

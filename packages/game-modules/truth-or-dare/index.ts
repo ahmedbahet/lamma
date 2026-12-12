@@ -83,7 +83,7 @@ export function createTruthOrDare(
     getPlayerView: view,
     getResult: (state) =>
       state.revealed && state.index === state.decks.truth.length - 1
-        ? { scores: state.scores }
+        ? { scores: state.scores, unscored: true }
         : null,
   };
 }
