@@ -5,6 +5,10 @@ import {
   roomIntent,
   gameId,
   matchResults,
+  matchmakingCreate,
+  matchmakingTicket,
+  matchmakingCancel,
+  type MatchmakingCreate,
   recorded,
   roomActivity,
   replayRequest,
@@ -14,6 +18,15 @@ import {
   type CreateRoom,
 } from '@lamma/validation';
 export const games = {
+  quickPlay: (input: MatchmakingCreate) =>
+    call('matchmaking/tickets', matchmakingTicket, matchmakingCreate.parse(input)),
+  ticket: (id: string) => call('matchmaking/tickets/' + gameId.parse(id), matchmakingTicket),
+  cancelTicket: (id: string) =>
+    call(
+      'matchmaking/tickets/' + gameId.parse(id),
+      matchmakingTicket,
+      matchmakingCancel.parse({ op: 'cancel' }),
+    ),
   shared: (roomId: string) =>
     call('rooms/activity', recorded, roomActivity.parse({ op: 'share', roomId })),
   replay: (id: string, input: ReplayRequest) =>

@@ -12,6 +12,7 @@ import { Card, Button, Input, Skeleton } from '@lamma/ui';
 import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { Share } from './share';
+import { QuickPlay } from './quick-play';
 import { Play, uuid } from './play';
 import { SimilaritySummary } from './similarity';
 import './games.css';
@@ -99,6 +100,7 @@ export function Center({ slug }: { slug?: string }) {
         <h1>{slug ? c[choose(slug)] : t('games')}</h1>
         <p>{c.intro}</p>
       </div>
+      {!slug && <QuickPlay copy={c} />}
       {slugs
         .filter((s) => !slug || slug === s)
         .map((s) => {
@@ -145,7 +147,7 @@ export function Center({ slug }: { slug?: string }) {
             <Button type="submit">{c.join}</Button>
           </form>
           <p>
-            {[c.quick, c.find, c.ranked].join(' · ')} — {t('soon')}
+            {c.ranked} — {t('soon')}
           </p>
         </>
       )}

@@ -172,3 +172,15 @@ model QuestionReview {
  @@index([questionId, createdAt])
  @@map("question_reviews")
 }
+
+model MatchmakingTicket {
+  id String @id @db.Uuid
+  userId String @db.Uuid @map("user_id")
+  slug String
+  region String
+  status String @default("WAITING")
+  roomId String? @db.Uuid @map("room_id")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  @@map("matchmaking_tickets")
+}

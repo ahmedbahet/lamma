@@ -278,7 +278,32 @@ export const roomActivity = z.discriminatedUnion('op', [
 ]);
 export type RoomActivity = z.infer<typeof roomActivity>;
 export const recorded = z.strictObject({ recorded: z.boolean() });
+export const quickPlayGames = ['xo', 'four-in-a-row', 'memory-match', 'quick-reflex'] as const;
+export const quickPlayRegion = z.enum(['eg', 'mena']);
+export const matchmakingCreate = z.strictObject({
+  requestId: gameId,
+  slug: z.enum(quickPlayGames),
+  region: quickPlayRegion,
+});
+export type MatchmakingCreate = z.infer<typeof matchmakingCreate>;
+export const matchmakingCancel = z.strictObject({ op: z.literal('cancel') });
+export const matchmakingTicket = z.strictObject({
+  id: gameId,
+  slug: matchmakingCreate.shape.slug,
+  region: quickPlayRegion,
+  status: z.enum(['WAITING', 'MATCHED', 'CANCELLED', 'EXPIRED']),
+  expiresAt: z.iso.datetime(),
+  roomId: gameId.nullable(),
+});
+export type MatchmakingTicket = z.infer<typeof matchmakingTicket>;
 export const gamePaths = {
+  '/api/v1/matchmaking/tickets': {
+    post: operation('matchmakingCreate', matchmakingTicket, matchmakingCreate),
+  },
+  '/api/v1/matchmaking/tickets/{id}': {
+    get: { ...operation('matchmakingRead', matchmakingTicket), parameters },
+    post: { ...operation('matchmakingCancel', matchmakingTicket, matchmakingCancel), parameters },
+  },
   '/api/v1/rooms/activity': { post: operation('roomActivity', recorded, roomActivity) },
   '/api/v1/matches/{id}/replay': {
     post: { ...operation('replayMatch', roomView, replayRequest), parameters },
