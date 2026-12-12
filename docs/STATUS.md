@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. `memory-match`: server-generated board; unrevealed values never leave the server. — Four seeded tests, package lint and root typecheck passed; registration and mobile journey remain for step 6.
 - [x] 4. `word-challenge`: letter sets, curated Arabic word list behind an interface, normalization policy documented, duplicates rejected, scoring by length and rarity. — Three focused tests, package lint and root typecheck passed. Development fixtures only; production dictionary review and registration remain pending.
 - [x] 5. `quick-reflex`: randomized cue, early responses rejected, server-side timing with a latency allowance. — Three focused and seven engine tests, package lint and root typecheck passed. Runtime payload integration and mobile journey remain for step 6.
-- [ ] 6. Register all five; casual and friend-challenge modes. — Catalog, development seeds, validated views and localized controls are wired. CI integration and four mobile journeys passed; the Word Challenge form fix awaits a new CI run.
+- [x] 6. Register all five; casual and friend-challenge modes. — Catalog, development seeds, localized controls, CI payload tests and five Arabic mobile journeys passed. The full browser suite also had an existing Compatibility summary failure; rerun pending.
 
 ## P07 completed steps
 

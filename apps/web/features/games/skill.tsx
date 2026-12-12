@@ -45,6 +45,9 @@ export function SkillControls({
             <Button
               key={i}
               aria-label={`${c.cell} ${i + 1}`}
+              aria-description={
+                cell === null ? c.emptyCell : cell === me ? c.yourMark : c.otherMark
+              }
               disabled={slug !== 'xo' || !active || !view.turn || cell !== null}
               onClick={() => send({ cell: i })}
             >
@@ -63,6 +66,9 @@ export function SkillControls({
             <Button
               key={tile.id}
               aria-label={`${c.tile} ${tile.id + 1}`}
+              aria-description={
+                tile.value === null ? c.hiddenTile : `${c.tileValue} ${tile.value + 1}`
+              }
               disabled={!active || !view.turn || view.pending || tile.value !== null}
               onClick={() => send({ op: 'flip', tile: tile.id })}
             >

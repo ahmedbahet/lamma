@@ -155,6 +155,11 @@ export function Play({ room }: { room: RoomView }) {
         data-me={me}
         data-version={stateVersion}
       >
+        {'scores' in v && (
+          <p aria-live="polite">
+            {v.scores[me]} {c.points}
+          </p>
+        )}
         {skillFailed && <p role="alert">{c.skillRejected}</p>}
         <SkillControls
           view={v}
