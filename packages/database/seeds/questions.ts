@@ -1,5 +1,6 @@
 import type { Transaction } from '../src';
 import { questions } from '../../game-modules/egyptian-trivia/content';
+import { fixtureQuestions, p06Slugs } from '../../game-modules/p06-fixtures';
 export const seeds: {
   ar: string;
   en: string;
@@ -81,6 +82,36 @@ export async function seedGames(tx: Transaction) {
           },
         }));
       }),
+    });
+  }
+  for (const slug of p06Slugs) {
+    const { id: definitionId } = await tx.gameDefinition.upsert({
+      where: { slug },
+      create: { slug, enabled: process.env.NODE_ENV !== 'production' },
+      update: {},
+    });
+    await tx.gameVersion.createMany({
+      data: [{ definitionId, version: '1', minPlayers: 2, maxPlayers: 8, guestsAllowed: true }],
+      skipDuplicates: true,
+    });
+    const fixtures = fixtureQuestions(slug);
+    const created = await tx.questionBank.createManyAndReturn({
+      data: fixtures.map((q) => ({
+        definitionId,
+        importKey: `p06-${q.id}`,
+        status: 'pending_review',
+        category: q.category,
+        difficulty: String(q.difficulty),
+        source: 'Synthetic test fixture',
+      })),
+      skipDuplicates: true,
+    });
+    await tx.questionTranslation.createMany({
+      data: created.map((q) => ({
+        questionId: q.id,
+        locale: 'ar-EG',
+        content: fixtures.find((item) => `p06-${item.id}` === q.importKey)!,
+      })),
     });
   }
 }

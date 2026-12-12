@@ -14,7 +14,15 @@ import { LocaleContext } from '../shell';
 import { Share } from './share';
 import { Play, uuid } from './play';
 import './games.css';
-const slugs = ['egyptian-trivia', 'who-knows-me'] as const;
+const slugs = [
+  'egyptian-trivia',
+  'who-knows-me',
+  'egyptian-movies',
+  'football-quiz',
+  'guess-emoji',
+  'finish-the-phrase',
+  'riddles',
+] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
 function useCopy() {
   const locale = useContext(LocaleContext);
@@ -51,7 +59,7 @@ export function Center({ slug }: { slug?: string }) {
                 <ArrowUpRight />
               </div>
               <h2>{c[s]}</h2>
-              <p>{s === slugs[0] ? c.trivia : c.friends}</p>
+              <p>{s === slugs[0] ? c.trivia : s === slugs[1] ? c.friends : c.questionGame}</p>
               <span className="button">{slug ? c.create : c.play}</span>
             </Link>
           );
@@ -93,6 +101,7 @@ export function Create({ slug }: { slug?: string }) {
     router = useRouter();
   const [game, setGame] = useState(choose(slug)),
     [accuracy, setAccuracy] = useState(false),
+    [category, setCategory] = useState(''),
     request = useRef('');
   const create = useMutation({
     mutationFn: () =>
@@ -105,7 +114,7 @@ export function Create({ slug }: { slug?: string }) {
           rounds: game === slugs[0] ? 10 : 2,
           timerMs: 15000,
           limit: 8,
-          categories: [],
+          categories: game === 'egyptian-movies' && category ? [category] : [],
           difficulty: 'easy',
           chat: false,
           spectators: false,
@@ -135,7 +144,21 @@ export function Create({ slug }: { slug?: string }) {
             ))}
           </select>
         </label>
-        <p>{c[game === slugs[0] ? 'trivia' : 'friends']}</p>
+        <p>{game === slugs[0] ? c.trivia : game === slugs[1] ? c.friends : c.questionGame}</p>
+        {game === 'egyptian-movies' && (
+          <label>
+            {c.category}
+            <select
+              className="input"
+              value={category}
+              onChange={(event) => setCategory(event.currentTarget.value)}
+            >
+              <option value="">{c.allCategories}</option>
+              <option value="actors">{c.actors}</option>
+              <option value="periods">{c.periods}</option>
+            </select>
+          </label>
+        )}
         {game === slugs[0] && (
           <label>
             <input

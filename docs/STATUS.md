@@ -14,7 +14,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P03 | Real-time backbone, notifications | DONE | Six steps, including the 2,000-socket smoke test. All three acceptance checks passed. |
 | P04 | Game engine, runtime, rooms | DONE | Eight steps and all three acceptance checks passed. |
 | P05 | Trivia, Who Knows Me, guest join, sharing | DONE | Seven steps and all four local acceptance checks passed. |
-| P06 | Games A: question games | TODO | |
+| P06 | Games A: question games | DONE_WITH_ISSUES | Synthetic fixtures only; reviewed production content remains pending. |
 | P07 | Games B: social games | TODO | |
 | P08 | Games C: board and skill games | TODO | |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | TODO | |
@@ -35,6 +35,23 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P06 completed steps
+
+- [x] 1. Shared question-game helpers extracted from trivia without changing behavior. — Linked localization for accepted text matching; 12 trivia, helper and Who Knows Me tests, game-module lint and root typecheck passed.
+- [x] 2. Egyptian movies: categories, rising difficulty and text-only content. — Pure rules and fictional fixture tests passed (four tests, lint, types); registration, content and browser journey are pending step 7 and acceptance.
+- [x] 3. Football quiz: source, review date and current-season flags. — Four fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
+- [x] 4. Guess emoji: accepted Arabic and English spellings. — Six fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
+- [x] 5. Finish the phrase: Egyptian sayings and spelling variants, no song lyrics. — Six fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
+- [x] 6. Riddles: optional hints reduce points; accepted answers. — Seven fixture tests, lint and types passed; content, registration and browser journey remain for step 7 and acceptance.
+- [x] 7. Twenty pending-review seeds per game; register all five in registry and game center. — Synthetic pending fixtures, persisted loading, room validation, localized screens and five mobile journeys passed in CI; factual production content remains pending review.
+
+## P06 acceptance
+
+- The full CI run on 2185023 passed lint, typecheck, 90 unit tests, 31 integration tests, 13 Playwright journeys and all nine builds. The five new journeys covered Arabic mobile room creation, play, reconnect and results; the movie journey selected a category and the riddle journey requested a hint.
+- Seeded simulations covered minimum and maximum player counts, hidden views, invalid intents and replay. Arabic, English and explicitly listed Franco spelling variants passed focused matching tests.
+- The 100 seeded records are synthetic fixtures marked pending review. Factual movie and football catalogs and human review remain outstanding; new game definitions default disabled in production. Phrase fixtures need reviewed English translations before production use.
+- The first integration CI run failed because the new test did not load the test environment. The corrected run passed. No production content approval was recorded.
 
 ## P05 completed steps
 
@@ -159,6 +176,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Backlog
 
 ## Known defects
+
+- P06 production content is not ready: the movie and football catalogs use synthetic fixtures, and phrase fixtures lack reviewed English translations. New game definitions default disabled in production pending content review.
 
 ## Spec conflicts
 

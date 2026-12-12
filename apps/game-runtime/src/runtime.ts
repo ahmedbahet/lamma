@@ -2,7 +2,7 @@ import { randomUUIDv7 } from 'node:crypto';
 import { track } from '@lamma/analytics';
 import { events, gameMetrics } from '@lamma/event-contracts';
 import type { Redis } from 'ioredis';
-import type { Transaction, database } from '@lamma/database';
+import { questionContent, type Transaction, type database } from '@lamma/database';
 import {
   initialize,
   tick,
@@ -12,7 +12,7 @@ import {
   type GameConfig,
   type Intent,
 } from '@lamma/game-engine';
-import { resolveGame, type Module } from '@lamma/game-modules';
+import { resolveGame, gameWithQuestions, needsQuestions, type Module } from '@lamma/game-modules';
 type DB = ReturnType<typeof database>;
 type State = Frame<unknown>;
 export type Match = Awaited<ReturnType<DB['gameMatch']['findUniqueOrThrow']>>;
@@ -27,6 +27,8 @@ export async function loadGame(tx: Transaction, roomId: string) {
   return {
     game: resolveGame(definition.slug, version.version),
     config: config.settings as GameConfig,
+    slug: definition.slug,
+    definitionId: definition.id,
   };
 }
 export async function recover(tx: Transaction, match: Match, game: Module) {
@@ -156,14 +158,20 @@ export class Runtime {
           data: { fence: { increment: 1 } },
         });
         if ((await this.redis.get(key)) !== token) throw Error('LEASE_LOST');
-        const { game, config } = await loadGame(tx, match.roomId);
+        const { game, config, slug, definitionId } = await loadGame(tx, match.roomId);
         if (match.phase === 'CREATED') {
           const players = await tx.gameRoomMember.findMany({
             where: { roomId: match.roomId, leftAt: null },
             select: { id: true },
             orderBy: { id: 'asc' },
           });
-          const frame = initialize(game, config, players, match.seed, this.clock);
+          let initialGame = game;
+          if (needsQuestions(slug))
+            initialGame = gameWithQuestions(
+              slug,
+              await questionContent(tx, definitionId, slug, process.env.NODE_ENV === 'production'),
+            );
+          const frame = initialize(initialGame, config, players, match.seed, this.clock);
           await tx.gameSnapshot.create({
             data: { matchId: id, stateVersion: 0, frame: json(frame) },
           });

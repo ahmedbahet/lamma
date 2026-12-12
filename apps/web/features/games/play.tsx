@@ -11,7 +11,7 @@ import {
   type RoomView,
 } from '@lamma/validation';
 import { gameCopy, load } from '@lamma/localization';
-import { Card, Button } from '@lamma/ui';
+import { Card, Button, Input } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import { useGameSocket } from '../realtime/provider';
 export function uuid() {
@@ -48,6 +48,7 @@ export function Play({ room }: { room: RoomView }) {
   const [frame, setFrame] = useState<Snapshot>(),
     [now, setNow] = useState(0),
     [pending, setPending] = useState<number>(),
+    [text, setText] = useState(''),
     [offline, setOffline] = useState(false);
   useEffect(() => {
     if (!socket) return;
@@ -141,7 +142,7 @@ export function Play({ room }: { room: RoomView }) {
           )}
           <h2>{locale === 'en' ? v.en : v.ar}</h2>
           <div className="choices">
-            {v.options.map((o) => (
+            {v.options?.map((o) => (
               <Button
                 className={v.correct === o.id ? 'answer' : ''}
                 key={o.id}
@@ -152,6 +153,35 @@ export function Play({ room }: { room: RoomView }) {
               </Button>
             ))}
           </div>
+          {!v.options && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (text.trim()) {
+                  send({ text });
+                  setText('');
+                }
+              }}
+            >
+              <Input
+                aria-label={c.answerText}
+                value={text}
+                onChange={(event) => setText(event.currentTarget.value)}
+                maxLength={200}
+                disabled={locked}
+                dir="auto"
+              />
+              <Button type="submit" disabled={locked || !text.trim()}>
+                {c.submitAnswer}
+              </Button>
+            </form>
+          )}
+          {room.slug === 'riddles' && active && !v.hint && (
+            <Button disabled={locked} onClick={() => send({ hint: true })}>
+              {c.hint}
+            </Button>
+          )}
+          {v.hint && <p>{locale === 'en' ? v.hint.en : v.hint.ar}</p>}
           {v.subject && active && (
             <button disabled={locked} onClick={() => send({ skip: true })}>
               {c.skip}
@@ -161,7 +191,9 @@ export function Play({ room }: { room: RoomView }) {
             {v.correct === null
               ? c.skip
               : v.correct
-                ? c.correct + ' · ' + v.options.find((o) => o.id === v.correct)?.label
+                ? c.correct +
+                  ' · ' +
+                  (v.options?.find((o) => o.id === v.correct)?.label ?? v.correct)
                 : v.answered
                   ? c.saved
                   : ''}

@@ -100,11 +100,17 @@ export const historyPage = z.strictObject({
 export const partyView = z.strictObject({
   ar: z.string(),
   en: z.string(),
-  options: z.array(z.strictObject({ id: z.string(), label: z.string() })).length(4),
+  options: z
+    .array(z.strictObject({ id: z.string(), label: z.string() }))
+    .length(4)
+    .optional(),
   scores: matchResults.shape.scores,
   answered: z.boolean(),
   subject: gameId.optional(),
   correct: z.string().nullable().optional(),
+  category: z.string().optional(),
+  difficulty: z.number().optional(),
+  hint: z.strictObject({ ar: z.string(), en: z.string() }).optional(),
 });
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;

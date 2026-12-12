@@ -119,8 +119,8 @@ async function notice(tx: Transaction, aggregateId: string, eventType: string, m
   });
 }
 import { randomUUIDv7, createHash, randomBytes, randomInt } from 'node:crypto';
-import type { Transaction, database } from '@lamma/database';
-import { resolveGame } from '@lamma/game-modules';
+import { questionContent, type Transaction, type database } from '@lamma/database';
+import { gameWithQuestions, needsQuestions, resolveGame } from '@lamma/game-modules';
 import { roomSettings, roomView, type CreateRoom, type RoomIntent } from '@lamma/validation';
 import { mayUseFeature, ownsResource } from '@lamma/permissions';
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -372,6 +372,23 @@ export async function roomAction(
         conflict();
       for (const id of otherIds) await eligible(tx, id, otherIds);
       resolveGame(game.slug, version.version);
+      if (needsQuestions(game.slug)) {
+        const content = await questionContent(
+          tx,
+          game.id,
+          game.slug,
+          process.env.NODE_ENV === 'production',
+        );
+        try {
+          gameWithQuestions(game.slug, content).createInitialState(
+            settings,
+            roster.map(({ id }) => ({ id })),
+            { now: 0, round: 1, phase: 'COUNTDOWN', random: () => 0.5 },
+          );
+        } catch {
+          conflict();
+        }
+      }
       if (game.slug === 'who-knows-me')
         await tx.gameConfig.update({
           where: { id: config.id },

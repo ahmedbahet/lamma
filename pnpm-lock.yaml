@@ -359,6 +359,9 @@ importers:
       '@lamma/game-engine':
         specifier: workspace:*
         version: link:../game-engine
+      '@lamma/localization':
+        specifier: workspace:*
+        version: link:../localization
     devDependencies:
       zod:
         specifier: ^4.2

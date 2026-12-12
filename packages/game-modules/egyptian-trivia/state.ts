@@ -15,9 +15,3 @@ export type State = {
   accuracyOnly: boolean;
   timerMs: number;
 };
-export function shuffle<T>(items: T[], random: () => number) {
-  const pool = items.slice(),
-    result: T[] = [];
-  while (pool.length) result.push(pool.splice(Math.floor(random() * pool.length), 1)[0]!);
-  return result;
-}

@@ -4,7 +4,8 @@
   "type": "module",
   "exports": "./registry.ts",
   "dependencies": {
-    "@lamma/game-engine": "workspace:*"
+    "@lamma/game-engine": "workspace:*",
+    "@lamma/localization": "workspace:*"
   },
   "devDependencies": {
     "zod": "^4.2"
