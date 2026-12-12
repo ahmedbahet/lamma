@@ -37,18 +37,36 @@ async function socialMatch(
     await button(host!, 'اعمل أوضة').click();
     const invite = host!.getByLabel('كود الدعوة');
     await expect(invite).toBeVisible({ timeout: 30000 });
-    roomId = host!.url().split('/').pop()!;
-    const code = await invite.inputValue();
-    for (const guest of guests) {
-      const csrf = (await (await guest.request.get(origin + '/api/v1/auth/bootstrap')).json()).data
-        .csrf;
-      const joined = await guest.request.post(origin + '/api/v1/rooms/' + roomId, {
+    const roomUrl = host!.url();
+    roomId = roomUrl.split('/').pop()!;
+    const endpoint = origin + '/api/v1/rooms/' + roomId;
+    const post = async (p: Page, data: object) => {
+      const bootstrap = await p.request.get(origin + '/api/v1/auth/bootstrap');
+      expect(bootstrap.ok(), 'room bootstrap returned ' + bootstrap.status()).toBe(true);
+      const { csrf } = (await bootstrap.json()).data;
+      return p.request.post(endpoint, {
         headers: { origin, 'x-csrf-token': csrf },
-        data: { op: 'join', code },
+        data,
       });
-      expect(joined.ok()).toBeTruthy();
-      await guest.goto(host!.url());
+    };
+    let code = await invite.inputValue();
+    const members = [host!];
+    for (const guest of guests) {
+      let joined = await post(guest, { op: 'join', code });
+      if (joined.status() === 404) {
+        // A lobby socket reconnect can transfer the host and revoke the original invite.
+        for (const member of members) {
+          const renewed = await post(member, { op: 'invite' });
+          if (!renewed.ok()) continue;
+          code = (await renewed.json()).data.code;
+          joined = await post(guest, { op: 'join', code });
+          break;
+        }
+      }
+      expect(joined.ok(), 'room join returned ' + joined.status()).toBe(true);
+      members.push(guest);
     }
+    await Promise.all(guests.map((guest) => guest.goto(roomUrl)));
     for (const p of pages) {
       const channel = await p.context().newCDPSession(p);
       await channel.send('Network.enable');
