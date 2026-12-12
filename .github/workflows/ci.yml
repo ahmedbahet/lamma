@@ -49,7 +49,6 @@ jobs:
       - run: pnpm test:integration
       - run: pnpm test:health
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm exec playwright test tests/e2e/messaging.spec.ts --grep 'voice notes on mobile'
       - run: pnpm exec playwright test tests/e2e/social.spec.ts
       - run: pnpm test:e2e
       - run: pnpm build
