@@ -40,6 +40,14 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 4. Casual Quick Play with durable tickets, Redis queues by region and game, and room fallback. — Two contract tests, targeted lint, Prisma generation and root typecheck passed. Live integration pending. Linked the existing ioredis version to the API for cache-backed queues.
 - [x] 5. Game Center popular games, recently played and join with code. — OpenAPI contract generation, targeted lint and root typecheck passed. Added live catalog and mobile invite tests; execution pending.
 
+## P09 verification
+
+- Node 24 lint, root typecheck, 174 unit tests and all nine application builds passed locally. Prisma Client and the OpenAPI contract were regenerated.
+- Seeded matches covered minimum and maximum player counts, replay and invalid actions. Live views kept the impostor role, word, guessing input and drawing reports private to their intended recipients.
+- Added Arabic mobile journeys for all three games and code entry. The ten-player drawing journey checks four remote strokes under throttling. PostgreSQL and Redis were unavailable locally, so live integration, browser acceptance and required CI checks are pending.
+- Impostor and drawing words are pending-review fixtures. The production playlist requires approved component content. Reports persist with the match history, with staff review tooling deferred to P19.
+- All five implementation steps are committed locally. Automatic review blocked the private repository push pending destination authorization, which also blocks the PR and merge.
+
 ## P08 completed steps
 
 - [x] 1. `xo`: 3×3, turn validation, win lines, draws. — Twelve targeted tests, package lint and root typecheck passed; registered and covered by the mobile journey. Timeouts are unscored.

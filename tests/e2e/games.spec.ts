@@ -551,10 +551,29 @@ test('Arabic mobile Draw & Guess with ten players', async ({ browser, page }) =>
       await expect(artist.getByRole('timer')).toBeVisible();
       const canvas = artist.getByRole('img', { name: 'لوحة الرسم' });
       const rect = (await canvas.boundingBox())!;
-      await artist.mouse.move(rect.x + 20, rect.y + 20);
-      await artist.mouse.down();
-      await artist.mouse.move(rect.x + 80, rect.y + 80, { steps: 12 });
-      await artist.mouse.up();
+      const viewerMatch = viewer.getByTestId('match');
+      const channel = await viewer.context().newCDPSession(viewer);
+      await channel.send('Network.enable');
+      await channel.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 280,
+        downloadThroughput: 90000,
+        uploadThroughput: 40000,
+      });
+      try {
+        for (const offset of [20, 38, 56, 74]) {
+          const version = await viewerMatch.getAttribute('data-version');
+          await artist.mouse.move(rect.x + offset, rect.y + 20);
+          await artist.mouse.down();
+          await artist.mouse.move(rect.x + offset + 18, rect.y + 80, { steps: 12 });
+          await artist.mouse.up();
+          await expect(viewerMatch).not.toHaveAttribute('data-version', version!, {
+            timeout: 2000,
+          });
+        }
+      } finally {
+        await channel.detach();
+      }
       await expect(button(viewer, 'بلّغ عن الرسمة')).toBeEnabled({ timeout: 5000 });
       await expect
         .poll(() =>
