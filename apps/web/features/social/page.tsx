@@ -1071,6 +1071,7 @@ function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>['items'
           }
         >
           <bdi>{option}</bdi> · {c.vote}
+          {details.data && ` (${details.data.votes.find((v) => v.option === index)?.count ?? 0})`}
         </Button>
       ))}
       <Button
