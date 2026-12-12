@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { randomUUIDv7 } from 'node:crypto';
-import { createGroupChat, messagePageQuery } from './messaging';
+import { createGroupChat, messagePageQuery, openDirectChat } from './messaging';
 
 it('validates forward and backward recovery independently and caps a page at fifty', () => {
   expect(messagePageQuery.parse({ after: '0' })).toEqual({ after: 0, limit: 50 });
@@ -8,6 +8,19 @@ it('validates forward and backward recovery independently and caps a page at fif
   for (const query of [{ limit: 51 }, { after: -1 }, { before: 0 }, { after: 0, before: 4 }]) {
     expect(messagePageQuery.safeParse(query).success).toBe(false);
   }
+});
+
+it('allows only a bounded initial text and an idempotency key on a request', () => {
+  const initial = { clientId: randomUUIDv7(), text: 'x'.repeat(500) };
+  const userId = randomUUIDv7();
+  expect(openDirectChat.safeParse({ userId, initial }).success).toBe(true);
+  expect(
+    openDirectChat.safeParse({ userId, initial: { ...initial, text: initial.text + 'x' } }).success,
+  ).toBe(false);
+  expect(
+    openDirectChat.safeParse({ userId, initial: { ...initial, replyToId: randomUUIDv7() } })
+      .success,
+  ).toBe(false);
 });
 
 it('reserves one of the hundred group places for the owner and rejects duplicate invitees', () => {

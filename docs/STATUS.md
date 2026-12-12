@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. Transactional send, idempotency, sequencing and offline notification. — Encryption and tamper tests, focused lint, types and OpenAPI generation passed. HTTP contention and outbox delivery are covered in CI.
 - [x] 3. Ordered recovery after the last confirmed sequence. — Cursor validation, focused lint, types and OpenAPI generation passed. CI covers repeated recovery across pages.
 - [x] 4. Direct and group conversations, membership and history policy. — Focused contract and permission tests, lint, types and OpenAPI generation passed. CI covers membership change, capacity contention and blocks.
-- [ ] 5. Limited non-friend message requests.
+- [x] 5. Limited non-friend message requests. — Request contract tests, focused lint, types and OpenAPI generation passed. CI covers inbox separation, limits, acceptance, decline, block and report.
 - [ ] 6. Message actions, preferences, typing and privacy-controlled receipts.
 - [ ] 7. Localized inbox, chat, new chat and group creation screens.
 

@@ -7,3 +7,4 @@
 - Socket and notification events only prompt an authenticated refresh or display a generic notification. They carry no message text.
 - Group members can see only messages sent since their latest admission. Removal ends history access immediately.
 - Owners and admins can add accepted friends. Only owners can change administrator roles or remove administrators.
+- A non-friend may send a single 500-character request, up to ten new recipients per day. Decline and report close the request for both accounts.

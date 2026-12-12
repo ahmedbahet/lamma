@@ -13,6 +13,7 @@ import {
   messageAck,
   messagePage,
   messagePageQuery,
+  messageRequestIntent,
   messageSend,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
@@ -20,6 +21,9 @@ import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { sendMessage } from './messaging.repository';
 import { recoverMessages } from './recovery.repository';
+import { respondToRequest } from './requests.repository';
+import { RiskRepository } from '../auth/risk.repository';
+import { digest } from '../auth/challenge.service';
 import {
   createGroup,
   getChat,
@@ -42,11 +46,32 @@ class MessagingController {
 
   @Post('direct')
   open(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor, _guest, sessionId) => {
+      validated(empty, req.query);
+      const input = validated(openDirectChat, req.body);
+      const db = this.sessions.repo.db;
+      if (input.initial) {
+        const session = await db.session.findUniqueOrThrow({ where: { id: sessionId } });
+        await new RiskRepository(db).reserve(session, {
+          action: 'chat_request_session',
+          subjectHash: digest(sessionId),
+          limit: 20,
+          deviceLimit: 40,
+          windowMs: 86400000,
+        });
+      }
+      return chatKey.parse(await db.$transaction((tx) => openDirect(tx, actor, input)));
+    });
+  }
+
+  @Post(':id/request')
+  requestAction(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
       validated(empty, req.query);
-      const { userId } = validated(openDirectChat, req.body);
-      return chatKey.parse(
-        await this.sessions.repo.db.$transaction((tx) => openDirect(tx, actor, userId)),
+      const id = validated(chatId, req.params.id);
+      const input = validated(messageRequestIntent, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) => respondToRequest(tx, actor, id, input)),
       );
     });
   }

@@ -70,7 +70,16 @@ export const chatDetail = chatSummary.extend({
 export const chatList = paginated(chatSummary);
 export const chatKey = z.strictObject({ id: chatId });
 export const chatDone = z.strictObject({ ok: z.literal(true) });
-export const openDirectChat = z.strictObject({ userId: chatId });
+export const messageRequestText = z.string().trim().min(1).max(500);
+export const openDirectChat = z.strictObject({
+  userId: chatId,
+  initial: z.strictObject({ clientId: chatId, text: messageRequestText }).optional(),
+});
+export type OpenDirectChat = z.infer<typeof openDirectChat>;
+export const messageRequestIntent = z.strictObject({
+  action: z.enum(['accept', 'decline', 'block', 'report']),
+});
+export type MessageRequestIntent = z.infer<typeof messageRequestIntent>;
 export const groupName = z.string().trim().min(1).max(100);
 export const createGroupChat = z.strictObject({
   clientId: chatId,
@@ -109,6 +118,12 @@ export const messagingPaths = {
   },
   '/api/v1/chats/{id}/group': {
     post: { ...operation('manageGroupChat', chatDone, groupChatIntent), parameters: [id] },
+  },
+  '/api/v1/chats/{id}/request': {
+    post: {
+      ...operation('respondToMessageRequest', chatDone, messageRequestIntent),
+      parameters: [id],
+    },
   },
   '/api/v1/chats/{id}/messages': {
     get: {

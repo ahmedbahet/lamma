@@ -1,8 +1,14 @@
 import type { Transaction } from '@lamma/database';
 import { allows, canManageConversation, mayUseFeature, type Subject } from '@lamma/permissions';
-import type { ChatListQuery, CreateGroupChat, GroupChatIntent } from '@lamma/validation';
+import type {
+  ChatListQuery,
+  CreateGroupChat,
+  GroupChatIntent,
+  OpenDirectChat,
+} from '@lamma/validation';
 import { pair } from '../friendships/friendships.repository';
 import { chatChanged } from './events';
+import { commitMessage } from './messaging.repository';
 import { activeActor, blockers, context, lockPairs, type ChatContext } from './messaging.policy';
 
 const profile = {
@@ -51,8 +57,16 @@ async function requireInvitable(tx: Transaction, actor: Subject, ids: string[]) 
   }
 }
 
-export async function openDirect(tx: Transaction, userId: string, otherId: string) {
+export async function openDirect(
+  tx: Transaction,
+  userId: string,
+  { userId: otherId, initial }: OpenDirectChat,
+) {
   const ids = pair(userId, otherId);
+  if (initial) {
+    const key = 'chat-requests:' + userId;
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
   await lockPairs(tx, userId, [otherId]);
   const [actor, peer, blocked] = await Promise.all([
     activeActor(tx, userId),
@@ -70,10 +84,19 @@ export async function openDirect(tx: Transaction, userId: string, otherId: strin
     throw Error('NOT_FOUND');
   const existing = await tx.conversation.findUnique({ where: { lowId_highId: ids } });
   if (existing) {
-    await context(tx, userId, existing.id);
+    const access = await context(tx, userId, existing.id, !!initial);
+    if (initial) await commitMessage(tx, userId, initial, access);
     return { id: existing.id };
   }
-  if (!(await tx.friendship.findUnique({ where: { lowId_highId: ids } }))) throw Error('DENIED');
+  const friend = await tx.friendship.findUnique({ where: { lowId_highId: ids } });
+  if (!friend) {
+    if ((peer.profile.privacy?.audience ?? 'PUBLIC') !== 'PUBLIC') throw Error('NOT_FOUND');
+    if (!initial) throw Error('DENIED');
+    const sent = await tx.messageRequest.count({
+      where: { senderId: userId, createdAt: { gt: new Date(Date.now() - 86400000) } },
+    });
+    if (sent >= 10) throw Error('RATE_LIMITED');
+  }
   const conversation = await tx.conversation.create({
     data: {
       kind: 'DIRECT',
@@ -82,7 +105,17 @@ export async function openDirect(tx: Transaction, userId: string, otherId: strin
       members: { create: [{ userId }, { userId: otherId }] },
     },
   });
-  await chatChanged(tx, conversation.id, userId, blocked);
+  if (!friend) {
+    await tx.messageRequest.create({
+      data: { conversationId: conversation.id, senderId: userId, recipientId: otherId },
+    });
+  }
+  if (initial) {
+    const access = await context(tx, userId, conversation.id, true);
+    await commitMessage(tx, userId, initial, access);
+  } else {
+    await chatChanged(tx, conversation.id, userId, blocked);
+  }
   return { id: conversation.id };
 }
 

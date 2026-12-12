@@ -27,6 +27,15 @@ export async function commitMessage(
     select,
   });
   if (duplicate) return duplicate;
+  const request = conversation.request;
+  if (
+    request?.status === 'PENDING' &&
+    (request.senderId !== senderId ||
+      conversation.nextSequence !== 1 ||
+      input.text.length > 500 ||
+      input.replyToId)
+  )
+    throw Error('DENIED');
   if (input.replyToId) {
     const reply = await tx.message.findFirst({
       where: {
