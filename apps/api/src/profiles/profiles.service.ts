@@ -1,7 +1,7 @@
 import { allows } from '@lamma/permissions';
 import { profileView, type ProfilePatch } from '@lamma/validation';
 import type { Transaction } from '@lamma/database';
-import { actor, readProfile, updateProfile } from './profiles.repository';
+import { actor, areFriends, readProfile, updateProfile } from './profiles.repository';
 import { access } from './profiles.policy';
 export function age(birth: Date, now = new Date()) {
   return (
@@ -27,12 +27,7 @@ export async function profile(
   }
   const p = await readProfile(db, id, username);
   if (!p) throw Error('NOT_FOUND');
-  const [lowId, highId] = id < p.userId ? [id, p.userId] : [p.userId, id];
-  const friends = !!(
-    lowId &&
-    highId &&
-    (await db.friendship.findUnique({ where: { lowId_highId: { lowId, highId } } }))
-  );
+  const friends = await areFriends(db, id, p.userId);
   if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const self = p.userId === id;
   const { bio, city, gender, interests, title } = p;

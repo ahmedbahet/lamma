@@ -55,6 +55,21 @@ it('serializes eleven uploads, keeps primary separate and revokes links on priva
     const path = 'media/links/' + assetId + '?variant=display';
     const link = (await (await b.request(path)).json()).data.url.slice(8);
     expect((await b.request(link)).status).toBe(200);
+    await a.request('profiles/me', 'PATCH', {
+      audience: 'FRIENDS',
+      fields: { gallery: 'FRIENDS' },
+    });
+    await change({ action: 'edit', assetId, ...details, audience: 'FRIENDS' });
+    expect((await b.request('gallery/' + a.username)).status).toBe(404);
+    expect((await b.request(link)).status).toBe(404);
+    const ids = [a.id, b.id].sort() as [string, string];
+    await f.db.friendship.create({ data: { lowId: ids[0], highId: ids[1] } });
+    expect((await b.request('gallery/' + a.username)).status).toBe(200);
+    expect((await b.request(link)).status).toBe(200);
+    await f.db.friendship.delete({ where: { lowId_highId: { lowId: ids[0], highId: ids[1] } } });
+    expect((await b.request(link)).status).toBe(404);
+    await a.request('profiles/me', 'PATCH', { audience: 'PUBLIC', fields: { gallery: 'PUBLIC' } });
+    await change({ action: 'edit', assetId, ...details });
     await change({ action: 'edit', assetId, ...details, audience: 'PRIVATE' });
     expect((await b.request(link)).status).toBe(404);
     await change({ action: 'edit', assetId, ...details });
