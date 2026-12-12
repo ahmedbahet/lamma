@@ -22,6 +22,7 @@ import {
   forwardMessage,
   chatSearchQuery,
   chatSearchPage,
+  messageReport,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
@@ -29,6 +30,7 @@ import { respond, validated, type Request, type Response } from '../profiles/pri
 import { sendMessage, joinChatInvitation } from './messaging.repository';
 import { recoverMessages } from './recovery.repository';
 import { forwardFromHistory, searchHistory } from './history.repository';
+import { reportMessage } from './reports.repository';
 import { respondToRequest } from './requests.repository';
 import { acknowledge, changeMessage, preferences } from './actions.repository';
 import { RiskRepository } from '../auth/risk.repository';
@@ -219,6 +221,21 @@ class MessagingController {
       return messageAck.parse(
         await this.sessions.repo.db.$transaction((tx) =>
           forwardFromHistory(tx, actor, id, messageId, input),
+        ),
+      );
+    });
+  }
+
+  @Post(':id/messages/:messageId/report')
+  report(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const messageId = validated(chatId, req.params.messageId);
+      const input = validated(messageReport, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) =>
+          reportMessage(tx, actor, id, messageId, input),
         ),
       );
     });

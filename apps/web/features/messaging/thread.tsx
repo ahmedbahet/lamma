@@ -245,6 +245,7 @@ function Conversation({
           >
             {items.map((item) => (
               <MessageTile
+                chatId={id}
                 key={item.id}
                 item={item}
                 own={item.senderId === chat.viewerId}

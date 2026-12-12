@@ -5,9 +5,11 @@ import { Button } from '@lamma/ui';
 import { chatEmoji, type MessageIntent, type MessageView } from '@lamma/validation';
 import { useChatCopy } from './common';
 import { Attachment } from './attachment';
+import { ReportMessage } from './report-message';
 
 export function MessageTile({
   item,
+  chatId,
   own,
   canPin,
   locked,
@@ -20,6 +22,7 @@ export function MessageTile({
   forward,
 }: {
   item: MessageView;
+  chatId: string;
   own: boolean;
   canPin: boolean;
   locked: boolean;
@@ -119,6 +122,9 @@ export function MessageTile({
             <Button disabled={disabled} onClick={() => change({ action: 'hide' })}>
               {c.hide}
             </Button>
+            {!own && !item.deleted && (
+              <ReportMessage chatId={chatId} messageId={item.id} disabled={disabled} />
+            )}
           </div>
           {!item.deleted && (
             <div className="chat-row">

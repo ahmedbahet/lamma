@@ -35,6 +35,9 @@ export const chatEmoji = z.enum(['👍', '❤️', '😂', '😮', '😢', '🙌
 export const interactiveMessage = z.enum(['gameInvitation', 'storyReply', 'virtualGift']);
 export const invitationRoom = z.strictObject({ roomId: chatId });
 export const forwardMessage = z.strictObject({ clientId: chatId, destinationId: chatId });
+export const messageReportReason = z.enum(['spam', 'harassment', 'unsafe', 'other']);
+export const messageReport = z.strictObject({ reason: messageReportReason });
+export type MessageReportInput = z.infer<typeof messageReport>;
 export const chatSearchQuery = z.strictObject({
   query: z.string().trim().min(1).max(100),
   before: z.int().min(1).max(2147483647).optional(),
@@ -162,6 +165,12 @@ export type GroupChatIntent = z.infer<typeof groupChatIntent>;
 const id = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(chatId) };
 const messageId = { ...id, name: 'messageId' };
 export const messagingPaths = {
+  '/api/v1/chats/{id}/messages/{messageId}/report': {
+    post: {
+      ...operation('reportChatMessage', chatDone, messageReport),
+      parameters: [id, messageId],
+    },
+  },
   '/api/v1/chats/{id}/search': {
     post: { ...operation('searchChatHistory', chatSearchPage, chatSearchQuery), parameters: [id] },
   },
