@@ -42,6 +42,28 @@ it('authenticates chat sends and commits one encrypted message and one fan-out o
     const notice = deliveries.find(({ eventType }) => eventType === events.notificationRequested);
     expect(notice?.aggregateId).toBe(recipient.id);
     expect(JSON.stringify(deliveries)).not.toContain(input.text);
+
+    await Promise.all(
+      Array.from({ length: 5 }, (_value, index) =>
+        sender.request(path, 'POST', { clientId: randomUUIDv7(), text: 'Fixture ' + index }),
+      ),
+    );
+    const recovered: number[] = [];
+    let cursor = 0;
+    let more = true;
+    while (more) {
+      const res = await recipient.request(path + '?limit=2&after=' + cursor);
+      expect(res.status).toBe(200);
+      const { data } = await res.json();
+      recovered.push(...data.items.map((item: { sequence: number }) => item.sequence));
+      if (cursor === 0) expect(data.items[0].text).toBe(input.text);
+      cursor = data.cursor;
+      more = data.hasMore;
+    }
+    expect(recovered).toEqual([1, 2, 3, 4, 5, 6]);
+    expect((await stranger.request(path + '?after=0')).status).toBe(404);
+    const empty = await (await recipient.request(path + '?after=' + cursor)).json();
+    expect(empty.data).toEqual({ items: [], cursor: 6, earlierCursor: null, hasMore: false });
   } finally {
     await f.db.outboxEvent.deleteMany({ where: { aggregateId: { in: users } } });
     if (conversationId) await f.db.conversation.delete({ where: { id: conversationId } });

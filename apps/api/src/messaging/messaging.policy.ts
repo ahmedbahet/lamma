@@ -40,6 +40,11 @@ export async function context(
 ) {
   // Use the friendship module's lock for direct contact and the row lock for membership and sequencing.
   if (write) {
+    const active = await tx.conversationMember.findUnique({
+      where: { conversationId_userId: { conversationId, userId } },
+      select: { removedAt: true },
+    });
+    if (!active || active.removedAt !== null) throw Error('NOT_FOUND');
     const direct = await tx.conversation.findUnique({
       where: { id: conversationId },
       select: { lowId: true, highId: true },
