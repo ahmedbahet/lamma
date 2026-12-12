@@ -6,6 +6,7 @@ const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
 export const roomSettings = z.strictObject({
   accuracyOnly: z.boolean().optional(),
+  contentLocale: z.enum(['ar-EG', 'en']).optional(),
   limit: z.int().min(1).max(100),
   rounds: z.int().min(1).max(100),
   timerMs: z.int().min(1000).max(3600000),
@@ -111,6 +112,14 @@ export const partyView = z.strictObject({
   category: z.string().optional(),
   difficulty: z.number().optional(),
   hint: z.strictObject({ ar: z.string(), en: z.string() }).optional(),
+  bluff: z
+    .strictObject({
+      stage: z.enum(['bluff', 'vote', 'reveal']),
+      options: z.array(
+        z.strictObject({ id: z.string(), label: z.string(), disabled: z.boolean() }),
+      ),
+    })
+    .optional(),
 });
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;

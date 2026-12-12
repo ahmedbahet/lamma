@@ -18,6 +18,7 @@ export interface GameModule<S, A, V> {
   onDeadline(state: S, ctx: Context): S;
   nextRound?(state: S): S;
   allAnswered?(state: S): boolean;
+  continueRound?(state: S, ctx: Context): S | null;
   getPlayerView(state: S, playerId: string): V;
   getResult(state: S): GameResult | null;
 }
@@ -123,6 +124,14 @@ export function tick<S, A, V>(game: GameModule<S, A, V>, frame: Frame<S>, clock:
       advance('ROUND_ACTIVE', frame.config.timerMs);
       break;
     case 'ROUND_ACTIVE':
+      {
+        const continuation = game.continueRound?.(next.state, ctx);
+        if (continuation != null) {
+          next.state = continuation;
+          next.deadline = ctx.now + frame.config.timerMs;
+          break;
+        }
+      }
       if (game.getResult(next.state) === null) next.state = game.onDeadline(next.state, ctx);
       advance('ROUND_RESOLVING', 0);
       break;

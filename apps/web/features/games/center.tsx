@@ -22,11 +22,14 @@ const slugs = [
   'guess-emoji',
   'finish-the-phrase',
   'riddles',
+  'bluff-master',
 ] as const;
 const choose = (slug?: string) => slugs.find((s) => s === slug) ?? slugs[0];
+const limits = (slug: string) =>
+  slug === 'bluff-master' ? { min: 3, max: 10 } : { min: 2, max: 8 };
 function useCopy() {
   const locale = useContext(LocaleContext);
-  return { c: gameCopy[locale], ...load(locale) };
+  return { c: gameCopy[locale], locale, ...load(locale) };
 }
 function Failure({ error, retry }: { error: Error; retry: () => void }) {
   const { t } = useCopy();
@@ -55,11 +58,19 @@ export function Center({ slug }: { slug?: string }) {
             <Link key={s} className="card" href={slug ? '/games/create?game=' + s : '/games/' + s}>
               <div className="row highlight">
                 <Icon size={32} />
-                <span>{c.players}</span>
+                <span>{s === 'bluff-master' ? c.bluffPlayers : c.players}</span>
                 <ArrowUpRight />
               </div>
               <h2>{c[s]}</h2>
-              <p>{s === slugs[0] ? c.trivia : s === slugs[1] ? c.friends : c.questionGame}</p>
+              <p>
+                {s === slugs[0]
+                  ? c.trivia
+                  : s === slugs[1]
+                    ? c.friends
+                    : s === 'bluff-master'
+                      ? c.bluffGame
+                      : c.questionGame}
+              </p>
               <span className="button">{slug ? c.create : c.play}</span>
             </Link>
           );
@@ -97,7 +108,7 @@ export function Center({ slug }: { slug?: string }) {
   );
 }
 export function Create({ slug }: { slug?: string }) {
-  const { c } = useCopy(),
+  const { c, locale } = useCopy(),
     router = useRouter();
   const [game, setGame] = useState(choose(slug)),
     [accuracy, setAccuracy] = useState(false),
@@ -113,7 +124,8 @@ export function Create({ slug }: { slug?: string }) {
         settings: {
           rounds: game === slugs[0] ? 10 : 2,
           timerMs: 15000,
-          limit: 8,
+          limit: limits(game).max,
+          ...(game === 'bluff-master' && { contentLocale: locale }),
           categories: game === 'egyptian-movies' && category ? [category] : [],
           difficulty: 'easy',
           chat: false,
@@ -144,7 +156,15 @@ export function Create({ slug }: { slug?: string }) {
             ))}
           </select>
         </label>
-        <p>{game === slugs[0] ? c.trivia : game === slugs[1] ? c.friends : c.questionGame}</p>
+        <p>
+          {game === slugs[0]
+            ? c.trivia
+            : game === slugs[1]
+              ? c.friends
+              : game === 'bluff-master'
+                ? c.bluffGame
+                : c.questionGame}
+        </p>
         {game === 'egyptian-movies' && (
           <label>
             {c.category}
@@ -260,7 +280,9 @@ export function Lobby({ id }: { id: string }) {
             {me.host && (
               <Button
                 disabled={
-                  change.isPending || r.members.length < 2 || r.members.some((m) => !m.ready)
+                  change.isPending ||
+                  r.members.length < limits(r.slug).min ||
+                  r.members.some((m) => !m.ready)
                 }
                 onClick={() => change.mutate({ op: 'start' })}
               >

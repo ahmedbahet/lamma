@@ -103,6 +103,8 @@ export function Play({ room }: { room: RoomView }) {
   const active = phase === 'ROUND_ACTIVE',
     remaining = Math.max(0, Math.min(room.settings.timerMs, (deadline ?? 0) - now));
   const locked = !active || v.answered || pending === stateVersion || !remaining;
+  const options = v.bluff?.options ?? v.options;
+  const chosen = options?.find((option) => option.id === v.correct);
   return (
     <Card
       data-testid="match"
@@ -141,19 +143,21 @@ export function Play({ room }: { room: RoomView }) {
             </p>
           )}
           <h2>{locale === 'en' ? v.en : v.ar}</h2>
+          {v.bluff?.stage === 'bluff' && <p>{c.bluffWrite}</p>}
+          {v.bluff?.stage === 'vote' && <p>{c.bluffVote}</p>}
           <div className="choices">
-            {v.options?.map((o) => (
+            {options?.map((o) => (
               <Button
                 className={v.correct === o.id ? 'answer' : ''}
                 key={o.id}
-                disabled={locked}
+                disabled={locked || ('disabled' in o && o.disabled === true)}
                 onClick={() => send({ option: o.id })}
               >
                 <bdi>{o.label}</bdi>
               </Button>
             ))}
           </div>
-          {!v.options && (
+          {(!options || v.bluff?.stage === 'bluff') && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -167,7 +171,7 @@ export function Play({ room }: { room: RoomView }) {
                 aria-label={c.answerText}
                 value={text}
                 onChange={(event) => setText(event.currentTarget.value)}
-                maxLength={200}
+                maxLength={v.bluff ? 120 : 200}
                 disabled={locked}
                 dir="auto"
               />
@@ -191,9 +195,7 @@ export function Play({ room }: { room: RoomView }) {
             {v.correct === null
               ? c.skip
               : v.correct
-                ? c.correct +
-                  ' · ' +
-                  (v.options?.find((o) => o.id === v.correct)?.label ?? v.correct)
+                ? c.correct + ' · ' + (chosen?.label ?? v.correct)
                 : v.answered
                   ? c.saved
                   : ''}
