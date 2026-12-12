@@ -24,6 +24,16 @@ it('enforces private membership, roles, post access, invitations and bans', asyn
     const created = await owner.request('communities', 'POST', input);
     expect(created.status).toBe(200);
     const community = (await created.json()).data;
+    await owner.request('communities', 'POST', {
+      ...input,
+      requestId: randomUUIDv7(),
+      name: 'Another',
+    });
+    const first = (await (await owner.request('communities?limit=1')).json()).data;
+    const second = (
+      await (await owner.request('communities?limit=1&cursor=' + first.nextCursor)).json()
+    ).data;
+    expect(first.items[0].id).not.toBe(second.items[0].id);
     expect((await (await owner.request('communities', 'POST', input)).json()).data.id).toBe(
       community.id,
     );
@@ -46,9 +56,9 @@ it('enforces private membership, roles, post access, invitations and bans', asyn
     expect(post.status).toBe(200);
     const postId = (await post.json()).data.id;
     await member.request('profiles/me', 'PATCH', { audience: 'PRIVATE' });
-    expect((await (await owner.request(path + '/posts')).json()).data).toEqual([]);
+    expect((await (await owner.request(path + '/posts')).json()).data.items).toEqual([]);
     expect(
-      (await (await owner.request(path + '/members')).json()).data.some(
+      (await (await owner.request(path + '/members')).json()).data.items.some(
         (v: { userId: string }) => v.userId === member.id,
       ),
     ).toBe(false);
@@ -79,7 +89,7 @@ it('enforces private membership, roles, post access, invitations and bans', asyn
     expect(report.status).toBe(200);
     const reportId = (await report.json()).data.id;
     expect((await member.request(path + '/reports')).status).toBe(404);
-    expect((await (await owner.request(path + '/reports')).json()).data).toHaveLength(1);
+    expect((await (await owner.request(path + '/reports')).json()).data.items).toHaveLength(1);
     expect(
       (await owner.request('communities/posts/' + postId, 'POST', { op: 'remove' })).status,
     ).toBe(200);

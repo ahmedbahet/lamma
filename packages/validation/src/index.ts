@@ -3,6 +3,7 @@ import { friendPaths } from './friendships';
 import { discoveryPaths } from './discovery';
 import { communityPaths } from './communities';
 import { searchPaths } from './search';
+export * from './pagination';
 export * from './search';
 export * from './communities';
 export * from './discovery';

@@ -155,9 +155,10 @@ export async function respondRequest(
     await tx.friendRequest.update({ where: { id }, data: { status, updatedAt: now }, select }),
   );
 }
-export async function requests(tx: Transaction, actorId: string) {
+export async function requests(tx: Transaction, actorId: string, cursor?: string) {
   await tx.friendRequest.updateMany({
     where: {
+      ...(cursor ? { id: { gt: cursor } } : {}),
       OR: [{ senderId: actorId }, { recipientId: actorId }],
       status: 'PENDING',
       expiresAt: { lte: new Date() },
@@ -173,27 +174,20 @@ export async function requests(tx: Transaction, actorId: string) {
       ],
     },
     select,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { id: 'asc' },
     take: 50,
   });
   return rows.map(view);
 }
-export async function friends(tx: Transaction, actorId: string) {
-  const blocked = await blockedIds(tx, actorId);
-  const rows = await tx.friendship.findMany({
-    where: {
-      OR: [
-        { lowId: actorId, highId: { notIn: blocked } },
-        { highId: actorId, lowId: { notIn: blocked } },
-      ],
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-  return rows.map((r) => ({
-    userId: r.lowId === actorId ? r.highId : r.lowId,
-    createdAt: r.createdAt.toISOString(),
-  }));
+export async function friends(tx: Transaction, actorId: string, cursor?: string) {
+  const after = cursor ?? null;
+  const rows = await tx.$queryRaw<{ userId: string; createdAt: Date }[]>`
+    SELECT CASE WHEN f.low_id=${actorId}::uuid THEN f.high_id ELSE f.low_id END AS "userId", f.created_at AS "createdAt"
+    FROM friendships f WHERE (f.low_id=${actorId}::uuid OR f.high_id=${actorId}::uuid)
+    AND (${after}::uuid IS NULL OR CASE WHEN f.low_id=${actorId}::uuid THEN f.high_id ELSE f.low_id END > ${after}::uuid)
+    AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.owner_id=f.low_id AND b.target_id=f.high_id) OR (b.owner_id=f.high_id AND b.target_id=f.low_id))
+    ORDER BY "userId" LIMIT 50`;
+  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 }
 async function blockedIds(tx: Transaction, actorId: string) {
   const edges = await tx.userBlock.findMany({

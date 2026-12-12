@@ -16,6 +16,7 @@ import {
   communityBanList,
   empty,
   gameId,
+  pageQuery,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
@@ -27,9 +28,9 @@ class CommunitiesController {
   @Get()
   list(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       return communityList.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.list(tx, id)),
+        await this.sessions.repo.db.$transaction((tx) => repo.list(tx, id, query)),
       );
     });
   }
@@ -46,19 +47,19 @@ class CommunitiesController {
   @Get('invites')
   invites(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       return communityInviteList.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.invites(tx, id)),
+        await this.sessions.repo.db.$transaction((tx) => repo.invites(tx, id, query)),
       );
     });
   }
   @Get('posts/:id')
   details(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       const postId = validated(gameId, req.params.id);
       return communityPostDetails.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.postDetails(tx, id, postId)),
+        await this.sessions.repo.db.$transaction((tx) => repo.postDetails(tx, id, postId, query)),
       );
     });
   }
@@ -76,50 +77,50 @@ class CommunitiesController {
   @Get(':id/requests')
   requests(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       const communityId = validated(gameId, req.params.id);
       return communityRequestList.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.requests(tx, id, communityId)),
+        await this.sessions.repo.db.$transaction((tx) => repo.requests(tx, id, communityId, query)),
       );
     });
   }
   @Get(':id/reports')
   reports(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       const communityId = validated(gameId, req.params.id);
       return communityReportList.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.reports(tx, id, communityId)),
+        await this.sessions.repo.db.$transaction((tx) => repo.reports(tx, id, communityId, query)),
       );
     });
   }
   @Get(':id/members')
   members(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       const communityId = validated(gameId, req.params.id);
       return communityMemberList.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.members(tx, id, communityId)),
+        await this.sessions.repo.db.$transaction((tx) => repo.members(tx, id, communityId, query)),
       );
     });
   }
   @Get(':id/bans')
   bans(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       const communityId = validated(gameId, req.params.id);
       return communityBanList.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.bans(tx, id, communityId)),
+        await this.sessions.repo.db.$transaction((tx) => repo.bans(tx, id, communityId, query)),
       );
     });
   }
   @Get(':id/posts')
   posts(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
+      const query = validated(pageQuery, req.query);
       const communityId = validated(gameId, req.params.id);
       return communityPosts.parse(
-        await this.sessions.repo.db.$transaction((tx) => repo.posts(tx, id, communityId)),
+        await this.sessions.repo.db.$transaction((tx) => repo.posts(tx, id, communityId, query)),
       );
     });
   }

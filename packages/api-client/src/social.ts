@@ -37,6 +37,7 @@ import {
   type DiscoveryPreferences,
   type DiscoveryQuery,
   type SearchQuery,
+  pageQuery,
 } from '@lamma/validation';
 const query = (data: object) =>
   new URLSearchParams(
@@ -50,8 +51,10 @@ export const social = {
   preferences: () => call('discover/preferences', discoveryPreferences),
   setPreferences: (input: DiscoveryPreferences) =>
     call('discover/preferences', discoveryPreferences, discoveryPreferences.parse(input)),
-  friends: () => call('friendships', friendList),
-  requests: () => call('friendships/requests', requestList),
+  friends: (cursor?: string) =>
+    call('friendships?' + query(pageQuery.parse({ cursor })), friendList),
+  requests: (cursor?: string) =>
+    call('friendships/requests?' + query(pageQuery.parse({ cursor })), requestList),
   request: (input: FriendRequestCreate) =>
     call('friendships/requests', friendRequestView, friendRequestCreate.parse(input)),
   respond: (id: string, action: 'accept' | 'decline' | 'cancel') =>
@@ -62,31 +65,55 @@ export const social = {
     ),
   remove: (id: string) => call('friendships/' + gameId.parse(id) + '/remove', friendRemoved, {}),
   block: (id: string) => call('friendships/blocks/' + gameId.parse(id), userBlocked, {}),
-  blocks: () => call('friendships/blocks', blockList),
+  blocks: (cursor?: string) =>
+    call('friendships/blocks?' + query(pageQuery.parse({ cursor })), blockList),
   unblock: (id: string) =>
     call('friendships/blocks/' + gameId.parse(id) + '/remove', userUnblocked, {}),
-  communities: () => call('communities', communityList),
+  communities: (cursor?: string) =>
+    call('communities?' + query(pageQuery.parse({ cursor })), communityList),
   createCommunity: (input: CommunityCreate) =>
     call('communities', communityView, communityCreate.parse(input)),
   community: (id: string) => call('communities/' + gameId.parse(id), communityView),
   communityAction: (id: string, input: CommunityIntent) =>
     call('communities/' + gameId.parse(id), communityResult, communityIntent.parse(input)),
-  communityRequests: (id: string) =>
-    call('communities/' + gameId.parse(id) + '/requests', communityRequestList),
-  members: (id: string) =>
-    call('communities/' + gameId.parse(id) + '/members', communityMemberList),
-  bans: (id: string) => call('communities/' + gameId.parse(id) + '/bans', communityBanList),
-  reports: (id: string) =>
-    call('communities/' + gameId.parse(id) + '/reports', communityReportList),
-  invites: () => call('communities/invites', communityInviteList),
-  posts: (id: string) => call('communities/' + gameId.parse(id) + '/posts', communityPosts),
+  communityRequests: (id: string, cursor?: string) =>
+    call(
+      'communities/' + gameId.parse(id) + '/requests?' + query(pageQuery.parse({ cursor })),
+      communityRequestList,
+    ),
+  members: (id: string, cursor?: string) =>
+    call(
+      'communities/' + gameId.parse(id) + '/members?' + query(pageQuery.parse({ cursor })),
+      communityMemberList,
+    ),
+  bans: (id: string, cursor?: string) =>
+    call(
+      'communities/' + gameId.parse(id) + '/bans?' + query(pageQuery.parse({ cursor })),
+      communityBanList,
+    ),
+  reports: (id: string, cursor?: string) =>
+    call(
+      'communities/' + gameId.parse(id) + '/reports?' + query(pageQuery.parse({ cursor })),
+      communityReportList,
+    ),
+  invites: (cursor?: string) =>
+    call('communities/invites?' + query(pageQuery.parse({ cursor })), communityInviteList),
+  posts: (id: string, cursor?: string) =>
+    call(
+      'communities/' + gameId.parse(id) + '/posts?' + query(pageQuery.parse({ cursor })),
+      communityPosts,
+    ),
   post: (id: string, input: CommunityPostCreate) =>
     call(
       'communities/' + gameId.parse(id) + '/posts',
       communityResult,
       communityPostCreate.parse(input),
     ),
-  postDetails: (id: string) => call('communities/posts/' + gameId.parse(id), communityPostDetails),
+  postDetails: (id: string, cursor?: string) =>
+    call(
+      'communities/posts/' + gameId.parse(id) + '?' + query(pageQuery.parse({ cursor })),
+      communityPostDetails,
+    ),
   interact: (id: string, input: CommunityInteraction) =>
     call(
       'communities/posts/' + gameId.parse(id),

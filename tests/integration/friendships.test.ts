@@ -22,9 +22,17 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
       ),
     );
     expect(accepted.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
+    const pair = [a.id, c.id].sort() as [string, string];
+    await f.db.friendship.create({ data: { lowId: pair[0], highId: pair[1] } });
+    const first = (await (await a.request('friendships?limit=1')).json()).data;
+    const second = (
+      await (await a.request('friendships?limit=1&cursor=' + first.nextCursor)).json()
+    ).data;
+    expect(first.items[0].userId).not.toBe(second.items[0].userId);
+    await f.db.friendship.delete({ where: { lowId_highId: { lowId: pair[0], highId: pair[1] } } });
     await b.request('profiles/me', 'PATCH', { audience: 'PRIVATE' });
-    expect((await (await a.request('friendships')).json()).data).toEqual([]);
-    expect((await (await a.request('friendships/requests')).json()).data).toEqual([]);
+    expect((await (await a.request('friendships')).json()).data.items).toEqual([]);
+    expect((await (await a.request('friendships/requests')).json()).data.items).toEqual([]);
     await b.request('profiles/me', 'PATCH', { audience: 'PUBLIC' });
     expect(
       await f.db.friendship.count({
@@ -37,7 +45,7 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
       }),
     ).toBe(1);
     expect((await b.request(`friendships/blocks/${a.id}`, 'POST', {})).status).toBe(200);
-    expect((await (await a.request('friendships')).json()).data).toEqual([]);
+    expect((await (await a.request('friendships')).json()).data.items).toEqual([]);
     expect(
       await f.db.friendship.count({
         where: {
@@ -89,7 +97,7 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
         .status,
     ).toBe(404);
     expect(
-      (await (await a.request('friendships/requests')).json()).data.every(
+      (await (await a.request('friendships/requests')).json()).data.items.every(
         (r: { senderId: string; recipientId: string }) =>
           r.senderId !== c.id && r.recipientId !== c.id,
       ),

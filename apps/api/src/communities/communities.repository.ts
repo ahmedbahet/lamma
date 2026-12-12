@@ -10,6 +10,7 @@ import { checkCode } from '../games/games.repository';
 import { pair } from '../friendships/friendships.repository';
 import { actor as profileActor, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
+import { visiblePage, type PageQuery } from '../social-pagination';
 
 async function pairLock(tx: Transaction, a: string, b: string) {
   const { lowId, highId } = pair(a, b);
@@ -153,30 +154,25 @@ export async function get(tx: Transaction, actorId: string, id: string) {
   if (c.community.visibility === 'PRIVATE' && !c.member) throw Error('NOT_FOUND');
   return view(c);
 }
-export async function list(tx: Transaction, actorId: string) {
-  const rows = await tx.community.findMany({
-    where: { visibility: 'PUBLIC' },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-  const result = [];
-  for (const row of rows) {
-    try {
-      result.push(view(await context(tx, actorId, row.id)));
-    } catch (e) {
-      if (!(e instanceof Error) || e.message !== 'NOT_FOUND') throw e;
-    }
-  }
-  const memberships = await tx.communityMember.findMany({ where: { userId: actorId }, take: 50 });
-  for (const m of memberships)
-    if (!result.some((c) => c.id === m.communityId)) {
+export async function list(tx: Transaction, actorId: string, query: PageQuery) {
+  return visiblePage(
+    query,
+    (cursor) => {
+      const after = cursor ?? null;
+      return tx.$queryRaw<
+        { id: string }[]
+      >`SELECT c.id FROM communities c WHERE (${after}::uuid IS NULL OR c.id>${after}::uuid) AND (c.visibility='PUBLIC' OR EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=${actorId}::uuid)) ORDER BY c.id LIMIT 50`;
+    },
+    (row) => row.id,
+    async (row) => {
       try {
-        result.push(view(await context(tx, actorId, m.communityId)));
+        return view(await context(tx, actorId, row.id));
       } catch (e) {
         if (!(e instanceof Error) || e.message !== 'NOT_FOUND') throw e;
+        return undefined;
       }
-    }
-  return result.slice(0, 50);
+    },
+  );
 }
 export async function action(tx: Transaction, actorId: string, id: string, input: CommunityIntent) {
   if (input.op === 'invite')
@@ -311,27 +307,31 @@ async function postContext(tx: Transaction, actorId: string, postId: string, all
   requireMember(await context(tx, actorId, post.communityId));
   return post;
 }
-export async function posts(tx: Transaction, actorId: string, id: string) {
+export async function posts(tx: Transaction, actorId: string, id: string, query: PageQuery) {
   requireMember(await context(tx, actorId, id));
   const blocks = await tx.userBlock.findMany({
     where: { OR: [{ ownerId: actorId }, { targetId: actorId }] },
   });
   const excluded = blocks.map((b) => (b.ownerId === actorId ? b.targetId : b.ownerId));
-  const rows = await tx.communityPost.findMany({
-    where: { communityId: id, authorId: { notIn: excluded }, removedAt: null },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-  const visibleRows = [];
-  for (const row of rows) if (await visible(tx, actorId, row.authorId)) visibleRows.push(row);
-  return visibleRows.map(({ id, authorId, kind, text, payload, createdAt }) => ({
-    id,
-    authorId,
-    kind,
-    text,
-    payload,
-    createdAt: createdAt.toISOString(),
-  }));
+  return visiblePage(
+    query,
+    (cursor) =>
+      tx.communityPost.findMany({
+        where: {
+          communityId: id,
+          authorId: { notIn: excluded },
+          removedAt: null,
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        orderBy: { id: 'asc' },
+        take: 50,
+      }),
+    (r) => r.id,
+    async ({ id, authorId, kind, text, payload, createdAt }) =>
+      (await visible(tx, actorId, authorId))
+        ? { id, authorId, kind, text, payload, createdAt: createdAt.toISOString() }
+        : undefined,
+  );
 }
 export async function createPost(
   tx: Transaction,
@@ -453,18 +453,36 @@ export async function interact(
   }
   return { ok: true as const };
 }
-export async function postDetails(tx: Transaction, actorId: string, postId: string) {
+export async function postDetails(
+  tx: Transaction,
+  actorId: string,
+  postId: string,
+  query: PageQuery,
+) {
   await postContext(tx, actorId, postId);
   const blocks = await tx.userBlock.findMany({
     where: { OR: [{ ownerId: actorId }, { targetId: actorId }] },
   });
   const excluded = blocks.map((b) => (b.ownerId === actorId ? b.targetId : b.ownerId));
   const [comments, reactions, votes] = await Promise.all([
-    tx.communityComment.findMany({
-      where: { postId, authorId: { notIn: excluded } },
-      orderBy: { createdAt: 'asc' },
-      take: 50,
-    }),
+    visiblePage(
+      query,
+      (cursor) =>
+        tx.communityComment.findMany({
+          where: {
+            postId,
+            authorId: { notIn: excluded },
+            ...(cursor ? { id: { gt: cursor } } : {}),
+          },
+          orderBy: { id: 'asc' },
+          take: 50,
+        }),
+      (r) => r.id,
+      async ({ id, authorId, text, createdAt }) =>
+        (await visible(tx, actorId, authorId))
+          ? { id, authorId, text, createdAt: createdAt.toISOString() }
+          : undefined,
+    ),
     tx.communityReaction.groupBy({
       by: ['reaction'],
       where: { postId, userId: { notIn: excluded } },
@@ -476,94 +494,110 @@ export async function postDetails(tx: Transaction, actorId: string, postId: stri
       _count: true,
     }),
   ]);
-  const visibleComments = [];
-  for (const row of comments)
-    if (await visible(tx, actorId, row.authorId)) visibleComments.push(row);
   return {
-    comments: visibleComments.map(({ id, authorId, text, createdAt }) => ({
-      id,
-      authorId,
-      text,
-      createdAt: createdAt.toISOString(),
-    })),
+    comments,
     reactions: reactions.map((r) => ({ reaction: r.reaction, count: r._count })),
     votes: votes.map((v) => ({ option: v.option, count: v._count })),
   };
 }
-export async function requests(tx: Transaction, actorId: string, id: string) {
+export async function requests(tx: Transaction, actorId: string, id: string, query: PageQuery) {
   const c = await context(tx, actorId, id);
   moderate(c);
-  const rows = await tx.communityRequest.findMany({
-    where: { communityId: id, status: 'PENDING' },
-    select: { userId: true },
-    take: 50,
-  });
-  const result = [];
-  for (const row of rows)
-    if (
+  return visiblePage(
+    query,
+    (cursor) =>
+      tx.communityRequest.findMany({
+        where: {
+          communityId: id,
+          status: 'PENDING',
+          ...(cursor ? { userId: { gt: cursor } } : {}),
+        },
+        select: { userId: true },
+        orderBy: { userId: 'asc' },
+        take: 50,
+      }),
+    (row) => row.userId,
+    async (row) =>
       !(await blocked(tx, actorId, row.userId)) &&
       !(await blocked(tx, c.community.creatorId, row.userId)) &&
       (await visible(tx, actorId, row.userId))
-    )
-      result.push(row);
-  return result;
+        ? row
+        : undefined,
+  );
 }
-export async function reports(tx: Transaction, actorId: string, id: string) {
+export async function reports(tx: Transaction, actorId: string, id: string, query: PageQuery) {
   moderate(await context(tx, actorId, id));
-  const posts = await tx.communityPost.findMany({
-    where: { communityId: id },
-    select: { id: true, authorId: true },
-  });
-  const visiblePosts = [];
-  for (const post of posts)
-    if (await visible(tx, actorId, post.authorId)) visiblePosts.push(post.id);
-  return tx.communityReport.findMany({
-    where: { postId: { in: visiblePosts }, resolvedAt: null },
-    select: { id: true, postId: true, reason: true },
-    take: 50,
-  });
+  return visiblePage(
+    query,
+    (cursor) => {
+      const after = cursor ?? null;
+      return tx.$queryRaw<
+        { id: string; postId: string; authorId: string; reason: string }[]
+      >`SELECT r.id,r.post_id AS "postId",p.author_id AS "authorId",r.reason FROM community_reports r JOIN community_posts p ON p.id=r.post_id WHERE p.community_id=${id}::uuid AND r.resolved_at IS NULL AND (${after}::uuid IS NULL OR r.id>${after}::uuid) ORDER BY r.id LIMIT 50`;
+    },
+    (r) => r.id,
+    async ({ id: reportId, postId, authorId, reason }) =>
+      (await visible(tx, actorId, authorId)) ? { id: reportId, postId, reason } : undefined,
+  );
 }
-export async function members(tx: Transaction, actorId: string, id: string) {
+export async function members(tx: Transaction, actorId: string, id: string, query: PageQuery) {
   requireMember(await context(tx, actorId, id));
   const edges = await tx.userBlock.findMany({
     where: { OR: [{ ownerId: actorId }, { targetId: actorId }] },
   });
   const excluded = edges.map((v) => (v.ownerId === actorId ? v.targetId : v.ownerId));
-  const rows = await tx.communityMember.findMany({
-    where: { communityId: id, userId: { notIn: excluded } },
-    select: { userId: true, role: true },
-    take: 50,
-  });
-  const result = [];
-  for (const row of rows) if (await visible(tx, actorId, row.userId)) result.push(row);
-  return result;
+  return visiblePage(
+    query,
+    (cursor) =>
+      tx.communityMember.findMany({
+        where: { communityId: id, userId: { notIn: excluded, ...(cursor ? { gt: cursor } : {}) } },
+        select: { userId: true, role: true },
+        orderBy: { userId: 'asc' },
+        take: 50,
+      }),
+    (r) => r.userId,
+    async (r) => ((await visible(tx, actorId, r.userId)) ? r : undefined),
+  );
 }
-export async function bans(tx: Transaction, actorId: string, id: string) {
+export async function bans(tx: Transaction, actorId: string, id: string, query: PageQuery) {
   moderate(await context(tx, actorId, id));
-  const rows = await tx.communityBan.findMany({
-    where: { communityId: id },
-    select: { userId: true },
-    take: 50,
-  });
-  const result = [];
-  for (const row of rows) if (await visible(tx, actorId, row.userId)) result.push(row);
-  return result;
+  return visiblePage(
+    query,
+    (cursor) =>
+      tx.communityBan.findMany({
+        where: { communityId: id, ...(cursor ? { userId: { gt: cursor } } : {}) },
+        select: { userId: true },
+        orderBy: { userId: 'asc' },
+        take: 50,
+      }),
+    (r) => r.userId,
+    async (r) => ((await visible(tx, actorId, r.userId)) ? r : undefined),
+  );
 }
-export async function invites(tx: Transaction, actorId: string) {
-  const rows = await tx.communityInvite.findMany({
-    where: { recipientId: actorId, acceptedAt: null },
-    select: { id: true, communityId: true, senderId: true },
-    take: 50,
-  });
-  const result = [];
-  for (const row of rows) {
-    if (!(await visible(tx, actorId, row.senderId))) continue;
-    try {
-      await context(tx, actorId, row.communityId);
-      result.push(row);
-    } catch (e) {
-      if (!(e instanceof Error) || e.message !== 'NOT_FOUND') throw e;
-    }
-  }
-  return result;
+export async function invites(tx: Transaction, actorId: string, query: PageQuery) {
+  return visiblePage(
+    query,
+    (cursor) =>
+      tx.communityInvite.findMany({
+        where: {
+          recipientId: actorId,
+          acceptedAt: null,
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        select: { id: true, communityId: true, senderId: true },
+        orderBy: { id: 'asc' },
+        take: 50,
+      }),
+    (row) => row.id,
+    async (row) => {
+      if (!(await visible(tx, actorId, row.senderId))) return undefined;
+      try {
+        await context(tx, actorId, row.communityId);
+        return row;
+      } catch (e) {
+        if (!(e instanceof Error) || e.message !== 'NOT_FOUND') throw e;
+        return undefined;
+      }
+    },
+  );
 }

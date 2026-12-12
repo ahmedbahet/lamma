@@ -271,16 +271,24 @@ function Preferences() {
 }
 function Friends() {
   const c = useCopy(),
-    action = useAction(),
-    q = useQuery({ queryKey: ['social', 'friends'], queryFn: social.friends });
-  const blocked = useQuery({ queryKey: ['social', 'blocks'], queryFn: social.blocks });
+    action = useAction();
+  const [cursor, setCursor] = useState<string>(),
+    [blockCursor, setBlockCursor] = useState<string>();
+  const q = useQuery({
+    queryKey: ['social', 'friends', cursor],
+    queryFn: () => social.friends(cursor),
+  });
+  const blocked = useQuery({
+    queryKey: ['social', 'blocks', blockCursor],
+    queryFn: () => social.blocks(blockCursor),
+  });
   return (
     <>
       <h1>{c.friends}</h1>
       <Feedback action={action} />
       <State loading={q.isLoading} error={q.error} retry={() => void q.refetch()}>
-        {q.data?.length ? (
-          q.data.map((p) => (
+        {q.data?.items.length ? (
+          q.data.items.map((p) => (
             <Card key={p.userId}>
               <Person
                 id={p.userId}
@@ -295,11 +303,14 @@ function Friends() {
         ) : (
           <EmptyState>{c.empty}</EmptyState>
         )}
+        {q.data?.nextCursor && (
+          <Button onClick={() => setCursor(q.data!.nextCursor!)}>{c.more}</Button>
+        )}
       </State>
       <h2>{c.blocked}</h2>
       <State loading={blocked.isLoading} error={blocked.error} retry={() => void blocked.refetch()}>
-        {blocked.data?.length ? (
-          blocked.data.map((p) => (
+        {blocked.data?.items.length ? (
+          blocked.data.items.map((p) => (
             <Card key={p.userId}>
               <Person id={p.userId} />
               <Button onClick={() => action.mutate(() => social.unblock(p.userId))}>
@@ -310,15 +321,22 @@ function Friends() {
         ) : (
           <EmptyState>{c.empty}</EmptyState>
         )}
+        {blocked.data?.nextCursor && (
+          <Button onClick={() => setBlockCursor(blocked.data!.nextCursor!)}>{c.more}</Button>
+        )}
       </State>
     </>
   );
 }
 function Requests() {
   const c = useCopy(),
-    action = useAction(),
-    q = useQuery({ queryKey: ['social', 'requests'], queryFn: social.requests });
-  const rows = q.data?.filter((r) => r.status === 'PENDING') ?? [];
+    action = useAction();
+  const [cursor, setCursor] = useState<string>();
+  const q = useQuery({
+    queryKey: ['social', 'requests', cursor],
+    queryFn: () => social.requests(cursor),
+  });
+  const rows = q.data?.items.filter((r) => r.status === 'PENDING') ?? [];
   return (
     <>
       <h1>{c.requests}</h1>
@@ -351,6 +369,9 @@ function Requests() {
         ) : (
           <EmptyState>{c.empty}</EmptyState>
         )}
+        {q.data?.nextCursor && (
+          <Button onClick={() => setCursor(q.data!.nextCursor!)}>{c.more}</Button>
+        )}
       </State>
     </>
   );
@@ -358,8 +379,16 @@ function Requests() {
 function Communities() {
   const c = useCopy(),
     action = useAction();
-  const q = useQuery({ queryKey: ['social', 'communities'], queryFn: social.communities });
-  const invites = useQuery({ queryKey: ['social', 'invites'], queryFn: social.invites });
+  const [cursor, setCursor] = useState<string>(),
+    [inviteCursor, setInviteCursor] = useState<string>();
+  const q = useQuery({
+    queryKey: ['social', 'communities', cursor],
+    queryFn: () => social.communities(cursor),
+  });
+  const invites = useQuery({
+    queryKey: ['social', 'invites', inviteCursor],
+    queryFn: () => social.invites(inviteCursor),
+  });
   const { register, handleSubmit } = useForm<{ communityId: string }>();
   return (
     <>
@@ -382,8 +411,8 @@ function Communities() {
       </form>
       <h2>{c.invites}</h2>
       <State loading={invites.isLoading} error={invites.error} retry={() => void invites.refetch()}>
-        {invites.data?.length ? (
-          invites.data.map((v) => (
+        {invites.data?.items.length ? (
+          invites.data.items.map((v) => (
             <Card key={v.id}>
               <Person id={v.senderId} />
               <Button
@@ -400,10 +429,13 @@ function Communities() {
         ) : (
           <EmptyState>{c.empty}</EmptyState>
         )}
+        {invites.data?.nextCursor && (
+          <Button onClick={() => setInviteCursor(invites.data!.nextCursor!)}>{c.more}</Button>
+        )}
       </State>
       <State loading={q.isLoading} error={q.error} retry={() => void q.refetch()}>
-        {q.data?.length ? (
-          q.data.map((v) => (
+        {q.data?.items.length ? (
+          q.data.items.map((v) => (
             <Card key={v.id}>
               <Link href={'/community/' + v.id}>
                 <strong dir="auto">{v.name}</strong>
@@ -413,6 +445,9 @@ function Communities() {
           ))
         ) : (
           <EmptyState>{c.empty}</EmptyState>
+        )}
+        {q.data?.nextCursor && (
+          <Button onClick={() => setCursor(q.data!.nextCursor!)}>{c.more}</Button>
         )}
       </State>
     </>
@@ -613,15 +648,17 @@ function Community({ id }: { id: string }) {
   const c = useCopy(),
     action = useAction(),
     q = useQuery({ queryKey: ['social', 'community', id], queryFn: () => social.community(id) });
+  const [postCursor, setPostCursor] = useState<string>(),
+    [requestCursor, setRequestCursor] = useState<string>();
   const posts = useQuery({
-    queryKey: ['social', 'posts', id],
-    queryFn: () => social.posts(id),
+    queryKey: ['social', 'posts', id, postCursor],
+    queryFn: () => social.posts(id, postCursor),
     enabled: !!q.data?.role,
   });
   const moderators = ['OWNER', 'ADMIN', 'MODERATOR'].includes(q.data?.role ?? '');
   const requests = useQuery({
-    queryKey: ['social', 'communityRequests', id],
-    queryFn: () => social.communityRequests(id),
+    queryKey: ['social', 'communityRequests', id, requestCursor],
+    queryFn: () => social.communityRequests(id, requestCursor),
     enabled: moderators,
   });
   const { register, handleSubmit } = useForm<{ userId: string }>();
@@ -666,8 +703,8 @@ function Community({ id }: { id: string }) {
                     error={requests.error}
                     retry={() => void requests.refetch()}
                   >
-                    {requests.data?.length ? (
-                      requests.data.map((r) => (
+                    {requests.data?.items.length ? (
+                      requests.data.items.map((r) => (
                         <Card key={r.userId}>
                           <Person id={r.userId} />
                           <Button
@@ -688,6 +725,11 @@ function Community({ id }: { id: string }) {
                     ) : (
                       <EmptyState>{c.empty}</EmptyState>
                     )}
+                    {requests.data?.nextCursor && (
+                      <Button onClick={() => setRequestCursor(requests.data!.nextCursor!)}>
+                        {c.more}
+                      </Button>
+                    )}
                   </State>
                 </section>
               )}
@@ -700,10 +742,13 @@ function Community({ id }: { id: string }) {
                 error={posts.error}
                 retry={() => void posts.refetch()}
               >
-                {posts.data?.length ? (
-                  posts.data.map((post) => <Post key={post.id} post={post} />)
+                {posts.data?.items.length ? (
+                  posts.data.items.map((post) => <Post key={post.id} post={post} />)
                 ) : (
                   <EmptyState>{c.empty}</EmptyState>
+                )}
+                {posts.data?.nextCursor && (
+                  <Button onClick={() => setPostCursor(posts.data!.nextCursor!)}>{c.more}</Button>
                 )}
               </State>
             </>
@@ -722,11 +767,16 @@ function CommunityMembers({
 }) {
   const c = useCopy(),
     action = useAction();
-  const q = useQuery({ queryKey: ['social', 'members', id], queryFn: () => social.members(id) });
+  const [cursor, setCursor] = useState<string>(),
+    [banCursor, setBanCursor] = useState<string>();
+  const q = useQuery({
+    queryKey: ['social', 'members', id, cursor],
+    queryFn: () => social.members(id, cursor),
+  });
   const moderator = role !== 'MEMBER';
   const bans = useQuery({
-    queryKey: ['social', 'bans', id],
-    queryFn: () => social.bans(id),
+    queryKey: ['social', 'bans', id, banCursor],
+    queryFn: () => social.bans(id, banCursor),
     enabled: moderator,
   });
   const roles = { OWNER: c.owner, ADMIN: c.admin, MODERATOR: c.moderator, MEMBER: c.member };
@@ -735,8 +785,8 @@ function CommunityMembers({
       <h2>{c.members}</h2>
       <Feedback action={action} />
       <State loading={q.isLoading} error={q.error} retry={() => void q.refetch()}>
-        {q.data?.length ? (
-          q.data.map((m) => (
+        {q.data?.items.length ? (
+          q.data.items.map((m) => (
             <Card key={m.userId}>
               <Person id={m.userId} />
               <p>{roles[m.role]}</p>
@@ -775,10 +825,13 @@ function CommunityMembers({
         ) : (
           <EmptyState>{c.empty}</EmptyState>
         )}
+        {q.data?.nextCursor && (
+          <Button onClick={() => setCursor(q.data!.nextCursor!)}>{c.more}</Button>
+        )}
       </State>
       {moderator && (
         <State loading={bans.isLoading} error={bans.error} retry={() => void bans.refetch()}>
-          {bans.data?.map((b) => (
+          {bans.data?.items.map((b) => (
             <Card key={b.userId}>
               <Person id={b.userId} />
               <Button
@@ -790,6 +843,9 @@ function CommunityMembers({
               </Button>
             </Card>
           ))}
+          {bans.data?.nextCursor && (
+            <Button onClick={() => setBanCursor(bans.data!.nextCursor!)}>{c.more}</Button>
+          )}
         </State>
       )}
     </section>
@@ -798,14 +854,18 @@ function CommunityMembers({
 function CommunityReports({ id }: { id: string }) {
   const c = useCopy(),
     action = useAction();
-  const q = useQuery({ queryKey: ['social', 'reports', id], queryFn: () => social.reports(id) });
+  const [cursor, setCursor] = useState<string>();
+  const q = useQuery({
+    queryKey: ['social', 'reports', id, cursor],
+    queryFn: () => social.reports(id, cursor),
+  });
   return (
     <section>
       <h2>{c.reports}</h2>
       <Feedback action={action} />
       <State loading={q.isLoading} error={q.error} retry={() => void q.refetch()}>
-        {q.data?.length ? (
-          q.data.map((r) => (
+        {q.data?.items.length ? (
+          q.data.items.map((r) => (
             <Card key={r.id}>
               <p dir="auto">{r.reason}</p>
               <Button
@@ -826,6 +886,9 @@ function CommunityReports({ id }: { id: string }) {
           ))
         ) : (
           <EmptyState>{c.empty}</EmptyState>
+        )}
+        {q.data?.nextCursor && (
+          <Button onClick={() => setCursor(q.data!.nextCursor!)}>{c.more}</Button>
         )}
       </State>
     </section>
@@ -971,13 +1034,14 @@ function SocialPhoto({ id, label }: { id: string; label: string }) {
     />
   );
 }
-function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>[number] }) {
+function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>['items'][number] }) {
   const c = useCopy(),
     action = useAction();
   const [open, setOpen] = useState(false);
+  const [cursor, setCursor] = useState<string>();
   const details = useQuery({
-    queryKey: ['social', 'post', post.id],
-    queryFn: () => social.postDetails(post.id),
+    queryKey: ['social', 'post', post.id, cursor],
+    queryFn: () => social.postDetails(post.id, cursor),
     enabled: open,
   });
   const { register, handleSubmit } = useForm<{ text: string; reason: string }>();
@@ -1024,14 +1088,17 @@ function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>[number]
           error={details.error}
           retry={() => void details.refetch()}
         >
-          {details.data?.comments.length ? (
-            details.data.comments.map((item) => (
+          {details.data?.comments.items.length ? (
+            details.data.comments.items.map((item) => (
               <p key={item.id} dir="auto">
                 {item.text}
               </p>
             ))
           ) : (
             <EmptyState>{c.empty}</EmptyState>
+          )}
+          {details.data?.comments.nextCursor && (
+            <Button onClick={() => setCursor(details.data!.comments.nextCursor!)}>{c.more}</Button>
           )}
           <form
             onSubmit={handleSubmit((v) => {

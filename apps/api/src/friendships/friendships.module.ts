@@ -8,6 +8,7 @@ import {
   blockList,
   requestList,
   gameId,
+  pageQuery,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
@@ -22,15 +23,13 @@ class FriendshipsController {
   @Get()
   list(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
-      return friendList.parse(await this.service.friends(id));
+      return friendList.parse(await this.service.friends(id, validated(pageQuery, req.query)));
     });
   }
   @Get('requests')
   requests(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
-      return requestList.parse(await this.service.requests(id));
+      return requestList.parse(await this.service.requests(id, validated(pageQuery, req.query)));
     });
   }
   @Post('requests')
@@ -71,8 +70,7 @@ class FriendshipsController {
   @Get('blocks')
   blocks(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (id) => {
-      validated(empty, req.query);
-      return blockList.parse(await this.service.blocks(id));
+      return blockList.parse(await this.service.blocks(id, validated(pageQuery, req.query)));
     });
   }
   @Post('blocks/:id/remove')

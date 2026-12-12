@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { operation } from './profiles';
+import { paginated, pageParameters } from './pagination';
 const id = z.uuidv7();
 const text = z.string().trim();
 export const communityCreate = z.strictObject({
@@ -75,15 +76,15 @@ const post = z.strictObject({
   createdAt: z.iso.datetime(),
 });
 export const communityView = community;
-export const communityList = z.array(community);
-export const communityPosts = z.array(post);
+export const communityList = paginated(community);
+export const communityPosts = paginated(post);
 export const communityResult = z.strictObject({
   ok: z.literal(true),
   id: id.optional(),
   status: z.string().optional(),
 });
 export const communityPostDetails = z.strictObject({
-  comments: z.array(
+  comments: paginated(
     z.strictObject({ id, authorId: id, text: z.string(), createdAt: z.iso.datetime() }),
   ),
   reactions: z.array(
@@ -93,17 +94,19 @@ export const communityPostDetails = z.strictObject({
     z.strictObject({ option: z.number().int(), count: z.number().int().nonnegative() }),
   ),
 });
-export const communityRequestList = z.array(z.strictObject({ userId: id }));
-export const communityInviteList = z.array(z.strictObject({ id, communityId: id, senderId: id }));
-export const communityReportList = z.array(z.strictObject({ id, postId: id, reason: z.string() }));
-export const communityMemberList = z.array(
+export const communityRequestList = paginated(z.strictObject({ userId: id }));
+export const communityInviteList = paginated(z.strictObject({ id, communityId: id, senderId: id }));
+export const communityReportList = paginated(
+  z.strictObject({ id, postId: id, reason: z.string() }),
+);
+export const communityMemberList = paginated(
   z.strictObject({ userId: id, role: z.enum(['OWNER', 'ADMIN', 'MODERATOR', 'MEMBER']) }),
 );
-export const communityBanList = z.array(z.strictObject({ userId: id }));
+export const communityBanList = paginated(z.strictObject({ userId: id }));
 const pathId = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(id) }];
 export const communityPaths = {
   '/api/v1/communities': {
-    get: operation('listCommunities', communityList),
+    get: { ...operation('listCommunities', communityList), parameters: pageParameters },
     post: operation('createCommunity', communityView, communityCreate),
   },
   '/api/v1/communities/{id}': {
@@ -111,30 +114,50 @@ export const communityPaths = {
     post: { ...operation('communityAction', communityResult, communityIntent), parameters: pathId },
   },
   '/api/v1/communities/{id}/posts': {
-    get: { ...operation('communityPosts', communityPosts), parameters: pathId },
+    get: {
+      ...operation('communityPosts', communityPosts),
+      parameters: [...pathId, ...pageParameters],
+    },
     post: {
       ...operation('createCommunityPost', communityResult, communityPostCreate),
       parameters: pathId,
     },
   },
   '/api/v1/communities/posts/{id}': {
-    get: { ...operation('communityPostDetails', communityPostDetails), parameters: pathId },
+    get: {
+      ...operation('communityPostDetails', communityPostDetails),
+      parameters: [...pathId, ...pageParameters],
+    },
     post: {
       ...operation('interactCommunityPost', communityResult, communityInteraction),
       parameters: pathId,
     },
   },
   '/api/v1/communities/{id}/requests': {
-    get: { ...operation('communityRequests', communityRequestList), parameters: pathId },
+    get: {
+      ...operation('communityRequests', communityRequestList),
+      parameters: [...pathId, ...pageParameters],
+    },
   },
   '/api/v1/communities/{id}/reports': {
-    get: { ...operation('communityReports', communityReportList), parameters: pathId },
+    get: {
+      ...operation('communityReports', communityReportList),
+      parameters: [...pathId, ...pageParameters],
+    },
   },
   '/api/v1/communities/{id}/members': {
-    get: { ...operation('communityMembers', communityMemberList), parameters: pathId },
+    get: {
+      ...operation('communityMembers', communityMemberList),
+      parameters: [...pathId, ...pageParameters],
+    },
   },
   '/api/v1/communities/{id}/bans': {
-    get: { ...operation('communityBans', communityBanList), parameters: pathId },
+    get: {
+      ...operation('communityBans', communityBanList),
+      parameters: [...pathId, ...pageParameters],
+    },
   },
-  '/api/v1/communities/invites': { get: operation('communityInvites', communityInviteList) },
+  '/api/v1/communities/invites': {
+    get: { ...operation('communityInvites', communityInviteList), parameters: pageParameters },
+  },
 };
