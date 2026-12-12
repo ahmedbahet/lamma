@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P12
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -20,7 +20,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
 | P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
 | P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
-| P12 | Chat media, voice notes, search | TODO | |
+| P12 | Chat media, voice notes, search and invites | IN_PROGRESS | |
 | P13 | Stories, home feed | TODO | |
 | P14 | Social rooms and calls | TODO | |
 | P15 | Battles and tournaments | TODO | |
@@ -34,7 +34,12 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. Message attachments through the P02 pipeline, including photo and video limits, compression and poster generation.
+- [ ] 2. In-browser voice notes with normalization, waveform, playback speed and a three-minute cap.
+- [ ] 3. Game invitations, story replies and a virtual gift placeholder.
+- [ ] 4. Eligible forwarding and conversation search scoped to permitted history.
+- [ ] 5. Message reporting backed by the reports table.
+- [ ] 6. [stretch] GIF picker with a provider interface, disabled pending a licensed provider.
 
 ## P11 completed steps
 
