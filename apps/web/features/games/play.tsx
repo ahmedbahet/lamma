@@ -64,9 +64,14 @@ export function Play({ room }: { room: RoomView }) {
     [text, setText] = useState(''),
     [bluffFailed, setBluffFailed] = useState(false),
     [skillFailed, setSkillFailed] = useState(false),
+    [drawingPending, setDrawingPending] = useState(false),
     [offline, setOffline] = useState(false);
   const bluffSubmission = useRef<string | null>(null);
   const skillSubmission = useRef<string | null>(null);
+  const drawingSubmission = useRef<{
+    event: ReturnType<typeof gameSubmit.parse>;
+    round: number;
+  } | null>(null);
   useEffect(() => {
     if (!socket) return;
     const sync = () => {
@@ -91,6 +96,11 @@ export function Play({ room }: { room: RoomView }) {
       }
       if (p.actionId && p.actionId === skillSubmission.current) {
         skillSubmission.current = null;
+        setSkillFailed(false);
+      }
+      if (p.actionId && p.actionId === drawingSubmission.current?.event.eventId) {
+        drawingSubmission.current = null;
+        setDrawingPending(false);
         setSkillFailed(false);
       }
       if (p.phase === 'RESULTS_PERSISTED') {
@@ -128,6 +138,24 @@ export function Play({ room }: { room: RoomView }) {
       socket.off('disconnect', sync);
     };
   }, [socket, id, router, room.slug]);
+  useEffect(() => {
+    const submission = drawingSubmission.current;
+    if (!submission || !frame) return;
+    if (frame.round !== submission.round || frame.phase !== 'ROUND_ACTIVE') {
+      drawingSubmission.current = null;
+      setDrawingPending(false);
+      return;
+    }
+    // A stroke can advance the match while a report or guess is in flight.
+    // Reuse the action ID so an accepted command cannot count twice.
+    if (!socket?.connected || frame.stateVersion <= submission.event.payload.stateVersion) return;
+    const event = {
+      ...submission.event,
+      payload: { ...submission.event.payload, stateVersion: frame.stateVersion },
+    };
+    drawingSubmission.current = { ...submission, event };
+    socket.emit(e.submit, event);
+  }, [frame, socket]);
   if (offline) return <p role="status">{t('offline')}</p>;
   if (!frame) return <p role="status">{c.loading}</p>;
   const { view, round, phase, deadline, stateVersion } = frame;
@@ -136,20 +164,29 @@ export function Play({ room }: { room: RoomView }) {
   const activeGame = challenge?.slug ?? room.slug;
   const send = (action: object) => {
     if (!socket?.connected) return;
-    setPending(stateVersion);
     const event = gameSubmit.parse(envelope(e.submit, id, { action, stateVersion }));
+    if ('drawing' in v && 'kind' in action && action.kind !== 'stroke') {
+      if (drawingSubmission.current) return;
+      drawingSubmission.current = { event, round };
+      setDrawingPending(true);
+      setSkillFailed(false);
+      socket.emit(e.submit, event);
+      setTimeout(() => {
+        if (drawingSubmission.current?.event.eventId !== event.eventId) return;
+        drawingSubmission.current = null;
+        setDrawingPending(false);
+        setSkillFailed(true);
+      }, 5000);
+      return;
+    }
+    setPending(stateVersion);
     const sendingBluff = 'bluff' in v && v.bluff?.stage === 'bluff' && 'text' in action;
     if (sendingBluff) {
       bluffSubmission.current = event.eventId;
       setBluffFailed(false);
     }
     const sendingSkill =
-      ('drawing' in v && 'kind' in action && action.kind !== 'stroke') ||
-      'impostor' in v ||
-      'board' in v ||
-      'tiles' in v ||
-      'letters' in v ||
-      'cue' in v;
+      'impostor' in v || 'board' in v || 'tiles' in v || 'letters' in v || 'cue' in v;
     if (sendingSkill) {
       skillSubmission.current = event.eventId;
       setSkillFailed(false);
@@ -191,7 +228,7 @@ export function Play({ room }: { room: RoomView }) {
           view={v.drawing}
           locale={locale}
           active={phase === 'ROUND_ACTIVE'}
-          pending={pending === stateVersion}
+          pending={drawingPending || pending === stateVersion}
           send={send}
         />
       </Card>

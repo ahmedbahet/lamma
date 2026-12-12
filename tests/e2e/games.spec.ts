@@ -26,6 +26,7 @@ async function socialMatch(
   play: () => Promise<void>,
   configure?: () => Promise<void>,
   timerMs?: number,
+  resultsTimeout = 35000,
 ) {
   const db = database();
   const [host, ...guests] = pages;
@@ -90,7 +91,9 @@ async function socialMatch(
     }
     await Promise.any(pages.map((p) => button(p, 'ابدأ اللعب').click({ timeout: 15000 })));
     await play();
-    await expect(host!.getByRole('heading', { name: 'النتيجة' })).toBeVisible({ timeout: 35000 });
+    await expect(host!.getByRole('heading', { name: 'النتيجة' })).toBeVisible({
+      timeout: resultsTimeout,
+    });
   } finally {
     await Promise.all(guests.map((p) => p.close()));
     if (roomId) {
@@ -586,13 +589,14 @@ test('Arabic mobile Draw & Guess with ten players', async ({ browser, page }) =>
         )
         .toBe(true);
       await button(viewer, 'بلّغ عن الرسمة').click();
-      await expect(viewer.getByText('البلاغ اتسجل')).toBeVisible();
+      await expect(viewer.getByText('البلاغ اتسجل')).toBeVisible({ timeout: 6500 });
       await viewer.getByLabel('خمّن الرسمة').fill(word!);
       await button(viewer, 'خمّن الرسمة').click();
       await expect(viewer.getByText('تخمين صحيح')).toBeVisible();
     },
     undefined,
-    13500,
+    20000,
+    55000,
   );
 });
 
