@@ -9,6 +9,7 @@ enum MediaState {
 }
 model MediaAsset {
  photo UserPhoto?
+ conversationAvatars Conversation[]
  @@unique([id,ownerId])
  id String @id @default(uuid(7)) @db.Uuid
  ownerId String @map("owner_id") @db.Uuid

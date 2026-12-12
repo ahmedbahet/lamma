@@ -9,3 +9,4 @@ export * from './profiles';
 export * from './notifications';
 export * from './games';
 export * from './social';
+export { chats } from './messaging';

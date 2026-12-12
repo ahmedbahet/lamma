@@ -19,7 +19,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
 | P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
-| P11 | Messaging core | TODO | |
+| P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
 | P12 | Chat media, voice notes, search | TODO | |
 | P13 | Stories, home feed | TODO | |
 | P14 | Social rooms and calls | TODO | |
@@ -35,6 +35,25 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 (none)
+
+## P11 completed steps
+
+- [x] 1. Messaging tables, constraints and migration. — Prisma generation, migration, and PostgreSQL sequence, send-key and same-conversation reply constraints passed.
+- [x] 2. Transactional send, idempotency, sequencing and offline notification. — Encryption and tamper tests, focused lint, types and OpenAPI generation passed. HTTP contention and outbox delivery are covered in CI.
+- [x] 3. Ordered recovery after the last confirmed sequence. — Cursor validation, focused lint, types and OpenAPI generation passed. CI covers repeated recovery across pages.
+- [x] 4. Direct and group conversations, membership and history policy. — Focused contract and permission tests, lint, types and OpenAPI generation passed. CI covers membership change, capacity contention and blocks.
+- [x] 5. Limited non-friend message requests. — Request contract tests, focused lint, types and OpenAPI generation passed. CI covers inbox separation, limits, acceptance, decline, block and report.
+- [x] 6. Message actions, preferences, typing and privacy-controlled receipts. — Focused tests, lint, types and OpenAPI generation passed. CI covers message actions and private Socket.IO typing delivery. The shared publisher retires queued notifications for deleted accounts so later alerts can proceed.
+- [x] 7. Localized inbox, chat, new chat and group creation screens. — Arabic and English UI, optimistic sends, reconnect recovery, request and group controls, and private group photos. Both Arabic mobile messaging journeys passed.
+
+## P11 acceptance
+
+- [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/48997538619) passed Node 24 lint, typecheck, 190 unit tests, 51 PostgreSQL and Redis integration tests, 30 Playwright journeys, health checks and all nine builds. Local lint, typecheck, unit tests and the web build also passed.
+- Eight concurrent retries returned one committed acknowledgement and created one encrypted message and one set of delivery events. The notification payload contained no message text.
+- Removed group members lost timeline access and issued avatar links. Later messages produced no delivery events for them. Readmitted members could see messages sent since readmission.
+- Recovery returned every missed message once and in sequence across pages. The Arabic mobile journey confirmed recovery after reconnecting from offline and verified group removal. A second journey confirmed that requests stayed separate until acceptance.
+- Browser reruns confirmed the Arabic navigation label, synthetic-account cleanup and shared login alerts after the publisher began retiring queued events for deleted recipients.
+- [Messaging decisions](decisions/0021-messaging.md) cover encryption, group history, request limits and read sharing. Production group photos follow the existing image review hold. Staff review of reported requests remains in P19.
 
 ## P10 completed steps
 
@@ -241,6 +260,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Known defects
 
+- P11 production messaging requires a managed encryption key. Group photos are held until production image scanning and moderation are approved.
+
 - P10 community images remain held for review in production until malware scanning and image moderation are approved and integrated.
 
 - P09 Secret Impostor, Draw & Guess and The Egyptian Challenge require approved production content. Draw & Guess staff report review remains in P19.
@@ -265,6 +286,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | Production hosting, storage, LiveKit/TURN | Ahmed | open |
 | Human review of game content | Ahmed | open |
 | Production malware scanning and image moderation | Ahmed | open, images held for review |
+| Production messaging encryption key | Ahmed | open, required for sending and opening message text |
 | Moderation and support staffing | Ahmed | open |
 
 Production flags `dating`, `payments`, `calls`, `voice_rooms` stay OFF until their matching rows are closed.

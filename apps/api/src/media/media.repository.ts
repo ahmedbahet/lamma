@@ -1,7 +1,7 @@
 import { areFriends, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
 import type { Transaction } from '@lamma/database';
-import { allows } from '@lamma/permissions';
+import { allows, canAccessConversation, mayUseFeature } from '@lamma/permissions';
 import { actor } from '../profiles/profiles.repository';
 export async function authorize(db: Transaction, ownerId: string) {
   if (!allows(await actor(db, ownerId), 'media', { ownerId, blocked: false }))
@@ -42,11 +42,39 @@ export function finish(db: Transaction, id: string, format: string | null, diges
 export async function canRead(db: Transaction, viewer: string, id: string) {
   const asset = await db.mediaAsset.findFirst({
     where: { id, state: 'READY' },
-    include: { photo: true, owner: { select: { profile: { select: { username: true } } } } },
+    include: {
+      photo: true,
+      owner: {
+        select: {
+          state: true,
+          restrictedFeatures: true,
+          profile: { select: { username: true } },
+        },
+      },
+    },
   });
   const a = await actor(db, viewer);
   const friends = asset ? await areFriends(db, viewer, asset.ownerId) : false;
   if (asset && viewer !== asset.ownerId) {
+    const group = await db.conversationMember.findFirst({
+      where: { userId: viewer, removedAt: null, conversation: { kind: 'GROUP', avatarId: id } },
+      select: { userId: true, removedAt: true },
+    });
+    if (group && mayUseFeature(asset.owner, 'media')) {
+      const blocked = await db.userBlock.findFirst({
+        where: {
+          OR: [
+            { ownerId: viewer, targetId: asset.ownerId },
+            { ownerId: asset.ownerId, targetId: viewer },
+          ],
+        },
+      });
+      if (
+        canAccessConversation(a, group, !!blocked) &&
+        allows(a, 'media', { ownerId: asset.ownerId, blocked: !!blocked, audience: 'PUBLIC' })
+      )
+        return;
+    }
     const granted = await db.$queryRaw<{ id: string }[]>`
       SELECT c.id FROM communities c
       JOIN community_members m ON m.community_id = c.id AND m.user_id = ${viewer}::uuid

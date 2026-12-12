@@ -6,6 +6,8 @@ export const events = {
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',
+  chatChanged: 'chat.changed',
+  chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
@@ -102,9 +104,26 @@ export const notificationCreated = eventEnvelope.extend({
   schemaVersion: z.literal(1),
   payload: z.strictObject({ id: z.uuidv7() }),
 });
+export const chatChanged = eventEnvelope.extend({
+  eventType: z.literal(events.chatChanged),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
+export const chatChangeSource = z.strictObject({
+  conversationId: z.uuidv7(),
+  actorId: z.uuidv7(),
+  sequence: z.int().positive().optional(),
+});
+export const chatTypingIntent = z.strictObject({ conversationId: z.uuidv7() });
+export const chatTyping = eventEnvelope.extend({
+  eventType: z.literal(events.chatTyping),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({ userId: z.uuidv7(), expiresAt: z.iso.datetime() }),
+});
 export const durableEvent = z.discriminatedUnion('eventType', [
   loginEvent.extend({ sequence: z.int().positive() }),
   notificationCreated.extend({ sequence: z.int().positive() }),
+  chatChanged.extend({ sequence: z.int().positive() }),
 ]);
 export type DurableEvent = z.infer<typeof durableEvent>;
 export const verificationUpdated = eventEnvelope.extend({

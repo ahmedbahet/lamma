@@ -3,6 +3,8 @@ import { friendPaths } from './friendships';
 import { discoveryPaths } from './discovery';
 import { communityPaths } from './communities';
 import { searchPaths } from './search';
+import { messagingPaths } from './messaging';
+export * from './messaging';
 export * from './pagination';
 export * from './search';
 export * from './communities';
@@ -45,6 +47,7 @@ export const openApi = {
     ...discoveryPaths,
     ...communityPaths,
     ...searchPaths,
+    ...messagingPaths,
     ...gamePaths,
     ...notificationPaths,
     ...streamPaths,
