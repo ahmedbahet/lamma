@@ -83,7 +83,7 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
       timeout: 30000,
     });
     await page.goto('http://localhost:3000/search');
-    await page.getByLabel('البحث', { exact: true }).fill('نادي تجريبي');
+    await page.getByRole('textbox', { name: 'البحث', exact: true }).fill('نادي تجريبي');
     await page.getByRole('button', { name: 'البحث', exact: true }).click();
     await expect(page.getByRole('link', { name: 'نادي تجريبي' })).toBeVisible({ timeout: 30000 });
     await page.getByRole('link', { name: 'نادي تجريبي' }).click();
