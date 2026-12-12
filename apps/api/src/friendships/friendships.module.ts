@@ -14,6 +14,8 @@ import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { FriendshipsService } from './friendships.service';
+import { RiskRepository } from '../auth/risk.repository';
+import { digest } from '../auth/challenge.service';
 @Controller('friendships')
 class FriendshipsController {
   constructor(
@@ -34,11 +36,20 @@ class FriendshipsController {
   }
   @Post('requests')
   create(@Req() req: Request, @Res() res: Response) {
-    return respond(this.sessions, req, res, async (id) => {
+    return respond(this.sessions, req, res, async (id, _guest, sessionId) => {
       validated(empty, req.query);
-      return friendRequestView.parse(
-        await this.service.create(id, validated(friendRequestCreate, req.body)),
-      );
+      const input = validated(friendRequestCreate, req.body);
+      const session = await this.sessions.repo.db.session.findUniqueOrThrow({
+        where: { id: sessionId },
+      });
+      await new RiskRepository(this.sessions.repo.db).reserve(session, {
+        action: 'friend_request_session',
+        subjectHash: digest(sessionId),
+        limit: 20,
+        deviceLimit: 40,
+        windowMs: 86400000,
+      });
+      return friendRequestView.parse(await this.service.create(id, input));
     });
   }
   @Post('requests/:id')

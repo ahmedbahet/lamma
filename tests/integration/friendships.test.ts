@@ -10,6 +10,9 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
     const create = await a.request('friendships/requests', 'POST', input);
     expect(create.status).toBe(200);
     const request = (await create.json()).data;
+    expect(
+      await f.db.securityEvent.count({ where: { userId: a.id, action: 'friend_request_session' } }),
+    ).toBe(1);
     expect((await (await a.request('friendships/requests', 'POST', input)).json()).data.id).toBe(
       request.id,
     );
