@@ -111,7 +111,12 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     await context.setOffline(true);
     await expect(page.getByRole('status').filter({ hasText: /إنترنت|اتصال/ })).toBeVisible();
   } finally {
-    await db.session.deleteMany({ where: { userId: { in: [id, peer.id] } } });
+    await context.setOffline(false);
+    const userIds = [id, peer.id];
+    await db.securityEvent.deleteMany({ where: { userId: { in: userIds } } });
+    await db.session.deleteMany({ where: { userId: { in: userIds } } });
+    await db.userProfile.deleteMany({ where: { userId: { in: userIds } } });
+    await db.user.deleteMany({ where: { id: { in: userIds } } });
     await db.$disconnect();
   }
 });
