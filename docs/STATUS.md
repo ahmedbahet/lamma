@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: none
+Current phase: P11 · IN_PROGRESS
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -19,7 +19,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P08 | Games C: board and skill games | DONE_WITH_ISSUES | [PR #9](https://github.com/ahmedbahet/lamma/pull/9) · Production word dictionary review remains pending. |
 | P09 | Games D: Impostor, Draw & Guess, Egyptian Challenge, Quick Play | DONE_WITH_ISSUES | Phase acceptance passed. Production content review remains pending. [PR #10](https://github.com/ahmedbahet/lamma/pull/10) |
 | P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
-| P11 | Messaging core | TODO | |
+| P11 | Messaging core | IN_PROGRESS | |
 | P12 | Chat media, voice notes, search | TODO | |
 | P13 | Stories, home feed | TODO | |
 | P14 | Social rooms and calls | TODO | |
@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-(none)
+- [ ] 1. Messaging tables, constraints and migration.
+- [ ] 2. Transactional send, idempotency, sequencing and offline notification.
+- [ ] 3. Ordered recovery after the last confirmed sequence.
+- [ ] 4. Direct and group conversations, membership and history policy.
+- [ ] 5. Limited non-friend message requests.
+- [ ] 6. Message actions, preferences, typing and privacy-controlled receipts.
+- [ ] 7. Localized inbox, chat, new chat and group creation screens.
 
 ## P10 completed steps
 
