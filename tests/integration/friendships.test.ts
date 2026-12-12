@@ -32,6 +32,19 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
         },
       }),
     ).toBe(1);
+    expect((await b.request(`friendships/blocks/${a.id}`, 'POST', {})).status).toBe(200);
+    expect((await (await a.request('friendships')).json()).data).toEqual([]);
+    expect(
+      await f.db.friendship.count({
+        where: {
+          OR: [
+            { lowId: a.id, highId: b.id },
+            { lowId: b.id, highId: a.id },
+          ],
+        },
+      }),
+    ).toBe(0);
+    await f.db.userBlock.delete({ where: { ownerId_targetId: { ownerId: b.id, targetId: a.id } } });
     expect((await a.request(`friendships/${b.id}/remove`, 'POST', {})).status).toBe(200);
     const next = await a.request('friendships/requests', 'POST', {
       requestId: randomUUIDv7(),
@@ -45,7 +58,8 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
       (await a.request('friendships/requests', 'POST', { requestId: randomUUIDv7(), userId: b.id }))
         .status,
     ).toBe(409);
-    await f.db.userBlock.create({ data: { ownerId: c.id, targetId: a.id } });
+    expect((await c.request(`friendships/blocks/${a.id}`, 'POST', {})).status).toBe(200);
+    expect((await c.request(`friendships/blocks/${a.id}`, 'POST', {})).status).toBe(200);
     expect(
       (await a.request('friendships/requests', 'POST', { requestId: randomUUIDv7(), userId: c.id }))
         .status,
@@ -54,6 +68,12 @@ it('serializes accept retries, enforces ownership, cooldown and blocks', async (
       (await c.request('friendships/requests', 'POST', { requestId: randomUUIDv7(), userId: a.id }))
         .status,
     ).toBe(404);
+    expect(
+      (await (await a.request('friendships/requests')).json()).data.every(
+        (r: { senderId: string; recipientId: string }) =>
+          r.senderId !== c.id && r.recipientId !== c.id,
+      ),
+    ).toBe(true);
   } finally {
     await f.close();
   }

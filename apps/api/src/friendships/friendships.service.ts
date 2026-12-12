@@ -22,4 +22,7 @@ export class FriendshipsService {
   unfriend(id: string, targetId: string) {
     return this.sessions.repo.db.$transaction((tx) => repo.unfriend(tx, id, targetId));
   }
+  block(id: string, targetId: string) {
+    return this.sessions.repo.db.$transaction((tx) => repo.block(tx, id, targetId));
+  }
 }

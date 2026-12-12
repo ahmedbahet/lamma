@@ -123,7 +123,7 @@ import { randomUUIDv7, createHash, randomBytes, randomInt } from 'node:crypto';
 import { questionContent, type Transaction, type database } from '@lamma/database';
 import { gameWithQuestions, needsQuestions, resolveGame } from '@lamma/game-modules';
 import { roomSettings, roomView, type CreateRoom, type RoomIntent } from '@lamma/validation';
-import { mayUseFeature, ownsResource } from '@lamma/permissions';
+import { allows, mayUseFeature, ownsResource } from '@lamma/permissions';
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const denied = (): never => {
   throw Error('NOT_FOUND');
@@ -144,7 +144,7 @@ async function members(tx: Transaction, roomId: string) {
 export async function eligible(tx: Transaction, id: string, others: string[]) {
   const actor = await tx.user.findUnique({ where: { id } });
   if (!actor || !mayUseFeature(actor, 'games')) denied();
-  if (
+  const blocked =
     others.length &&
     (await tx.userBlock.findFirst({
       where: {
@@ -153,7 +153,12 @@ export async function eligible(tx: Transaction, id: string, others: string[]) {
           { targetId: id, ownerId: { in: others } },
         ],
       },
-    }))
+    }));
+  if (
+    blocked ||
+    others.some(
+      (other) => other !== id && !allows(actor!, 'invites', { ownerId: other, blocked: false }),
+    )
   )
     denied();
 }

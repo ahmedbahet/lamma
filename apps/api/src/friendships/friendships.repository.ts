@@ -157,8 +157,14 @@ export async function requests(tx: Transaction, actorId: string) {
     },
     data: { status: 'EXPIRED' },
   });
+  const blocked = await blockedIds(tx, actorId);
   const rows = await tx.friendRequest.findMany({
-    where: { OR: [{ senderId: actorId }, { recipientId: actorId }] },
+    where: {
+      OR: [
+        { senderId: actorId, recipientId: { notIn: blocked } },
+        { recipientId: actorId, senderId: { notIn: blocked } },
+      ],
+    },
     select,
     orderBy: { createdAt: 'desc' },
     take: 50,
@@ -166,8 +172,14 @@ export async function requests(tx: Transaction, actorId: string) {
   return rows.map(view);
 }
 export async function friends(tx: Transaction, actorId: string) {
+  const blocked = await blockedIds(tx, actorId);
   const rows = await tx.friendship.findMany({
-    where: { OR: [{ lowId: actorId }, { highId: actorId }] },
+    where: {
+      OR: [
+        { lowId: actorId, highId: { notIn: blocked } },
+        { highId: actorId, lowId: { notIn: blocked } },
+      ],
+    },
     orderBy: { createdAt: 'desc' },
     take: 50,
   });
@@ -175,6 +187,34 @@ export async function friends(tx: Transaction, actorId: string) {
     userId: r.lowId === actorId ? r.highId : r.lowId,
     createdAt: r.createdAt.toISOString(),
   }));
+}
+async function blockedIds(tx: Transaction, actorId: string) {
+  const edges = await tx.userBlock.findMany({
+    where: { OR: [{ ownerId: actorId }, { targetId: actorId }] },
+  });
+  return edges.map((edge) => (edge.ownerId === actorId ? edge.targetId : edge.ownerId));
+}
+export async function block(tx: Transaction, actorId: string, targetId: string) {
+  const ids = pair(actorId, targetId);
+  await lock(tx, 'friend-pair:' + ids.lowId + ':' + ids.highId);
+  const actor = await tx.user.findUniqueOrThrow({
+    where: { id: actorId },
+    select: { id: true, state: true, restrictedFeatures: true },
+  });
+  if (!allows(actor, 'friends', { ownerId: targetId, blocked: false })) throw Error('DENIED');
+  if (!(await tx.user.findUnique({ where: { id: targetId }, select: { id: true } })))
+    throw Error('NOT_FOUND');
+  await tx.userBlock.upsert({
+    where: { ownerId_targetId: { ownerId: actorId, targetId } },
+    create: { ownerId: actorId, targetId },
+    update: {},
+  });
+  await tx.friendship.deleteMany({ where: ids });
+  await tx.friendRequest.updateMany({
+    where: { ...ids, status: 'PENDING' },
+    data: { status: 'CANCELLED' },
+  });
+  return { blocked: true };
 }
 export async function unfriend(tx: Transaction, actorId: string, targetId: string) {
   const ids = pair(actorId, targetId);

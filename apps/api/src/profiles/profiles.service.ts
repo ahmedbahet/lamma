@@ -26,7 +26,14 @@ export async function profile(
     await updateProfile(db, id, patch);
   }
   const p = await readProfile(db, id, username);
-  if (!p || !access(a, p)) throw Error('NOT_FOUND');
+  if (!p) throw Error('NOT_FOUND');
+  const [lowId, highId] = id < p.userId ? [id, p.userId] : [p.userId, id];
+  const friends = !!(
+    lowId &&
+    highId &&
+    (await db.friendship.findUnique({ where: { lowId_highId: { lowId, highId } } }))
+  );
+  if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const self = p.userId === id;
   const { bio, city, gender, interests, title } = p;
   const values = {
@@ -45,7 +52,7 @@ export async function profile(
     level: p.statistics?.level ?? 1,
   };
   const visible = Object.fromEntries(
-    Object.entries(values).filter(([key]) => access(a, p, key as keyof typeof values)),
+    Object.entries(values).filter(([key]) => access(a, p, key as keyof typeof values, friends)),
   );
   return profileView.parse({
     self,

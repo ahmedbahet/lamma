@@ -59,6 +59,14 @@ class FriendshipsController {
       return this.service.unfriend(id, validated(gameId, req.params.id));
     });
   }
+  @Post('blocks/:id')
+  block(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      validated(empty, req.query);
+      validated(empty, req.body);
+      return this.service.block(id, validated(gameId, req.params.id));
+    });
+  }
 }
 @Module({
   imports: [AuthModule],

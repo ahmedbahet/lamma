@@ -40,4 +40,10 @@ export const friendPaths = {
       parameters: pathId,
     },
   },
+  '/api/v1/friendships/blocks/{id}': {
+    post: {
+      ...operation('blockUser', z.strictObject({ blocked: z.literal(true) }), z.strictObject({})),
+      parameters: pathId,
+    },
+  },
 };
