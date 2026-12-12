@@ -12,7 +12,7 @@ export function resolveGame(id: string, version: string) {
   if (!game) throw Error('UNAVAILABLE');
   return game;
 }
-import { trivia } from './egyptian-trivia';
+import { createTrivia, trivia } from './egyptian-trivia';
 import { friends } from './who-knows-me';
 import { z } from 'zod';
 import { createMovies } from './egyptian-movies';
@@ -36,6 +36,8 @@ import { quickReflex } from './quick-reflex';
 import { createWordChallenge } from './word-challenge';
 import { developmentDictionary, developmentLetterSets } from './word-challenge/fixtures';
 
+import { createEgyptianChallenge, playlistGames } from './egyptian-challenge';
+import { questions as triviaFixtures } from './egyptian-trivia/content';
 import { createDrawAndGuess } from './draw-and-guess';
 import { createSecretImpostor } from './secret-impostor';
 import { secretWord } from './party-words';
@@ -60,6 +62,16 @@ export const partyCatalog = [
     categories: ['social'],
   },
 ];
+
+export const challengeMeta = {
+  id: 'egyptian-challenge',
+  minPlayers: 2,
+  maxPlayers: 10,
+  minutes: 15,
+  guestsAllowed: true,
+  ranked: false,
+  categories: ['playlist'],
+};
 
 export const skillCatalog = [
   {
@@ -135,7 +147,58 @@ const choiceQuestion = z
   .refine(
     (q) => new Set(q.options.map((o) => o.id)).size === 4 && q.options.some((o) => o.id === q.key),
   );
+const riddleQuestion = textQuestion.extend({
+  hint: z.object({ ar: z.string().min(1), en: z.string().min(1) }),
+});
+const playlistContent = z.array(
+  z.object({ slug: z.enum(playlistGames), content: z.array(z.unknown()) }),
+);
+const wordSet = z.object({
+  letters: z.string().min(1).max(40),
+  words: z
+    .array(z.object({ word: z.string().min(1).max(40), rarity: z.int().min(1).max(5) }))
+    .min(1),
+});
+function challenge(data: unknown[]) {
+  const content = Object.fromEntries(
+    playlistContent.parse(data).map((entry) => [entry.slug, entry.content]),
+  );
+  const production = process.env.NODE_ENV === 'production';
+  const wordSets = z.array(wordSet).parse(content['word-challenge'] ?? []);
+  const words = wordSets.length
+    ? createWordChallenge(
+        { entries: () => wordSets.flatMap(({ words }) => words) },
+        wordSets.map(({ letters }) => letters),
+        10,
+      )
+    : createWordChallenge(developmentDictionary, developmentLetterSets, 10);
+  const initial = words.createInitialState;
+  words.createInitialState = (config, players, ctx) => {
+    if (production && !wordSets.length) throw Error('REVIEWED_DICTIONARY_REQUIRED');
+    return initial(config, players, ctx);
+  };
+  const { id, ar, en, options, key } = choiceQuestion.shape;
+  const approvedTrivia = z
+    .object({ id, ar, en, options, key })
+    .refine(
+      (q) =>
+        new Set(q.options.map((o) => o.id)).size === 4 && q.options.some((o) => o.id === q.key),
+    );
+  return createEgyptianChallenge({
+    'egyptian-trivia': createTrivia(
+      production ? z.array(approvedTrivia).parse(content['egyptian-trivia'] ?? []) : triviaFixtures,
+      true,
+    ),
+    'guess-emoji': createEmoji(z.array(textQuestion).parse(content['guess-emoji'] ?? []), 10),
+    riddles: createRiddles(z.array(riddleQuestion).parse(content.riddles ?? []), 10),
+    'would-you-rather': createWouldYouRather(
+      z.array(choicePrompt).parse(content['would-you-rather'] ?? []),
+    ),
+    'word-challenge': words,
+  });
+}
 export function gameWithQuestions(slug: string, data: unknown[]): Module {
+  if (slug === challengeMeta.id) return challenge(data);
   if (slug === 'draw-and-guess') return createDrawAndGuess(z.array(secretWord).parse(data));
   if (slug === 'secret-impostor') return createSecretImpostor(z.array(secretWord).parse(data));
   if (slug === 'bluff-master') return createBluffMaster(z.array(bluffPrompt).parse(data));
@@ -161,9 +224,11 @@ export function gameWithQuestions(slug: string, data: unknown[]): Module {
   throw Error('UNAVAILABLE');
 }
 export const needsQuestions = (slug: string) =>
+  slug === challengeMeta.id ||
   (p06Slugs as readonly string[]).includes(slug) ||
   [...socialCatalog, ...partyCatalog].some((game) => game.id === slug);
 export const catalog = [
+  challengeMeta,
   ...partyCatalog,
   ...skillCatalog,
   ...socialCatalog,
@@ -195,6 +260,7 @@ export const catalog = [
     categories: ['numbers', 'words', 'logic'],
   },
 ];
+register(gameWithQuestions(challengeMeta.id, []));
 register(trivia);
 register(friends);
 for (const slug of p06Slugs) register(gameWithQuestions(slug, []));

@@ -9,8 +9,11 @@ export type Riddle = TextQuestion & { hint: { ar: string; en: string } };
 type State = Omit<TextState, 'deck'> & { deck: Riddle[]; hints: Record<string, boolean> };
 const hintAction = z.strictObject({ hint: z.literal(true) });
 
-export function createRiddles(questions: readonly Riddle[]): GameModule<State, unknown, unknown> {
-  const base = createTextGame('riddles', questions);
+export function createRiddles(
+  questions: readonly Riddle[],
+  maxPlayers = 8,
+): GameModule<State, unknown, unknown> {
+  const base = createTextGame('riddles', questions, maxPlayers);
   return {
     ...base,
     continueRound: undefined,

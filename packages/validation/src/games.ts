@@ -239,6 +239,17 @@ export const skillView = z.union([
   }),
   z.strictObject({ cue: z.int().nullable(), responded: z.boolean(), finished: z.boolean() }),
 ]);
+export const challengeView = z.strictObject({
+  scores: matchResults.shape.scores,
+  challenge: z.discriminatedUnion('slug', [
+    z.strictObject({ slug: z.literal('word-challenge'), view: skillView }),
+    z.strictObject({
+      slug: z.enum(['egyptian-trivia', 'guess-emoji', 'riddles', 'would-you-rather']),
+      view: partyView,
+    }),
+  ]),
+});
+export type ChallengeView = z.infer<typeof challengeView>;
 export type SkillView = z.infer<typeof skillView>;
 export type PartyView = z.infer<typeof partyView>;
 export type RoomView = z.infer<typeof roomView>;

@@ -6,7 +6,23 @@ export async function questionContent(
   definitionId: string,
   slug: string,
   production: boolean,
-) {
+): Promise<unknown[]> {
+  if (slug === 'egyptian-challenge') {
+    const definitions = await tx.gameDefinition.findMany({
+      where: {
+        enabled: true,
+        slug: {
+          in: ['egyptian-trivia', 'guess-emoji', 'riddles', 'would-you-rather', 'word-challenge'],
+        },
+      },
+    });
+    return Promise.all(
+      definitions.map(async ({ id, slug }) => ({
+        slug,
+        content: await questionContent(tx, id, slug, production),
+      })),
+    );
+  }
   const rows = await tx.questionBank.findMany({
     where: {
       definitionId,

@@ -10,6 +10,8 @@ import {
   partyView,
   impostorView,
   drawingView,
+  challengeView,
+  type ChallengeView,
   type DrawingView,
   type ImpostorView,
   skillView,
@@ -42,7 +44,7 @@ function envelope(eventType: string, aggregateId: string, payload: object) {
   };
 }
 type Snapshot = {
-  view: PartyView | SkillView | ImpostorView | DrawingView;
+  view: PartyView | SkillView | ImpostorView | DrawingView | ChallengeView;
   round: number;
   phase: string;
   deadline: number | null;
@@ -96,15 +98,17 @@ export function Play({ room }: { room: RoomView }) {
         return;
       }
       const v =
-        room.slug === 'draw-and-guess'
-          ? drawingView.safeParse(p.view)
-          : room.slug === 'secret-impostor'
-            ? impostorView.safeParse(p.view)
-            : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
-                  room.slug,
-                )
-              ? skillView.safeParse(p.view)
-              : partyView.safeParse(p.view);
+        room.slug === 'egyptian-challenge'
+          ? challengeView.safeParse(p.view)
+          : room.slug === 'draw-and-guess'
+            ? drawingView.safeParse(p.view)
+            : room.slug === 'secret-impostor'
+              ? impostorView.safeParse(p.view)
+              : ['xo', 'four-in-a-row', 'memory-match', 'word-challenge', 'quick-reflex'].includes(
+                    room.slug,
+                  )
+                ? skillView.safeParse(p.view)
+                : partyView.safeParse(p.view);
       if (v.success)
         setFrame((last) =>
           last && last.stateVersion >= p.stateVersion ? last : { ...p, view: v.data },
@@ -126,7 +130,10 @@ export function Play({ room }: { room: RoomView }) {
   }, [socket, id, router, room.slug]);
   if (offline) return <p role="status">{t('offline')}</p>;
   if (!frame) return <p role="status">{c.loading}</p>;
-  const { view: v, round, phase, deadline, stateVersion } = frame;
+  const { view, round, phase, deadline, stateVersion } = frame;
+  const challenge = 'challenge' in view ? view.challenge : undefined;
+  const v = 'challenge' in view ? { ...view.challenge.view, scores: view.scores } : view;
+  const activeGame = challenge?.slug ?? room.slug;
   const send = (action: object) => {
     if (!socket?.connected) return;
     setPending(stateVersion);
@@ -231,7 +238,7 @@ export function Play({ room }: { room: RoomView }) {
         {skillFailed && <p role="alert">{c.skillRejected}</p>}
         <SkillControls
           view={v}
-          slug={room.slug}
+          slug={activeGame}
           me={me}
           c={c}
           active={phase === 'ROUND_ACTIVE' && pending !== stateVersion}
@@ -253,6 +260,7 @@ export function Play({ room }: { room: RoomView }) {
       data-me={me}
       data-score={v.scores[me]}
     >
+      {challenge && <p>{c[challenge.slug]}</p>}
       <div className="row">
         <strong>
           {c.round} {round} / {room.settings.rounds}
@@ -364,7 +372,7 @@ export function Play({ room }: { room: RoomView }) {
               )}
             </form>
           )}
-          {room.slug === 'riddles' && active && !v.hint && (
+          {activeGame === 'riddles' && active && !v.hint && (
             <Button disabled={locked} onClick={() => send({ hint: true })}>
               {c.hint}
             </Button>

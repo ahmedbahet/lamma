@@ -2,7 +2,7 @@ import type { Transaction } from '../src';
 import { questions } from '../../game-modules/egyptian-trivia/content';
 import { fixtureQuestions, p06Slugs } from '../../game-modules/p06-fixtures';
 import { wordFixtures } from '../../game-modules/party-words';
-import { partyCatalog, skillCatalog } from '../../game-modules/registry';
+import { challengeMeta, partyCatalog, skillCatalog } from '../../game-modules/registry';
 import { socialCatalog } from '../../game-modules/social-content';
 import { socialFixtures } from '../../game-modules/social-fixtures';
 export const seeds: {
@@ -88,7 +88,10 @@ export async function seedGames(tx: Transaction) {
       }),
     });
   }
-  for (const { id: slug, minPlayers, maxPlayers, guestsAllowed } of skillCatalog) {
+  for (const { id: slug, minPlayers, maxPlayers, guestsAllowed } of [
+    ...skillCatalog,
+    challengeMeta,
+  ]) {
     const { id: definitionId } = await tx.gameDefinition.upsert({
       where: { slug },
       create: { slug, enabled: process.env.NODE_ENV !== 'production' },

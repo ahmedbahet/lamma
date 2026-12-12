@@ -575,3 +575,28 @@ test('Arabic mobile Draw & Guess with ten players', async ({ browser, page }) =>
     13500,
   );
 });
+
+test('Arabic mobile Egyptian Challenge transitions between playlist games', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180000);
+  const peer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await socialMatch(
+    [page, peer],
+    'egyptian-challenge',
+    async () => {
+      const match = page.getByTestId('match');
+      await expect(match.getByText('خمّن الإيموجي', { exact: true })).toBeVisible();
+      await page.getByLabel('إجابتك').fill('تجربة');
+      await button(page, 'جاوب').click();
+      await button(page, 'تلميح (يخصم ٥٠ نقطة)').click({ timeout: 18000 });
+      await expect(match).toHaveAttribute('data-round', '2');
+    },
+    async () => {
+      await page.getByLabel('عدد الأدوار').selectOption('2');
+      await page.getByLabel('الصعوبة').selectOption('hard');
+    },
+    9000,
+  );
+});
