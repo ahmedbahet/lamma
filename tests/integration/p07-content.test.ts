@@ -30,11 +30,14 @@ it.each(socialCatalog)(
       }
       expect(await questionContent(f.db, definition.id, game.id, true)).toEqual([]);
       await f.db.$transaction(async (tx) => {
-        await tx.questionBank.update({ where: { id: seeds[0]!.id }, data: { status: 'approved' } });
+        await tx.questionBank.update({
+          where: { id: seeds[0]!.id },
+          data: { status: 'approved', reviewedAt: new Date('2026-01-01T00:00:00Z') },
+        });
         expect(await questionContent(tx, definition.id, game.id, true)).toHaveLength(1);
         await tx.questionBank.update({
           where: { id: seeds[0]!.id },
-          data: { status: 'pending_review' },
+          data: { status: 'pending_review', reviewedAt: null },
         });
       });
 
