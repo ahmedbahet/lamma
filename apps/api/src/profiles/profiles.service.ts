@@ -1,7 +1,7 @@
 import { allows } from '@lamma/permissions';
 import { profileView, type ProfilePatch } from '@lamma/validation';
 import type { Transaction } from '@lamma/database';
-import { actor, readProfile, updateProfile } from './profiles.repository';
+import { actor, areFriends, readProfile, updateProfile } from './profiles.repository';
 import { access } from './profiles.policy';
 export function age(birth: Date, now = new Date()) {
   return (
@@ -26,7 +26,9 @@ export async function profile(
     await updateProfile(db, id, patch);
   }
   const p = await readProfile(db, id, username);
-  if (!p || !access(a, p)) throw Error('NOT_FOUND');
+  if (!p) throw Error('NOT_FOUND');
+  const friends = await areFriends(db, id, p.userId);
+  if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const self = p.userId === id;
   const { bio, city, gender, interests, title } = p;
   const values = {
@@ -45,7 +47,7 @@ export async function profile(
     level: p.statistics?.level ?? 1,
   };
   const visible = Object.fromEntries(
-    Object.entries(values).filter(([key]) => access(a, p, key as keyof typeof values)),
+    Object.entries(values).filter(([key]) => access(a, p, key as keyof typeof values, friends)),
   );
   return profileView.parse({
     self,

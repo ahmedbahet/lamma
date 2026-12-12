@@ -1,13 +1,15 @@
 import type { Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import { galleryView, type GalleryIntent } from '@lamma/validation';
-import { actor, readProfile } from '../profiles/profiles.repository';
+import { actor, areFriends, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
 import { authorize } from './media.repository';
 export async function gallery(db: Transaction, id: string, username?: string) {
   const a = await actor(db, id),
     p = await readProfile(db, id, username);
-  if (!p || !access(a, p)) throw Error('NOT_FOUND');
+  if (!p) throw Error('NOT_FOUND');
+  const friends = await areFriends(db, id, p.userId);
+  if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const ownerId = p.userId;
   const rows = await db.userPhoto.findMany({
     where: { ownerId, asset: { state: 'READY' } },
@@ -17,8 +19,8 @@ export async function gallery(db: Transaction, id: string, username?: string) {
     rows
       .filter(
         (r) =>
-          access(a, p, r.slot === 0 ? 'avatar' : 'gallery') &&
-          allows(a, 'media', { ownerId, blocked: false, audience: r.audience }),
+          access(a, p, r.slot === 0 ? 'avatar' : 'gallery', friends) &&
+          allows(a, 'media', { ownerId, blocked: false, audience: r.audience, friends }),
       )
       .map(({ assetId, slot, caption, audience }) => ({
         assetId,

@@ -46,6 +46,12 @@ it('authorizes private invites, serializes capacity and start, and transfers onl
     expect((await send(a, 'revoke')).status).toBe(200);
     expect((await send(b, 'join', { code: room.code })).status).toBe(404);
     const { code } = (await (await send(a, 'invite')).json()).data;
+    await f.db.userBlock.create({ data: { ownerId: d.id, targetId: a.id } });
+    expect((await send(d, 'join', { code })).status).toBe(404);
+    await f.db.userBlock.delete({ where: { ownerId_targetId: { ownerId: d.id, targetId: a.id } } });
+    await f.db.userBlock.create({ data: { ownerId: a.id, targetId: d.id } });
+    expect((await send(d, 'join', { code })).status).toBe(404);
+    await f.db.userBlock.delete({ where: { ownerId_targetId: { ownerId: a.id, targetId: d.id } } });
     const joins = await Promise.all([b, d].map((u) => send(u, 'join', { code })));
     expect(joins.map((r) => r.status).sort()).toEqual([200, 409]);
     const peer = joins[0]!.ok ? b : d;

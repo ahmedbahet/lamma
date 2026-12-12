@@ -25,6 +25,11 @@ export function actor(db: Transaction, id: string) {
     select: { id: true, state: true, restrictedFeatures: true },
   });
 }
+export async function areFriends(db: Transaction, a: string, b: string) {
+  if (a === b) return false;
+  const ids = a < b ? { lowId: a, highId: b } : { lowId: b, highId: a };
+  return !!(await db.friendship.findUnique({ where: { lowId_highId: ids } }));
+}
 export function updateProfile(db: Transaction, userId: string, patch: ProfilePatch) {
   const { theme, audience, fields, ...data } = patch;
   const privacy = { audience, fields };

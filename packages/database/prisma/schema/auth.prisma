@@ -24,6 +24,10 @@ enum IdentityKind {
 }
 
 model User {
+  friendsLow Friendship[] @relation("FriendLow")
+  friendsHigh Friendship[] @relation("FriendHigh")
+  sentFriendRequests FriendRequest[] @relation("RequestSender")
+  receivedFriendRequests FriendRequest[] @relation("RequestRecipient")
   stream UserEvent[]
   notifications Notification[]
   notificationPreferences NotificationPreference?
@@ -71,6 +75,7 @@ model PasswordCredential {
 }
 
 model UserProfile {
+  discovery DiscoveryPreferences?
   privacy UserPrivacySettings?
   preferences ProfilePreferences?
   statistics UserStatistics?

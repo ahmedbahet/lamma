@@ -1,4 +1,13 @@
 import { gamePaths } from './games';
+import { friendPaths } from './friendships';
+import { discoveryPaths } from './discovery';
+import { communityPaths } from './communities';
+import { searchPaths } from './search';
+export * from './pagination';
+export * from './search';
+export * from './communities';
+export * from './discovery';
+export * from './friendships';
 export * from './games';
 export * from './questions';
 import { notificationPaths } from './notifications';
@@ -32,6 +41,10 @@ export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
+    ...friendPaths,
+    ...discoveryPaths,
+    ...communityPaths,
+    ...searchPaths,
     ...gamePaths,
     ...notificationPaths,
     ...streamPaths,
