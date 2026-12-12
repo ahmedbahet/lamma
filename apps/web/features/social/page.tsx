@@ -1,6 +1,7 @@
 'use client';
 import { useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   QueryClient,
   QueryClientProvider,
@@ -359,6 +360,7 @@ function Communities() {
     action = useAction();
   const q = useQuery({ queryKey: ['social', 'communities'], queryFn: social.communities });
   const invites = useQuery({ queryKey: ['social', 'invites'], queryFn: social.invites });
+  const { register, handleSubmit } = useForm<{ communityId: string }>();
   return (
     <>
       <h1>{c.communities}</h1>
@@ -366,6 +368,18 @@ function Communities() {
         {c.create}
       </Link>
       <Feedback action={action} />
+      <form
+        className="social-form"
+        onSubmit={handleSubmit((v) =>
+          action.mutate(() => social.communityAction(v.communityId, { op: 'join' })),
+        )}
+      >
+        <label>
+          {c.communityId}
+          <Input required {...register('communityId')} />
+        </label>
+        <Button type="submit">{c.requestJoin}</Button>
+      </form>
       <h2>{c.invites}</h2>
       <State loading={invites.isLoading} error={invites.error} retry={() => void invites.refetch()}>
         {invites.data?.length ? (
@@ -425,6 +439,8 @@ function CreateCommunity() {
     },
   });
   const [created, setCreated] = useState<string>();
+  const [image, setImage] = useState<File>(),
+    [cover, setCover] = useState<File>();
   return (
     <>
       <h1>{c.create}</h1>
@@ -432,12 +448,23 @@ function CreateCommunity() {
         className="social-form"
         onSubmit={handleSubmit((v) => {
           const requestId = uuid();
+          let imageUpload: Promise<string> | undefined, coverUpload: Promise<string> | undefined;
           action.mutate(async () => {
             const result = await social.createCommunity({
               ...v,
               requestId,
-              imageId: null,
-              coverId: null,
+              imageId: image
+                ? await (imageUpload ??= upload(image).catch((e) => {
+                    imageUpload = undefined;
+                    throw e;
+                  }))
+                : null,
+              coverId: cover
+                ? await (coverUpload ??= upload(cover).catch((e) => {
+                    coverUpload = undefined;
+                    throw e;
+                  }))
+                : null,
             });
             setCreated(result.id);
             return result;
@@ -456,6 +483,22 @@ function CreateCommunity() {
             <option value="PUBLIC">{c.public}</option>
             <option value="PRIVATE">{c.private}</option>
           </select>
+        </label>
+        <label>
+          {c.communityImage}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/heic,.heic"
+            onChange={(e) => setImage(e.target.files?.[0])}
+          />
+        </label>
+        <label>
+          {c.communityCover}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/heic,.heic"
+            onChange={(e) => setCover(e.target.files?.[0])}
+          />
         </label>
         <Button type="submit">{c.create}</Button>
       </form>
@@ -589,6 +632,12 @@ function Community({ id }: { id: string }) {
       {q.data && (
         <>
           <h1 dir="auto">{q.data.name}</h1>
+          {q.data.coverId && q.data.role && (
+            <SocialPhoto id={q.data.coverId} label={c.communityCover} />
+          )}
+          {q.data.imageId && q.data.role && (
+            <SocialPhoto id={q.data.imageId} label={c.communityImage} />
+          )}
           <p dir="auto">{q.data.description}</p>
           <p dir="auto">{q.data.rules}</p>
           <Button onClick={() => command({ op: q.data!.role ? 'leave' : 'join' })}>
@@ -816,11 +865,20 @@ function PostForm({ id }: { id: string }) {
         className="social-form"
         onSubmit={handleSubmit((v) => {
           const requestId = uuid();
+          let photoUpload: Promise<string> | undefined;
           action.mutate(async () => {
             let input: CommunityPostCreate;
             if (v.kind === 'PHOTO') {
               if (!file) throw Error('INVALID_INPUT');
-              input = { kind: 'PHOTO', text: v.text, assetId: await upload(file), requestId };
+              input = {
+                kind: 'PHOTO',
+                text: v.text,
+                assetId: await (photoUpload ??= upload(file).catch((e) => {
+                  photoUpload = undefined;
+                  throw e;
+                })),
+                requestId,
+              };
             } else if (v.kind === 'POLL')
               input = {
                 kind: 'POLL',
@@ -893,6 +951,26 @@ function PostForm({ id }: { id: string }) {
     </>
   );
 }
+function SocialPhoto({ id, label }: { id: string; label: string }) {
+  const c = useCopy();
+  const link = useQuery({
+    queryKey: ['social', 'photo', id],
+    queryFn: () => profiles.link(id, 'display'),
+    refetchInterval: 90000,
+  });
+  if (link.error) return <Button onClick={() => void link.refetch()}>{c.retry}</Button>;
+  if (!link.data) return <Skeleton label={c.loading} />;
+  return (
+    <Image
+      src={link.data.url}
+      alt={label}
+      width={800}
+      height={800}
+      unoptimized
+      className="social-photo"
+    />
+  );
+}
 function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>[number] }) {
   const c = useCopy(),
     action = useAction();
@@ -911,24 +989,11 @@ function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>[number]
   const options = Array.isArray(payload.options)
     ? payload.options.filter((x): x is string => typeof x === 'string')
     : [];
-  const link = useQuery({
-    queryKey: ['social', 'photo', photoId],
-    queryFn: () => profiles.link(photoId!, 'display'),
-    enabled: !!photoId,
-    refetchInterval: 90000,
-  });
   return (
     <Card>
       <Person id={post.authorId} />
       <p dir="auto">{post.text}</p>
-      {photoId &&
-        (link.data ? (
-          <img src={link.data.url} alt={c.photo} className="social-photo" />
-        ) : link.error ? (
-          <Button onClick={() => void link.refetch()}>{c.retry}</Button>
-        ) : (
-          <Skeleton label={c.loading} />
-        ))}
+      {photoId && <SocialPhoto id={photoId} label={c.photo} />}
       {post.kind === 'GAME_INVITE' &&
         typeof payload.roomId === 'string' &&
         typeof payload.code === 'string' && (
