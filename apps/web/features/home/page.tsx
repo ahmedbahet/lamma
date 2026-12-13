@@ -8,7 +8,13 @@ import { useForm } from 'react-hook-form';
 import { House, Plus } from 'lucide-react';
 import { home } from '@lamma/api-client';
 import { gameCopy, homeCopy, load } from '@lamma/localization';
-import { activityItem, storyEmoji, storyReasons, type ActivityAction } from '@lamma/validation';
+import {
+  activityItem,
+  storyEmoji,
+  storyReasons,
+  type ActivityAction,
+  type FeedMode,
+} from '@lamma/validation';
 import { Button, Card, EmptyState, ErrorState, Input, Toast } from '@lamma/ui';
 import { LocaleContext, Placeholder } from '../shell';
 import { MoreStories, StoryProvider, StoryState, useStoryCopy } from '../stories/common';
@@ -166,8 +172,73 @@ function Activity() {
   return (
     <div className="home-dashboard">
       <h1>{c.activity}</h1>
+      <FeedControls />
       <Feed />
     </div>
+  );
+}
+
+function FeedControls() {
+  const { copy: c, locale } = useHomeCopy();
+  const s = useStoryCopy();
+  const queryClient = useQueryClient();
+  const key = ['home', 'feed-settings'];
+  const settings = useQuery({ queryKey: key, queryFn: home.feedSettings });
+  const save = useMutation({
+    mutationFn: (mode: FeedMode) => home.setFeedMode(mode),
+    onSuccess: (result) => {
+      queryClient.setQueryData(key, result);
+      return queryClient.resetQueries({ queryKey: ['home', 'activity'] });
+    },
+  });
+  return (
+    <StoryState
+      loading={settings.isPending}
+      error={settings.error}
+      retry={() => void settings.refetch()}
+    >
+      {settings.data && (
+        <Card>
+          <fieldset className="home-row">
+            <legend>{c.order}</legend>
+            {(['personalized', 'chronological'] as const).map((mode) => (
+              <Button
+                key={mode}
+                disabled={save.isPending}
+                aria-pressed={settings.data?.mode === mode}
+                onClick={() => save.mutate(mode)}
+              >
+                {c[mode]}
+              </Button>
+            ))}
+          </fieldset>
+          <details>
+            <summary>{c.ranking}</summary>
+            <ul>
+              {Object.entries(settings.data.weights).map(([signal, weight]) => (
+                <li key={signal}>
+                  {c[signal as keyof typeof settings.data.weights]}{' '}
+                  <bdi>
+                    {new Intl.NumberFormat(locale, { style: 'percent' }).format(weight / 100)}
+                  </bdi>
+                </li>
+              ))}
+            </ul>
+          </details>
+          {save.error && (
+            <ErrorState
+              label={s.retry}
+              retry={() => {
+                if (save.variables) save.mutate(save.variables);
+              }}
+            >
+              {s.failure}
+            </ErrorState>
+          )}
+          {save.isSuccess && <Toast>{s.saved}</Toast>}
+        </Card>
+      )}
+    </StoryState>
   );
 }
 
@@ -175,9 +246,10 @@ function Feed({ preview = false }: { preview?: boolean }) {
   const { copy: c } = useHomeCopy();
   const q = useInfiniteQuery({
     queryKey: ['home', 'activity'],
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: undefined as { cursor: string; snapshotAt: string } | undefined,
     queryFn: ({ pageParam }) => home.activity(pageParam),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    getNextPageParam: (page) =>
+      page.nextCursor ? { cursor: page.nextCursor, snapshotAt: page.snapshotAt } : undefined,
   });
   const items = q.data?.pages.flatMap((page) => page.items) ?? [];
   return (

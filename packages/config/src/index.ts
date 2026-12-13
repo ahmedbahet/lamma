@@ -82,3 +82,11 @@ export const productionDefaults = Object.freeze({
   calls: false,
   voice_rooms: false,
 });
+
+export const feedWeights = {
+  connections: 30,
+  interests: 25,
+  games: 20,
+  recency: 15,
+  relevance: 10,
+} as const;

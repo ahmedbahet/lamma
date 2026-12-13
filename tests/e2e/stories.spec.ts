@@ -53,6 +53,19 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     await db.friendship.create({ data: { lowId: pair[0]!, highId: pair[1]! } });
     await page.goto(base + '/home');
     await expect(page.getByText('نور تجريبي', { exact: true })).toBeVisible({ timeout: 30000 });
+    await page.getByRole('link', { name: 'كل النشاط' }).click();
+    await page.getByRole('button', { name: 'الأحدث الأول' }).click({ timeout: 30000 });
+    await expect(page.getByRole('button', { name: 'الأحدث الأول' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'الأحدث الأول' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+      { timeout: 30000 },
+    );
+    await page.goto(base + '/home');
     await page.getByRole('link', { name: 'إضافة حالة' }).click();
     await page.getByLabel('نص الحالة').fill('حالة تجريبية');
     await page.getByLabel('ملصق', { exact: true }).selectOption('poll');

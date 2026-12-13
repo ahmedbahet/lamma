@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  feedPreference FeedPreference?
   activityEvents ActivityEvent[]
   activityHides ActivityHide[]
   activityFeedback ActivityFeedback[]

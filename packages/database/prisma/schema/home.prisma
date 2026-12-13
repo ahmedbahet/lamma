@@ -72,3 +72,16 @@ model FeaturedContent {
   @@index([active, position, id])
   @@map("featured_content")
 }
+
+enum FeedMode {
+  personalized
+  chronological
+}
+
+model FeedPreference {
+  userId String @id @map("user_id") @db.Uuid
+  mode FeedMode @default(personalized)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("feed_preferences")
+}

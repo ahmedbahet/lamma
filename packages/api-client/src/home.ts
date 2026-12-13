@@ -4,7 +4,10 @@ import {
   activityComments,
   activityPage,
   homeView,
-  pageQuery,
+  activityQuery,
+  feedSettings,
+  feedPreference,
+  type FeedMode,
   storyId,
   type ActivityAction,
 } from '@lamma/validation';
@@ -12,13 +15,17 @@ import { call } from './profiles';
 
 export const home = {
   overview: () => call('home', homeView),
-  activity: (cursor?: string) => {
-    const query = pageQuery.parse({ cursor });
+  feedSettings: () => call('home/feed-settings', feedSettings),
+  setFeedMode: (mode: FeedMode) =>
+    call('home/feed-settings', feedSettings, feedPreference.parse({ mode })),
+  activity: (page?: { cursor: string; snapshotAt: string }) => {
+    const query = activityQuery.parse(page ?? {});
     return call(
       'home/activity?' +
         new URLSearchParams({
           limit: String(query.limit),
           ...(query.cursor ? { cursor: query.cursor } : {}),
+          ...(query.snapshotAt ? { snapshotAt: query.snapshotAt } : {}),
         }),
       activityPage,
     );

@@ -40,7 +40,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 4. Editor: text canvas, photo/video (30 s, 30 MB), crop and trim, stickers, interactive stickers (poll, question, game invite, room invite, achievement); 20 items per rolling 24 h. — Added the editor, one-use story media, crop and trim, close friends and the rolling cap. Three focused tests, lint, typecheck and OpenAPI generation passed. FFmpeg is covered in CI.
 - [x] 5. Viewer: full-screen, progress, pause, swipe, reactions, private replies into chat, report; owner insights. — Viewer, archive, insights, reactions, one vote, reports and private chat replies are wired. Four focused tests, lint, typecheck and OpenAPI generation passed. The Arabic journey runs in CI.
 - [x] 6. Home: greeting, story bar, featured content (admin-managed table), continue playing, online friends, live rooms slot (filled in P14), friend activity feed from `activity_events` with cursor pagination, daily challenges slot. — Home uses real stories, curated content, unfinished games, and presence. Public game events project from the outbox. Two focused UI tests, lint, typecheck and OpenAPI generation passed. CI covers feed privacy and cursor behavior.
-- [ ] 7. Recommendations: transparent weighted scoring from §4.3 with hard privacy filters; chronological feed toggle.
+- [x] 7. Recommendations: transparent weighted scoring from §4.3 with hard privacy filters; chronological feed toggle. — Added weighted ranking after hard privacy filters, snapshot-aware pagination, and a localized chronological toggle. Two focused tests, lint, typecheck and OpenAPI generation passed. CI covers ordering, visibility and preference persistence.
 
 ## P12 completed steps
 

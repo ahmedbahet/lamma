@@ -6,12 +6,15 @@ import {
   activityPage as page,
   empty,
   homeView,
-  pageQuery,
+  activityQuery,
+  feedPreference,
+  feedSettings,
   storyId,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
+import { feedSettings as preferences } from './feed-preferences.repository';
 import { HomeService } from './home.service';
 import {
   activityAction as perform,
@@ -34,11 +37,28 @@ class HomeController {
     });
   }
 
+  @Get('feed-settings')
+  feedSettings(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      validated(empty, req.query);
+      return feedSettings.parse(await preferences(this.sessions.repo.db, viewer));
+    });
+  }
+
+  @Post('feed-settings')
+  updateFeedSettings(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      validated(empty, req.query);
+      const input = validated(feedPreference, req.body);
+      return feedSettings.parse(await preferences(this.sessions.repo.db, viewer, input.mode));
+    });
+  }
+
   @Get('activity')
   activity(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (viewer) =>
       page.parse(
-        await activityPage(this.sessions.repo.db, viewer, validated(pageQuery, req.query)),
+        await activityPage(this.sessions.repo.db, viewer, validated(activityQuery, req.query)),
       ),
     );
   }

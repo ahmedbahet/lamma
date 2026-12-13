@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { operation } from './profiles';
-import { paginated, pageParameters } from './pagination';
+import { paginated, pageParameters, pageQuery } from './pagination';
 import { storyDone, storyEmoji, storyIdParam, storyReasons } from './stories';
 
 const id = z.uuidv7();
@@ -16,7 +16,22 @@ export const activityItem = z.strictObject({
   occurredAt: z.iso.datetime(),
   reacted: storyEmoji.nullable(),
 });
-export const activityPage = paginated(activityItem);
+export const activityQuery = pageQuery.extend({ snapshotAt: z.iso.datetime().optional() });
+export type ActivityQuery = z.infer<typeof activityQuery>;
+export const activityPage = paginated(activityItem).extend({ snapshotAt: z.iso.datetime() });
+export const feedMode = z.enum(['personalized', 'chronological']);
+export type FeedMode = z.infer<typeof feedMode>;
+export const feedPreference = z.strictObject({ mode: feedMode });
+const weight = z.int().min(0).max(100);
+export const feedSettings = feedPreference.extend({
+  weights: z.strictObject({
+    connections: weight,
+    interests: weight,
+    games: weight,
+    recency: weight,
+    relevance: weight,
+  }),
+});
 export const activityComments = z.array(
   z.strictObject({ id, actor: person, text: z.string(), createdAt: z.iso.datetime() }),
 );
@@ -45,8 +60,23 @@ export const homeView = z.strictObject({
 });
 export const homePaths = {
   '/api/v1/home': { get: operation('homeOverview', homeView) },
+  '/api/v1/home/feed-settings': {
+    get: operation('getFeedSettings', feedSettings),
+    post: operation('setFeedSettings', feedSettings, feedPreference),
+  },
   '/api/v1/home/activity': {
-    get: { ...operation('friendActivity', activityPage), parameters: pageParameters },
+    get: {
+      ...operation('friendActivity', activityPage),
+      parameters: [
+        ...pageParameters,
+        {
+          name: 'snapshotAt',
+          in: 'query',
+          required: false,
+          schema: z.toJSONSchema(z.iso.datetime()),
+        },
+      ],
+    },
   },
   '/api/v1/home/activity/{id}/comments': {
     get: { ...operation('activityComments', activityComments), parameters: storyIdParam },
