@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Stories: `stories` with `published_at`, `expires_at = +24h`, `delete_at = +6 months`; `story_media`, audiences (everyone eligible, friends, close friends, custom, exclusions), views, reactions, polls and votes, `close_friends`. — Prisma validation and generation, UTC retention unit test, focused lint and root typecheck passed. PostgreSQL constraints and concurrent votes are covered by the CI integration test.
-- [ ] 2. Backend rejects viewer access after `expires_at` regardless of job state; media URLs expire in step.
+- [x] 2. Backend rejects viewer access after `expires_at` regardless of job state; media URLs expire in step. — Three focused unit tests, lint, typecheck and OpenAPI generation passed. CI simulates one second after expiry before any job runs.
 - [ ] 3. Jobs: `stories.expire`, `stories.purge` (media, thumbnails, views, reactions); owner archive until `delete_at`; early delete.
 - [ ] 4. Editor: text canvas, photo/video (30 s, 30 MB), crop and trim, stickers, interactive stickers (poll, question, game invite, room invite, achievement); 20 items per rolling 24 h.
 - [ ] 5. Viewer: full-screen, progress, pause, swipe, reactions, private replies into chat, report; owner insights.

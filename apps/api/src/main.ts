@@ -7,6 +7,7 @@ import { SearchModule } from './search/search.module';
 import { GamesModule } from './games/games.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
+import { StoriesModule } from './stories/stories.module';
 import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { healthResponse } from '@lamma/validation';
@@ -36,6 +37,7 @@ class HealthController {
     AuthModule,
     ProfilesModule,
     MediaModule,
+    StoriesModule,
     StreamModule,
     NotificationsModule,
   ],

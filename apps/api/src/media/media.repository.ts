@@ -4,6 +4,7 @@ import type { Transaction } from '@lamma/database';
 import { allows, canAccessConversation, mayUseFeature } from '@lamma/permissions';
 import { actor } from '../profiles/profiles.repository';
 import { mediaLimits } from '@lamma/config/media-limits';
+import { readStory } from '../stories/stories.repository';
 import { context } from '../messaging/messaging.policy';
 import type { UploadRequest, MediaVariant } from '@lamma/validation';
 export async function authorize(db: Transaction, ownerId: string) {
@@ -69,6 +70,7 @@ export async function canRead(
     where: { id, state: 'READY' },
     include: {
       photo: true,
+      storyMedia: { select: { storyId: true } },
       owner: {
         select: {
           state: true,
@@ -85,6 +87,12 @@ export async function canRead(
   )
     throw Error('NOT_FOUND');
   const a = await actor(db, viewer);
+  if (asset.storyOnly || asset.storyMedia) {
+    if (!asset.storyMedia || !mayUseFeature(asset.owner, 'media') ||
+        !allows(a, 'media', { ownerId: asset.ownerId, blocked: false, audience: 'PUBLIC' }))
+      throw Error('NOT_FOUND');
+    return (await readStory(db, viewer, asset.storyMedia.storyId)).deadline;
+  }
   if (asset.chatOnly) {
     if (!asset.chatId || !mayUseFeature(asset.owner, 'media')) throw Error('NOT_FOUND');
     const { member, blocked } = await context(db, viewer, asset.chatId);

@@ -14,8 +14,8 @@ export class DeliveryController {
     return respond(this.sessions, req, res, async (viewer) => {
       const id = validated(assetId, req.params.id),
         { variant } = validated(deliveryRequest, req.query);
-      await canRead(this.sessions.repo.db, viewer, id, variant);
-      return deliveryLink.parse(issue(this.sessions.secret!, viewer, id, variant));
+      const deadline = await canRead(this.sessions.repo.db, viewer, id, variant);
+      return deliveryLink.parse(issue(this.sessions.secret!, viewer, id, variant, Date.now(), deadline ?? undefined));
     });
   }
   @Get('content/:id')

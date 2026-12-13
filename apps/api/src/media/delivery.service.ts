@@ -10,8 +10,10 @@ export function issue(
   id: string,
   variant: string,
   now = Date.now(),
+  deadline = Infinity,
 ) {
-  const expires = now + 120000;
+  const expires = Math.min(now + 120000, deadline);
+  if (expires <= now) throw Error('NOT_FOUND');
   const query = new URLSearchParams({
     variant,
     expires: String(expires),
