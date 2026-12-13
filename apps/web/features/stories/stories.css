@@ -111,3 +111,14 @@
   min-block-size: var(--touch);
   cursor: pointer;
 }
+
+.story-drawing canvas {
+  display: block;
+  inline-size: min(100%, 30rem);
+  block-size: auto;
+}
+.story-drawing-input {
+  touch-action: none;
+  background: var(--hero);
+  border-radius: var(--radius-sm);
+}

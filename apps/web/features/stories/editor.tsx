@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -13,20 +13,31 @@ import {
 } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { profiles, social, stories } from '@lamma/api-client';
-import { storyAudience, storyBackground, type StoryPublish } from '@lamma/validation';
+import {
+  storyAudience,
+  storyBackground,
+  type StoryDrawing,
+  type StoryPublish,
+} from '@lamma/validation';
+import { gameCopy } from '@lamma/localization';
+import { LocaleContext } from '../shell';
 import { Button, Card, ErrorState, Input, Toast } from '@lamma/ui';
 import { MoreStories, StoryOffline, StoryState, useStoryCopy } from './common';
 
 const StoryPhoto = dynamic(() => import('./photo').then(({ StoryPhoto }) => StoryPhoto), {
   ssr: false,
 });
+const StoryDrawingCanvas = dynamic(
+  () => import('./drawing').then(({ StoryDrawingCanvas }) => StoryDrawingCanvas),
+  { ssr: false },
+);
 const emojis = ['❤️', '😂', '🔥', '👏'] as const;
 
 type Fields = {
   text: string;
   background: NonNullable<StoryPublish['background']>;
   audience: StoryPublish['audience'];
-  kind: 'none' | 'emoji' | 'poll' | 'question' | 'game' | 'room' | 'achievement';
+  kind: 'none' | 'emoji' | 'poll' | 'question' | 'game' | 'room' | 'achievement' | 'drawing';
   emoji: (typeof emojis)[number];
   stickerValue: string;
   first: string;
@@ -55,6 +66,7 @@ function Editor() {
   const [videoUrl, setVideoUrl] = useState('');
   const [zoom, setZoom] = useState(100);
   const [bad, setBad] = useState(false);
+  const [drawing, setDrawing] = useState<StoryDrawing>([]);
   const [preview, setPreview] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [exclusions, setExclusions] = useState<string[]>([]);
@@ -91,15 +103,17 @@ function Editor() {
     mutationFn: async (details: Fields) => {
       requestId.current ??= crypto.randomUUID();
       const sticker =
-        details.kind === 'emoji'
-          ? ({ kind: 'emoji', emoji: details.emoji } as const)
-          : details.kind === 'game'
-            ? ({ kind: 'game', slug: details.stickerValue } as const)
-            : details.kind === 'room'
-              ? ({ kind: 'room', roomId: details.stickerValue } as const)
-              : details.kind === 'question' || details.kind === 'achievement'
-                ? { kind: details.kind, text: details.stickerValue }
-                : undefined;
+        details.kind === 'drawing'
+          ? ({ kind: 'drawing', lines: drawing } as const)
+          : details.kind === 'emoji'
+            ? ({ kind: 'emoji', emoji: details.emoji } as const)
+            : details.kind === 'game'
+              ? ({ kind: 'game', slug: details.stickerValue } as const)
+              : details.kind === 'room'
+                ? ({ kind: 'room', roomId: details.stickerValue } as const)
+                : details.kind === 'question' || details.kind === 'achievement'
+                  ? { kind: details.kind, text: details.stickerValue }
+                  : undefined;
       const draft: StoryPublish = {
         clientId: requestId.current,
         text: details.text,
@@ -163,6 +177,7 @@ function Editor() {
               selectFile();
               setRecipients([]);
               setExclusions([]);
+              setDrawing([]);
               requestId.current = undefined;
               uploaded.current = undefined;
             }}
@@ -238,6 +253,7 @@ function Editor() {
                 </div>
               )}
               <StickerFields form={form} kind={kind} />
+              {kind === 'drawing' && <StoryDrawingCanvas drawing={drawing} edit={setDrawing} />}
             </div>
           </Card>
           <Card>
@@ -273,7 +289,12 @@ function Editor() {
                 <StoryPhoto file={file} zoom={zoom} canvas={canvas} onError={() => setBad(true)} />
               ))}
             <div dir="auto">{text}</div>
-            {kind !== 'none' && <bdi>{kind === 'emoji' ? emoji : stickerValue}</bdi>}
+            {kind === 'drawing' ? (
+              <StoryDrawingCanvas drawing={drawing} />
+            ) : (
+              kind !== 'none' &&
+              kind !== 'room' && <bdi>{kind === 'emoji' ? emoji : stickerValue}</bdi>
+            )}
           </div>
           <p>{c.capture}</p>
           {bad && <p role="alert">{c.invalid}</p>}
@@ -311,14 +332,17 @@ function StickerFields({
   return (
     <fieldset className="story-fields">
       <legend>{c.sticker}</legend>
-      <select aria-label={c.sticker} {...form.register('kind')}>
-        {(['none', 'emoji', 'poll', 'question', 'game', 'room', 'achievement'] as const).map(
-          (value) => (
-            <option key={value} value={value}>
-              {c[value]}
-            </option>
-          ),
-        )}
+      <select
+        aria-label={c.sticker}
+        {...form.register('kind', { onChange: () => form.setValue('stickerValue', '') })}
+      >
+        {(
+          ['none', 'emoji', 'poll', 'question', 'game', 'room', 'achievement', 'drawing'] as const
+        ).map((value) => (
+          <option key={value} value={value}>
+            {c[value]}
+          </option>
+        ))}
       </select>
       {kind === 'emoji' && (
         <select aria-label={c.emoji} {...form.register('emoji')}>
@@ -327,9 +351,10 @@ function StickerFields({
           ))}
         </select>
       )}
-      {kind !== 'none' && kind !== 'emoji' && (
+      {(kind === 'game' || kind === 'room') && <StickerTarget kind={kind} form={form} />}
+      {(kind === 'poll' || kind === 'question' || kind === 'achievement') && (
         <label>
-          {kind === 'room' ? c.roomId : kind === 'game' ? c.game : c.stickerText}
+          {c.stickerText}
           <Input dir="auto" maxLength={160} {...form.register('stickerValue')} />
         </label>
       )}
@@ -346,6 +371,53 @@ function StickerFields({
         </>
       )}
     </fieldset>
+  );
+}
+
+function StickerTarget({
+  kind,
+  form,
+}: {
+  kind: 'game' | 'room';
+  form: ReturnType<typeof useForm<Fields>>;
+}) {
+  const c = useStoryCopy();
+  const locale = useContext(LocaleContext);
+  const copy = gameCopy[locale];
+  const list = useQuery({
+    queryKey: ['stories', 'sticker-targets'],
+    queryFn: stories.stickerTargets,
+  });
+  const game = (slug: string) => {
+    const title = Object.hasOwn(copy, slug) ? copy[slug as keyof typeof copy] : undefined;
+    return typeof title === 'string' ? title : slug;
+  };
+  const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+  const options =
+    kind === 'game'
+      ? list.data?.games.map((slug) => ({ value: slug, label: game(slug) }))
+      : list.data?.rooms.map(({ id, slug, createdAt }) => ({
+          value: id,
+          label: game(slug) + ' · ' + stamp.format(new Date(createdAt)),
+        }));
+  return (
+    <StoryState loading={list.isPending} error={list.error} retry={() => void list.refetch()}>
+      {options?.length ? (
+        <label>
+          {c[kind]}
+          <select {...form.register('stickerValue')}>
+            <option value="">{c.choice}</option>
+            {options.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p>{c.noTargets}</p>
+      )}
+    </StoryState>
   );
 }
 

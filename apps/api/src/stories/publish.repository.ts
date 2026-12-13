@@ -6,7 +6,8 @@ import { storyDay, storyRetention } from './story-retention';
 
 export async function publishStory(tx: Transaction, ownerId: string, input: ValidStoryPublish) {
   await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${ownerId}::uuid FOR UPDATE`;
-  if (!mayUseFeature(await actor(tx, ownerId), 'stories')) throw Error('DENIED');
+  const owner = await actor(tx, ownerId);
+  if (!mayUseFeature(owner, 'stories')) throw Error('DENIED');
   const key = { ownerId, clientId: input.clientId };
   const existing = await tx.story.findUnique({
     where: { ownerId_clientId: key },
@@ -39,6 +40,11 @@ export async function publishStory(tx: Transaction, ownerId: string, input: Vali
     });
     if (!asset) throw Error('NOT_FOUND');
   }
+  if (
+    (input.sticker?.kind === 'game' || input.sticker?.kind === 'room') &&
+    !mayUseFeature(owner, 'games')
+  )
+    throw Error('DENIED');
   if (
     input.sticker?.kind === 'room' &&
     !(await tx.gameRoom.findFirst({
@@ -110,4 +116,27 @@ export async function setCloseFriend(
     throw Error('NOT_FOUND');
   const data = { ownerId, friendId };
   await tx.closeFriend.upsert({ where: { ownerId_friendId: data }, create: data, update: {} });
+}
+
+export async function stickerTargets(db: Transaction, ownerId: string) {
+  const owner = await actor(db, ownerId);
+  if (!mayUseFeature(owner, 'stories')) throw Error('DENIED');
+  if (!mayUseFeature(owner, 'games')) return { games: [], rooms: [] };
+  const [games, rooms] = await Promise.all([
+    db.gameDefinition.findMany({
+      where: { enabled: true },
+      select: { slug: true },
+      orderBy: { slug: 'asc' },
+    }),
+    db.$queryRaw<{ id: string; slug: string; createdAt: Date }[]>`
+      SELECT r.id, d.slug, r.created_at AS "createdAt"
+      FROM game_rooms r JOIN game_configs c ON c.id = r.config_id
+      JOIN game_versions v ON v.id = c.version_id JOIN game_definitions d ON d.id = v.definition_id AND d.enabled
+      WHERE r.creator_id = ${ownerId}::uuid AND r.kind = 'PUBLIC_CASUAL' AND r.phase = 'LOBBY'
+      ORDER BY r.created_at DESC, r.id DESC LIMIT 20`,
+  ]);
+  return {
+    games: games.map(({ slug }) => slug),
+    rooms: rooms.map((room) => ({ ...room, createdAt: room.createdAt.toISOString() })),
+  };
 }

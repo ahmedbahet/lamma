@@ -6,7 +6,23 @@ import { operation, empty } from './profiles';
 export const storyId = z.uuidv7();
 export const storyAudience = z.enum(['EVERYONE', 'FRIENDS', 'CLOSE_FRIENDS', 'CUSTOM']);
 export const storyBackground = z.enum(['violet', 'blue', 'rose', 'charcoal']);
+export const storyDrawing = z
+  .array(
+    z
+      .array(z.tuple([z.int().min(0).max(1000), z.int().min(0).max(1000)]))
+      .min(1)
+      .max(120),
+  )
+  .min(1)
+  .max(24);
+export type StoryDrawing = z.infer<typeof storyDrawing>;
+const gameSlug = z.string().regex(/^[a-z0-9-]{1,60}$/);
+export const storyTargets = z.strictObject({
+  games: z.array(gameSlug),
+  rooms: z.array(z.strictObject({ id: storyId, slug: gameSlug, createdAt: z.iso.datetime() })),
+});
 export const storySticker = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('drawing'), lines: storyDrawing }),
   z.strictObject({ kind: z.literal('emoji'), emoji: z.enum(['❤️', '😂', '🔥', '👏']) }),
   z.strictObject({ kind: z.literal('question'), text: z.string().trim().min(1).max(160) }),
   z.strictObject({ kind: z.literal('game'), slug: z.string().regex(/^[a-z0-9-]{1,60}$/) }),
@@ -92,6 +108,7 @@ export const storyInsightsView = z.strictObject({
   viewers: z.array(z.strictObject({ displayName: z.string(), viewedAt: z.iso.datetime() })),
 });
 export const storyPaths = {
+  '/api/v1/stories/sticker-targets': { get: operation('storyStickerTargets', storyTargets) },
   '/api/v1/stories/{id}/actions': {
     post: {
       ...operation('interactWithStory', storyActionResult, storyAction),

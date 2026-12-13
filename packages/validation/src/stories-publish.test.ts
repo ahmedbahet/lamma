@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { startUpload } from './media';
-import { storyPublish } from './stories';
+import { storyPublish, storySticker } from './stories';
 
 it('bounds story media, trim, and audience inputs', () => {
   const idempotencyKey = randomUUID();
@@ -16,4 +16,20 @@ it('bounds story media, trim, and audience inputs', () => {
   expect(storyPublish.safeParse(base).success).toBe(true);
   expect(storyPublish.safeParse({ ...base, text: '' }).success).toBe(false);
   expect(storyPublish.safeParse({ ...base, audience: 'CUSTOM' }).success).toBe(false);
+});
+
+it('validates drawable paths and bounds the coordinates', () => {
+  expect(
+    storySticker.safeParse({
+      kind: 'drawing',
+      lines: [
+        [
+          [0, 1000],
+          [500, 600],
+        ],
+      ],
+    }).success,
+  ).toBe(true);
+  expect(storySticker.safeParse({ kind: 'drawing', lines: [[[0, 1001]]] }).success).toBe(false);
+  expect(storySticker.safeParse({ kind: 'drawing', lines: [] }).success).toBe(false);
 });

@@ -1,6 +1,7 @@
 import {
   storyAction,
   storyActionResult,
+  storyTargets,
   storyIds,
   storyInsightsView,
   type StoryAction,
@@ -20,6 +21,7 @@ import {
 import { call } from './profiles';
 
 export const stories = {
+  stickerTargets: () => call('stories/sticker-targets', storyTargets),
   action: (id: string, input: StoryAction) =>
     call('stories/' + storyId.parse(id) + '/actions', storyActionResult, storyAction.parse(input)),
   insights: (id: string) => call('stories/' + storyId.parse(id) + '/insights', storyInsightsView),

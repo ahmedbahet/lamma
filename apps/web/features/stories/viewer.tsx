@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { profiles, stories } from '@lamma/api-client';
 import { storyEmoji, storyReasons, type StoryAction, type StoryCard } from '@lamma/validation';
 import { Button, ErrorState, Input, Toast } from '@lamma/ui';
+import { StoryDrawingCanvas } from './drawing';
 import { clientId } from '../messaging/common';
 import { StoryProvider, StoryOffline, StoryState, useStoryCopy } from './common';
 
@@ -105,6 +106,7 @@ function Playback({
   const [duration, setDuration] = useState(7500);
   const [mediaFailed, setMediaFailed] = useState(false);
   const active = Date.parse(card.expiresAt) > Date.now();
+  const isVideo = card.media?.variant === 'video';
   const link = useQuery({
     queryKey: ['stories', 'link', card.media?.id, card.media?.variant],
     enabled: !!card.media,
@@ -123,19 +125,22 @@ function Playback({
     });
   }, [card.id, card.isOwner, ready]);
   useEffect(() => {
-    if (paused || !ready || !active) return;
+    if (isVideo || paused || !ready || !active) return;
     const clock = setInterval(() => setElapsed((time) => time + 100), 100);
     return () => clearInterval(clock);
-  }, [paused, ready, active]);
+  }, [paused, ready, active, isVideo]);
   useEffect(() => {
-    if (!paused && elapsed >= duration) setPaused(true);
-  }, [elapsed, paused, duration]);
+    if (!isVideo && !paused && elapsed >= duration) setPaused(true);
+  }, [elapsed, paused, duration, isVideo]);
   function step(id?: string) {
     if (id) router.replace('/stories/view/' + id);
   }
   function toggle() {
     if (paused) {
-      if (elapsed >= duration) setElapsed(0);
+      if (elapsed >= duration) {
+        setElapsed(0);
+        if (video.current) video.current.currentTime = 0;
+      }
       if (video.current) void video.current.play().catch(() => {});
     } else video.current?.pause();
     setPaused(!paused);
@@ -185,6 +190,10 @@ function Playback({
                   muted
                   playsInline
                   controls
+                  onTimeUpdate={(event) => setElapsed(event.currentTarget.currentTime * 1000)}
+                  onPlay={() => setPaused(false)}
+                  onPause={() => setPaused(true)}
+                  onEnded={() => setPaused(true)}
                   onLoadedMetadata={(event) => {
                     const seconds = event.currentTarget.duration;
                     if (Number.isFinite(seconds)) setDuration(Math.max(1000, seconds * 1000));
@@ -204,6 +213,7 @@ function Playback({
           </StoryState>
         )}
         <div dir="auto">{card.text}</div>
+        {card.sticker?.kind === 'drawing' && <StoryDrawingCanvas drawing={card.sticker.lines} />}
         {card.sticker?.kind === 'emoji' && <span>{card.sticker.emoji}</span>}
         {(card.sticker?.kind === 'question' || card.sticker?.kind === 'achievement') && (
           <bdi>{card.sticker.text}</bdi>
@@ -248,7 +258,7 @@ function Playback({
 function ViewerActions({ card, refresh }: { card: StoryCard; refresh: () => void }) {
   const c = useStoryCopy();
   const router = useRouter();
-  const { register, handleSubmit, reset } = useForm<{ text: string }>({
+  const { register, handleSubmit, reset, setFocus } = useForm<{ text: string }>({
     defaultValues: { text: '' },
   });
   const { register: reportField, handleSubmit: reportSubmit } = useForm<{
@@ -283,6 +293,17 @@ function ViewerActions({ card, refresh }: { card: StoryCard; refresh: () => void
       {card.sticker?.kind === 'room' && (
         <Button disabled={action.isPending} onClick={() => action.mutate({ op: 'join' })}>
           {c.room}
+        </Button>
+      )}
+      {card.sticker?.kind === 'question' && (
+        <Button onClick={() => setFocus('text')}>{c.answerQuestion}</Button>
+      )}
+      {card.sticker?.kind === 'achievement' && (
+        <Button
+          disabled={action.isPending}
+          onClick={() => action.mutate({ op: 'react', emoji: '👏' })}
+        >
+          {c.congratulate}
         </Button>
       )}
       <fieldset className="story-actions">

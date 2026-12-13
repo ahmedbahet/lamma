@@ -55,7 +55,13 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
       Date.now() - previous.createdAt.getTime() > 23 * 3600000
     )
       throw Error('CONFLICT');
-    return previous;
+    if (!story) return previous;
+    const [reserved] = await db.mediaAsset.updateManyAndReturn({
+      where: { id: previous.id, state: 'UPLOAD_PENDING' },
+      data: { updatedAt: new Date() },
+    });
+    if (!reserved) throw Error('CONFLICT');
+    return reserved;
   }
   const count = await db.mediaAsset.count({
     where: { ownerId, createdAt: { gte: new Date(Date.now() - 86400000) } },

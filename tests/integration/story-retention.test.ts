@@ -10,28 +10,55 @@ it('archives expired stories, revokes early deletions, and purges every stored r
   const owner = await f.account();
   const viewer = await f.account();
   const asset = await f.db.mediaAsset.create({
-    data: { ownerId: owner.id, key: randomUUID(), bytes: 12, state: 'READY', storyOnly: true },
+    data: {
+      ownerId: owner.id,
+      key: randomUUID(),
+      bytes: 12,
+      state: 'READY',
+      storyOnly: true,
+      updatedAt: new Date(Date.now() - 3600000),
+    },
   });
   const now = new Date();
   const expired = await f.db.story.create({
     data: {
       ...storyRetention(new Date(now.getTime() - 2 * 86400000)),
-      ownerId: owner.id, clientId: randomUUID(), audience: 'EVERYONE',
+      ownerId: owner.id,
+      clientId: randomUUID(),
+      audience: 'EVERYONE',
     },
   });
   const due = await f.db.story.create({
     data: {
       ...storyRetention(new Date(now.getTime() - 190 * 86400000)),
-      ownerId: owner.id, clientId: randomUUID(), audience: 'EVERYONE',
+      ownerId: owner.id,
+      clientId: randomUUID(),
+      audience: 'EVERYONE',
       media: { create: { assetId: asset.id } },
       views: { create: { userId: viewer.id } },
       reactions: { create: { userId: viewer.id, emoji: '🔥' } },
     },
   });
+  const recentAsset = await f.db.mediaAsset.create({
+    data: { ownerId: owner.id, key: randomUUID(), bytes: 12, state: 'READY', storyOnly: true },
+  });
+  const deletedEarly = await f.db.story.create({
+    data: {
+      ...storyRetention(new Date()),
+      ownerId: owner.id,
+      clientId: randomUUID(),
+      audience: 'EVERYONE',
+      media: { create: { assetId: recentAsset.id } },
+    },
+  });
+  const recentQuarantine = 'quarantine/' + recentAsset.id;
   const store = storage();
   const prefix = 'media/' + asset.id + '/';
   const quarantine = 'quarantine/' + asset.id;
-  const keys = [quarantine, ...['display.webp', 'thumbnail.webp', 'unrecognized.webp'].map((x) => prefix + x)];
+  const keys = [
+    quarantine,
+    ...['display.webp', 'thumbnail.webp', 'unrecognized.webp'].map((x) => prefix + x),
+  ];
   try {
     for (const key of keys) await store.put(key, Buffer.from('RIFF1234WEBP'));
     expect((await store.list(prefix)).sort()).toEqual(keys.slice(1).sort());
@@ -40,8 +67,12 @@ it('archives expired stories, revokes early deletions, and purges every stored r
     expect((await archive()).map(({ id }: { id: string }) => id)).toEqual([expired.id]);
     expect((await (await viewer.request('stories/archive')).json()).data.items).toEqual([]);
     await expireStories(f.db, now);
-    expect((await f.db.story.findUniqueOrThrow({ where: { id: expired.id } })).expiredAt).toEqual(now);
-    expect((await viewer.request('stories/' + expired.id + '/delete', 'POST', {})).status).toBe(200);
+    expect((await f.db.story.findUniqueOrThrow({ where: { id: expired.id } })).expiredAt).toEqual(
+      now,
+    );
+    expect((await viewer.request('stories/' + expired.id + '/delete', 'POST', {})).status).toBe(
+      200,
+    );
     expect((await archive()).map(({ id }: { id: string }) => id)).toEqual([expired.id]);
     expect((await owner.request('stories/' + expired.id + '/delete', 'POST', {})).status).toBe(200);
     expect(await archive()).toEqual([]);
@@ -52,10 +83,22 @@ it('archives expired stories, revokes early deletions, and purges every stored r
     expect(await f.db.mediaAsset.count({ where: { id: asset.id } })).toBe(0);
     expect(await f.db.storyView.count({ where: { storyId: due.id } })).toBe(0);
     expect(await f.db.storyReaction.count({ where: { storyId: due.id } })).toBe(0);
+    const earlyPath = 'stories/' + deletedEarly.id;
+    await store.put(recentQuarantine, Buffer.from('RIFF1234WEBP'));
+    expect((await viewer.request(earlyPath)).status).toBe(200);
+    expect((await owner.request(earlyPath + '/delete', 'POST', {})).status).toBe(200);
+    expect((await viewer.request(earlyPath)).status).toBe(404);
+    await purgeStories(f.db);
+    expect(await store.list(recentQuarantine)).toEqual([recentQuarantine]);
+    expect(await f.db.story.count({ where: { id: deletedEarly.id } })).toBe(1);
+    await purgeStories(f.db, new Date(Date.now() + 302000));
+    expect(await store.list(recentQuarantine)).toEqual([]);
+    expect(await f.db.story.count({ where: { id: deletedEarly.id } })).toBe(0);
     await purgeStories(f.db);
   } finally {
     for (const key of keys) await store.remove(key);
-    await f.db.story.deleteMany({ where: { id: { in: [due.id, expired.id] } } });
+    await store.remove(recentQuarantine);
+    await f.db.story.deleteMany({ where: { id: { in: [due.id, expired.id, deletedEarly.id] } } });
     await f.close();
   }
 }, 30000);

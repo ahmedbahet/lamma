@@ -54,9 +54,12 @@ async function activityRows(
         AND COALESCE(privacy.audience::text, 'PUBLIC') IN ('PUBLIC', 'FRIENDS')
         AND ((a.kind = 'PUBLIC_ROOM_OPENED' AND a.actor_id = r.creator_id AND r.phase = 'LOBBY')
           OR (a.kind = 'GAME_COMPLETED' AND EXISTS (
-            SELECT 1 FROM game_matches m WHERE m.room_id = r.id AND m.phase = 'RESULTS_PERSISTED'
-          ) AND EXISTS (
-            SELECT 1 FROM game_room_members m WHERE m.room_id = r.id AND m.user_id = a.actor_id AND NOT m.kicked
+            SELECT 1 FROM game_matches m JOIN game_results result ON result.match_id = m.id
+            JOIN game_room_members player ON player.room_id = m.room_id
+            WHERE m.room_id = r.id AND m.phase = 'RESULTS_PERSISTED'
+              AND player.user_id = a.actor_id AND NOT player.kicked
+              AND (result.result->'scores') ? player.id::text
+              AND NOT (result.result ? 'compatibility' OR result.result ? 'unscored')
           )))
         AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
           (b.owner_id = ${viewer}::uuid AND b.target_id = a.actor_id) OR

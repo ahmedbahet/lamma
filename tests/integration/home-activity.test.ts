@@ -46,6 +46,18 @@ it('only serves eligible public game activity and scopes presence, cursors and i
     const publicMatch = await f.db.gameMatch.create({
       data: { roomId: finished.id, seed: 1, phase: 'RESULTS_PERSISTED' },
     });
+    for (const match of [publicMatch, privateMatch]) {
+      const member = await f.db.gameRoomMember.findUniqueOrThrow({
+        where: { roomId_userId: { roomId: match.roomId, userId: friend.id } },
+      });
+      await f.db.gameResult.create({
+        data: {
+          matchId: match.id,
+          idempotencyKey: match.id,
+          result: { scores: { [member.id]: 1 } },
+        },
+      });
+    }
     await project(events.publicGameRoomOpened, first.id, new Date(now - 1200));
     await project(events.publicGameRoomOpened, first.id, new Date(now));
     await project(events.publicGameRoomOpened, second.id, new Date(now - 600));

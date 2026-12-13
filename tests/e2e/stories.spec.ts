@@ -68,6 +68,13 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     await page.goto(base + '/home');
     await page.getByRole('link', { name: 'إضافة حالة' }).click();
     await page.getByLabel('نص الحالة').fill('حالة تجريبية');
+    await page.getByLabel('ملصق', { exact: true }).selectOption('drawing');
+    const canvas = page.getByLabel('ارسم الحالة', { exact: true });
+    await canvas.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'تراجع عن آخر خط' })).toBeEnabled();
     await page.getByLabel('ملصق', { exact: true }).selectOption('poll');
     await page.getByLabel('نص الملصق').fill('جاهز؟');
     await page.getByLabel('الاختيار الأول').fill('أيوه');

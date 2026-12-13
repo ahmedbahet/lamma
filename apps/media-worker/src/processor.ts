@@ -125,6 +125,10 @@ export async function cleanup(db: Db, now = Date.now()) {
     where: {
       purgedAt: null,
       state: { in: ['DELETED', 'REJECTED', 'READY'] },
+      OR: [
+        { storyOnly: false },
+        { updatedAt: { lt: new Date(now - (mediaLimits.uploadGrantSeconds + 1) * 1000) } },
+      ],
       createdAt: { lt: new Date(now - 301000) },
     },
     take: 100,

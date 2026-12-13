@@ -1,4 +1,5 @@
 import type { database } from '@lamma/database';
+import { mediaLimits } from '@lamma/config/media-limits';
 import { storage } from '@lamma/config/storage';
 
 type Db = ReturnType<typeof database>;
@@ -12,7 +13,26 @@ export function expireStories(db: Db, now = new Date()) {
 export async function purgeStories(db: Db, now = new Date()) {
   const due = { OR: [{ deletedAt: { lte: now } }, { deleteAt: { lte: now } }] };
   const rows = await db.story.findMany({
-    where: due,
+    where: {
+      AND: [
+        due,
+        {
+          // Keep the quarantine object in place until every signed PUT has expired.
+          OR: [
+            { media: null },
+            {
+              media: {
+                asset: {
+                  updatedAt: {
+                    lte: new Date(now.getTime() - (mediaLimits.uploadGrantSeconds + 1) * 1000),
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
     select: { id: true, media: { select: { assetId: true } } },
     orderBy: [{ deleteAt: 'asc' }, { id: 'asc' }],
     take: 10,
@@ -23,16 +43,13 @@ export async function purgeStories(db: Db, now = new Date()) {
       const prefix = 'media/' + media.assetId + '/';
       const keys = await store.list(prefix);
       const quarantine = 'quarantine/' + media.assetId;
-      await Promise.all([
-        store.remove(quarantine),
-        ...keys.map((key) => store.remove(key)),
-      ]);
-      if ((await store.list(prefix)).length || (await store.list(quarantine)).includes(quarantine)) throw Error('STORY_STORAGE_REMAINS');
+      await Promise.all([store.remove(quarantine), ...keys.map((key) => store.remove(key))]);
+      if ((await store.list(prefix)).length || (await store.list(quarantine)).includes(quarantine))
+        throw Error('STORY_STORAGE_REMAINS');
     }
     await db.$transaction(async (tx) => {
       const removed = await tx.story.deleteMany({ where: { id, ...due } });
-      if (removed.count && media)
-        await tx.mediaAsset.delete({ where: { id: media.assetId } });
+      if (removed.count && media) await tx.mediaAsset.delete({ where: { id: media.assetId } });
     });
   }
   await db.storyPublication.deleteMany({

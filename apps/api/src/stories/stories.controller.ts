@@ -2,6 +2,7 @@ import { Controller, Get, Inject, Post, Req, Res } from '@nestjs/common';
 import {
   storyAction,
   storyActionResult,
+  storyTargets,
   storyIds,
   storyInsightsView,
   closeFriendIntent,
@@ -16,7 +17,7 @@ import {
 } from '@lamma/validation';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
-import { closeFriendIds, publishStory, setCloseFriend } from './publish.repository';
+import { closeFriendIds, publishStory, setCloseFriend, stickerTargets } from './publish.repository';
 import { interactWithStory, storyInsights } from './interactions.repository';
 import { storySequence } from './story-sequence.repository';
 import { archive, deleteStory, readStory } from './stories.repository';
@@ -33,6 +34,14 @@ export class StoriesController {
       return storyKey.parse(
         await this.sessions.repo.db.$transaction((tx) => publishStory(tx, owner, input)),
       );
+    });
+  }
+
+  @Get('sticker-targets')
+  stickerTargets(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (owner) => {
+      validated(empty, req.query);
+      return storyTargets.parse(await stickerTargets(this.sessions.repo.db, owner));
     });
   }
 

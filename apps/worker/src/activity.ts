@@ -1,5 +1,6 @@
 import type { Transaction } from '@lamma/database';
 import { events, gameEvents } from '@lamma/event-contracts';
+import { matchResults } from '@lamma/validation';
 
 export async function projectGameActivity(
   tx: Transaction,
@@ -16,9 +17,13 @@ export async function projectGameActivity(
   const roomId = match?.roomId ?? aggregateId;
   const room = await tx.gameRoom.findFirst({ where: { id: roomId, kind: 'PUBLIC_CASUAL' } });
   if (!room) return;
+  const result = match ? await tx.gameResult.findUnique({ where: { matchId: match.id } }) : null;
+  const scored = matchResults.safeParse(result?.result);
+  if (finished && (!scored.success || scored.data.compatibility || scored.data.unscored)) return;
+  const scores = scored.success ? Object.keys(scored.data.scores) : [];
   const actors = finished
     ? await tx.gameRoomMember.findMany({
-        where: { roomId, userId: { not: null }, kicked: false },
+        where: { id: { in: scores }, roomId, userId: { not: null }, kicked: false },
         select: { userId: true },
       })
     : [{ userId: room.creatorId }];
