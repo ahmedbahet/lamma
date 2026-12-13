@@ -102,8 +102,14 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
       where: { id: storyId },
       data: storyRetention(new Date(Date.now() - 86402000)),
     });
+    const expired = viewer.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/v1/stories/' + storyId) &&
+        response.request().method() === 'GET',
+    );
     await viewer.reload();
-    await expect(viewer.getByText('الحالة مش متاحة.', { exact: true })).toBeVisible({
+    expect((await expired).status()).toBe(404);
+    await expect(viewer.getByRole('dialog').getByRole('alert')).toContainText('الحالة مش متاحة.', {
       timeout: 30000,
     });
     await page.goto(base + '/stories/archive');
