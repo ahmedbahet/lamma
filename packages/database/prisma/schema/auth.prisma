@@ -24,6 +24,10 @@ enum IdentityKind {
 }
 
 model User {
+  socialRooms SocialRoom[]
+  createdSocialRooms SocialRoom[] @relation("SocialRoomCreator")
+  socialRoomMemberships SocialRoomMember[]
+  socialRoomBans SocialRoomBan[]
   feedPreference FeedPreference?
   activityEvents ActivityEvent[]
   activityHides ActivityHide[]

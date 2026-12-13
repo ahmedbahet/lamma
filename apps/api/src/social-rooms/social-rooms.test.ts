@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import { canAccessSocialRoom } from '@lamma/permissions';
+import { socialRoomCreate } from '@lamma/validation';
+import { randomUUIDv7 } from 'node:crypto';
+import { eligibleRoomAdult } from './social-rooms.policy';
+
+it('evaluates adult eligibility on the UTC birthday and honors account restrictions', () => {
+  const actor = {
+    state: 'ACTIVE',
+    restrictedFeatures: [],
+    profile: { birthDate: new Date('2008-12-13') },
+  };
+  expect(eligibleRoomAdult(actor, new Date('2026-12-12T23:59:59Z'))).toBe(false);
+  expect(eligibleRoomAdult(actor, new Date('2026-12-13T00:00:00Z'))).toBe(true);
+  expect(
+    eligibleRoomAdult(
+      { ...actor, state: 'RESTRICTED', restrictedFeatures: ['voice_rooms'] },
+      new Date('2026-12-13'),
+    ),
+  ).toBe(false);
+});
+
+it('requires invitation, friendship or membership per room type and always checks bans and blocks', () => {
+  const actor = { id: 'viewer', state: 'ACTIVE', restrictedFeatures: [] };
+  const room = { ownerId: 'host', kind: 'PUBLIC', blocked: false, banned: false };
+  const facts = { adult: true, friends: false, invited: false, community: false, dating: false };
+  expect(canAccessSocialRoom(actor, room, facts)).toBe(true);
+  expect(canAccessSocialRoom(actor, { ...room, kind: 'PRIVATE' }, facts)).toBe(false);
+  expect(
+    canAccessSocialRoom(actor, { ...room, kind: 'PRIVATE' }, { ...facts, invited: true }),
+  ).toBe(true);
+  expect(
+    canAccessSocialRoom(actor, { ...room, kind: 'FRIENDS' }, { ...facts, friends: true }),
+  ).toBe(true);
+  expect(
+    canAccessSocialRoom(actor, { ...room, kind: 'UNIVERSITY' }, { ...facts, community: true }),
+  ).toBe(true);
+  expect(canAccessSocialRoom(actor, { ...room, kind: 'SPEED_DATING' }, facts)).toBe(false);
+  expect(canAccessSocialRoom(actor, { ...room, blocked: true }, facts)).toBe(false);
+  expect(canAccessSocialRoom(actor, { ...room, banned: true }, facts)).toBe(false);
+});
+
+it('requires scoped room inputs and enforces room text limits', () => {
+  const input = {
+    clientId: randomUUIDv7(),
+    kind: 'COMMUNITY',
+    title: 'Fixture room',
+    description: '',
+    language: 'ar-EG',
+  };
+  expect(socialRoomCreate.safeParse(input).success).toBe(false);
+  expect(socialRoomCreate.safeParse({ ...input, communityId: randomUUIDv7() }).success).toBe(true);
+  expect(
+    socialRoomCreate.safeParse({ ...input, kind: 'PUBLIC', title: 'a'.repeat(81) }).success,
+  ).toBe(false);
+  expect(socialRoomCreate.safeParse({ ...input, kind: 'SCHEDULED' }).success).toBe(false);
+});
