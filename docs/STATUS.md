@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P13
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -21,7 +21,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
 | P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
 | P12 | Chat media, voice notes, search and invites | DONE_WITH_ISSUES | Acceptance passed. Production media scanning and moderation remain open. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
-| P13 | Stories, home feed | TODO | |
+| P13 | Stories, home feed and recommendations | IN_PROGRESS | |
 | P14 | Social rooms and calls | TODO | |
 | P15 | Battles and tournaments | TODO | |
 | P16 | XP, wallet, store | TODO | |
@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-None.
+- [ ] 1. Stories: `stories` with `published_at`, `expires_at = +24h`, `delete_at = +6 months`; `story_media`, audiences (everyone eligible, friends, close friends, custom, exclusions), views, reactions, polls and votes, `close_friends`.
+- [ ] 2. Backend rejects viewer access after `expires_at` regardless of job state; media URLs expire in step.
+- [ ] 3. Jobs: `stories.expire`, `stories.purge` (media, thumbnails, views, reactions); owner archive until `delete_at`; early delete.
+- [ ] 4. Editor: text canvas, photo/video (30 s, 30 MB), crop and trim, stickers, interactive stickers (poll, question, game invite, room invite, achievement); 20 items per rolling 24 h.
+- [ ] 5. Viewer: full-screen, progress, pause, swipe, reactions, private replies into chat, report; owner insights.
+- [ ] 6. Home: greeting, story bar, featured content (admin-managed table), continue playing, online friends, live rooms slot (filled in P14), friend activity feed from `activity_events` with cursor pagination, daily challenges slot.
+- [ ] 7. Recommendations: transparent weighted scoring from §4.3 with hard privacy filters; chronological feed toggle.
 
 ## P12 completed steps
 
