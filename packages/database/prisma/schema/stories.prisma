@@ -1,0 +1,149 @@
+enum StoryAudience {
+  EVERYONE
+  FRIENDS
+  CLOSE_FRIENDS
+  CUSTOM
+}
+
+model Story {
+  id String @id @default(uuid(7)) @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  clientId String @map("client_id") @db.Uuid
+  publishedAt DateTime @map("published_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  deleteAt DateTime @map("delete_at") @db.Timestamptz(3)
+  expiredAt DateTime? @map("expired_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  audience StoryAudience
+  text String @default("")
+  background String @default("violet")
+  sticker Json?
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  media StoryMedia?
+  recipients StoryAudienceMember[]
+  exclusions StoryExclusion[]
+  views StoryView[]
+  reactions StoryReaction[]
+  poll StoryPoll?
+  reports StoryReport[]
+
+  @@unique([ownerId, clientId])
+  @@unique([id, ownerId])
+  // Owner archive and active story ordering.
+  @@index([ownerId, publishedAt, id])
+  // Sweep expired and due-for-purge stories.
+  @@index([expiredAt, expiresAt])
+  @@index([deleteAt, id])
+  @@index([deletedAt])
+  @@map("stories")
+}
+
+model StoryMedia {
+  storyId String @id @map("story_id") @db.Uuid
+  assetId String @unique @map("asset_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  story Story @relation(fields: [storyId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  asset MediaAsset @relation(fields: [assetId, ownerId], references: [id, ownerId], onDelete: Restrict)
+
+  @@unique([storyId, ownerId])
+  @@unique([assetId, ownerId])
+  @@map("story_media")
+}
+
+model StoryAudienceMember {
+  storyId String @map("story_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@map("story_audiences")
+}
+
+model StoryExclusion {
+  storyId String @map("story_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@map("story_exclusions")
+}
+
+model StoryView {
+  storyId String @map("story_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz(3)
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@map("story_views")
+}
+
+model StoryReaction {
+  storyId String @map("story_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  emoji String
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@map("story_reactions")
+}
+
+model StoryPoll {
+  storyId String @id @map("story_id") @db.Uuid
+  question String
+  options String[]
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  votes StoryPollVote[]
+
+  @@map("story_polls")
+}
+
+model StoryPollVote {
+  storyId String @map("story_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  choice Int
+  poll StoryPoll @relation(fields: [storyId], references: [storyId], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@map("story_poll_votes")
+}
+
+model StoryReport {
+  storyId String @map("story_id") @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  reason String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, reporterId])
+  @@map("story_reports")
+}
+
+model CloseFriend {
+  ownerId String @map("owner_id") @db.Uuid
+  friendId String @map("friend_id") @db.Uuid
+  owner User @relation("CloseFriendOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  friend User @relation("CloseFriendTarget", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, friendId])
+  @@map("close_friends")
+}
+
+model StoryPublication {
+  ownerId String @map("owner_id") @db.Uuid
+  clientId String @map("client_id") @db.Uuid
+  publishedAt DateTime @map("published_at") @db.Timestamptz(3)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, clientId])
+  // Per-owner rolling publication limit and global receipt cleanup.
+  @@index([ownerId, publishedAt])
+  @@index([publishedAt])
+  @@map("story_publications")
+}

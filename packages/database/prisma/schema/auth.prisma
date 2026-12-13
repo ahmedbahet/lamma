@@ -24,6 +24,16 @@ enum IdentityKind {
 }
 
 model User {
+  stories Story[]
+  storyAudiences StoryAudienceMember[]
+  storyExclusions StoryExclusion[]
+  storyViews StoryView[]
+  storyReactions StoryReaction[]
+  storyVotes StoryPollVote[]
+  storyReports StoryReport[]
+  storyPublications StoryPublication[]
+  closeFriends CloseFriend[] @relation("CloseFriendOwner")
+  closeFriendOf CloseFriend[] @relation("CloseFriendTarget")
   conversationsCreated Conversation[] @relation("ConversationCreator")
   directConversationsLow Conversation[] @relation("ConversationLow")
   directConversationsHigh Conversation[] @relation("ConversationHigh")

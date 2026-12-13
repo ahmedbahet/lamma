@@ -8,6 +8,8 @@ enum MediaState {
  DELETED
 }
 model MediaAsset {
+ storyMedia StoryMedia?
+ storyOnly Boolean @default(false) @map("story_only")
  photo UserPhoto?
  conversationAvatars Conversation[]
  attachment MessageAttachment?
