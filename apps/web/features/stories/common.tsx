@@ -1,6 +1,8 @@
 'use client';
 
-import { useContext, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { useContext, useState, type ReactNode } from 'react';
 import { Button, ErrorState, Skeleton } from '@lamma/ui';
 import { storyCopy } from '@lamma/localization';
 import { LocaleContext } from '../shell';
@@ -43,4 +45,11 @@ export function MoreStories({ more, busy = false }: { more: () => void; busy?: b
       {copy.loadMore}
     </Button>
   );
+}
+
+export function StoryProvider({ children }: { children: ReactNode }) {
+  const [cache] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  return <QueryClientProvider client={cache}>{children}</QueryClientProvider>;
 }

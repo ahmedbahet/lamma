@@ -1,4 +1,9 @@
 import {
+  storyAction,
+  storyActionResult,
+  storyIds,
+  storyInsightsView,
+  type StoryAction,
   closeFriendIntent,
   closeFriends,
   pageQuery,
@@ -15,6 +20,10 @@ import {
 import { call } from './profiles';
 
 export const stories = {
+  action: (id: string, input: StoryAction) =>
+    call('stories/' + storyId.parse(id) + '/actions', storyActionResult, storyAction.parse(input)),
+  insights: (id: string) => call('stories/' + storyId.parse(id) + '/insights', storyInsightsView),
+  sequence: (id: string) => call('stories/' + storyId.parse(id) + '/sequence', storyIds),
   get: (id: string) => call('stories/' + storyId.parse(id), storyCard),
   publish: (input: StoryPublish) => call('stories', storyKey, storyPublish.parse(input)),
   archive: (cursor?: string) => {

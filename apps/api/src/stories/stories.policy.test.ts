@@ -12,8 +12,12 @@ it('checks the exact expiry boundary and excludes access before audience rules',
     deletedAt: null,
   };
   const access = {
-    blocked: false, profileVisible: true, friends: true, closeFriends: false,
-    included: false, excluded: false,
+    blocked: false,
+    profileVisible: true,
+    friends: true,
+    closeFriends: false,
+    included: false,
+    excluded: false,
   };
   const expires = story.expiresAt.getTime();
   expect(storyDeadline(viewer, story, owner, access, expires - 1)).toBe(expires);
@@ -25,5 +29,7 @@ it('checks the exact expiry boundary and excludes access before audience rules',
   }
   const close = { ...story, audience: 'CLOSE_FRIENDS' as const };
   expect(storyDeadline(viewer, close, owner, access, expires - 1)).toBeNull();
-  expect(storyDeadline(viewer, close, owner, { ...access, closeFriends: true }, expires - 1)).toBe(expires);
+  expect(storyDeadline(viewer, close, owner, { ...access, closeFriends: true }, expires - 1)).toBe(
+    expires,
+  );
 });

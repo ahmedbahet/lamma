@@ -19,6 +19,8 @@ export const storyPoll = z.strictObject({
 });
 export const storyCard = z.strictObject({
   id: storyId,
+  isOwner: z.boolean(),
+  voted: z.int().min(0).max(3).nullable(),
   owner: z.strictObject({ id: z.uuidv7(), displayName: z.string(), username: z.string() }),
   publishedAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
@@ -61,7 +63,47 @@ export type ValidStoryPublish = z.output<typeof storyPublish>;
 export const storyKey = z.strictObject({ id: storyId });
 export const closeFriends = z.array(z.uuidv7());
 export const closeFriendIntent = z.strictObject({ userId: z.uuidv7(), enabled: z.boolean() });
+export const storyEmoji = z.enum(['❤️', '😂', '🔥', '👏']);
+export const storyReasons = z.enum(['spam', 'harassment', 'unsafe', 'other']);
+export const storyAction = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('view') }),
+  z.strictObject({ op: z.literal('react'), emoji: storyEmoji }),
+  z.strictObject({ op: z.literal('vote'), choice: z.int().min(0).max(3) }),
+  z.strictObject({ op: z.literal('report'), reason: storyReasons }),
+  z.strictObject({ op: z.literal('mute') }),
+  z.strictObject({ op: z.literal('join') }),
+  z.strictObject({
+    op: z.literal('reply'),
+    clientId: z.uuidv7(),
+    text: z.string().trim().min(1).max(500),
+  }),
+]);
+export type StoryAction = z.infer<typeof storyAction>;
+export const storyActionResult = storyDone.extend({
+  chatId: z.uuidv7().optional(),
+  roomId: z.uuidv7().optional(),
+});
+export const storyIds = z.array(storyId);
+const summaryCount = z.int().nonnegative();
+export const storyInsightsView = z.strictObject({
+  views: summaryCount,
+  reactions: z.array(z.strictObject({ emoji: storyEmoji, count: summaryCount })),
+  votes: z.array(z.strictObject({ option: z.string(), count: summaryCount })),
+  viewers: z.array(z.strictObject({ displayName: z.string(), viewedAt: z.iso.datetime() })),
+});
 export const storyPaths = {
+  '/api/v1/stories/{id}/actions': {
+    post: {
+      ...operation('interactWithStory', storyActionResult, storyAction),
+      parameters: storyIdParam,
+    },
+  },
+  '/api/v1/stories/{id}/insights': {
+    get: { ...operation('storyInsights', storyInsightsView), parameters: storyIdParam },
+  },
+  '/api/v1/stories/{id}/sequence': {
+    get: { ...operation('storySequence', storyIds), parameters: storyIdParam },
+  },
   '/api/v1/stories': { post: operation('publishStory', storyKey, storyPublish) },
   '/api/v1/stories/close-friends': {
     get: operation('closeFriends', closeFriends),

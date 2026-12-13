@@ -20,7 +20,13 @@ export async function readStory(db: Transaction, viewerId: string, id: string) {
       },
       recipients: { where: { userId: viewerId } },
       exclusions: { where: { userId: viewerId } },
-      poll: { select: { question: true, options: true } },
+      poll: {
+        select: {
+          question: true,
+          options: true,
+          votes: { where: { userId: viewerId }, select: { choice: true } },
+        },
+      },
       media: { select: { asset: { select: { id: true, video: true, state: true } } } },
     },
   });
@@ -61,6 +67,8 @@ export async function readStory(db: Transaction, viewerId: string, id: string) {
   if (deadline <= Date.now()) throw Error('NOT_FOUND');
   const card = storyCard.parse({
     id,
+    isOwner: viewerId === story.ownerId,
+    voted: story.poll?.votes[0]?.choice ?? null,
     owner: { id: story.ownerId, displayName: profile.displayName, username: profile.username },
     publishedAt: story.publishedAt.toISOString(),
     expiresAt: story.expiresAt.toISOString(),
@@ -68,7 +76,7 @@ export async function readStory(db: Transaction, viewerId: string, id: string) {
     text: story.text,
     background: story.background,
     sticker: roomVisible ? sticker : null,
-    poll: story.poll,
+    poll: story.poll ? { question: story.poll.question, options: story.poll.options } : null,
     media:
       media?.state === 'READY'
         ? { id: media.id, variant: media.video ? 'video' : 'display' }
