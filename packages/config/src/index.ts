@@ -40,7 +40,15 @@ const schema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
     REDIS_QUEUE_URL: z.url({ protocol: /^rediss?$/ }).optional(),
+    LIVEKIT_API_URL: z.url({ protocol: /^https?$/ }).optional(),
+    LIVEKIT_URL: z.url({ protocol: /^wss?$/ }).optional(),
+    LIVEKIT_API_KEY: z.string().optional(),
+    LIVEKIT_API_SECRET: z.string().optional(),
   })
+  .refine(
+    (e) => !!e.LIVEKIT_API_KEY === !!e.LIVEKIT_API_SECRET,
+    'LiveKit credentials are incomplete',
+  )
   .refine(
     (e) =>
       e.VERIFICATION_PROVIDER !== 'whatsapp' ||

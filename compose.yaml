@@ -59,8 +59,22 @@ services:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
   livekit:
-    image: livekit/livekit-server:v1.9.9
+    image: livekit/livekit-server:v1.14.0
     command: ["--dev", "--bind", "0.0.0.0", "--node-ip", "127.0.0.1"]
+    environment:
+      LIVEKIT_CONFIG: |
+        redis:
+          address: redis-queue:6379
+          db: 1
+        token_revocation:
+          enabled: true
+          ttl: 15m
+        room:
+          auto_create: false
+          enable_remote_unmute: false
+    depends_on:
+      redis-queue:
+        condition: service_healthy
     ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
 volumes:
   pg-data:

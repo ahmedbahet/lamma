@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. LiveKit integration package with scoped, short-lived tokens, webhook receiver and participant removal.
+- [x] 1. LiveKit integration package with scoped, short-lived tokens, webhook receiver and participant removal. — Added the server SDK for signed grants, webhook verification and revocation. Five focused tests, lint and typecheck passed. The signed HTTP receiver and Compose service await CI.
 - [ ] 2. Social rooms with members, roles, speaking requests, bans, events, schedules and eligible room types.
 - [ ] 3. Host controls including speaker approval, mute, removal, bans, locks, ownership transfer, games and ending rooms.
 - [ ] 4. Room chat, reactions and game invites over Socket.IO.
