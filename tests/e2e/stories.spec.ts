@@ -51,7 +51,9 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     const peer = await account(peerContext, 'صديق تجريبي');
     const pair = [owner, peer].sort();
     await db.friendship.create({ data: { lowId: pair[0]!, highId: pair[1]! } });
-    await page.goto(base + '/stories/create');
+    await page.goto(base + '/home');
+    await expect(page.getByText('نور تجريبي', { exact: true })).toBeVisible({ timeout: 30000 });
+    await page.getByRole('link', { name: 'إضافة حالة' }).click();
     await page.getByLabel('نص الحالة').fill('حالة تجريبية');
     await page.getByLabel('ملصق', { exact: true }).selectOption('poll');
     await page.getByLabel('نص الملصق').fill('جاهز؟');
@@ -63,7 +65,8 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     const path = (await published.getAttribute('href'))!;
     const storyId = path.split('/').at(-1)!;
     const viewer = await peerContext.newPage();
-    await viewer.goto(base + path);
+    await viewer.goto(base + '/home');
+    await viewer.getByRole('link', { name: 'نور تجريبي' }).click({ timeout: 30000 });
     await expect(viewer.getByText('حالة تجريبية', { exact: true })).toBeVisible({ timeout: 30000 });
     await viewer.getByRole('button', { name: 'أيوه', exact: true }).click();
     await expect(viewer.getByRole('button', { name: 'أيوه', exact: true })).toHaveAttribute(

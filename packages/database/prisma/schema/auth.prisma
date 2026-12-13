@@ -24,6 +24,10 @@ enum IdentityKind {
 }
 
 model User {
+  activityEvents ActivityEvent[]
+  activityHides ActivityHide[]
+  activityFeedback ActivityFeedback[]
+  activityComments ActivityComment[]
   stories Story[]
   storyAudiences StoryAudienceMember[]
   storyExclusions StoryExclusion[]

@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
+import { HomePage } from '../../../features/home/page';
 export default function Page() {
-  return <Placeholder page="home" />;
+  return <HomePage />;
 }

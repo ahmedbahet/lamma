@@ -7,6 +7,7 @@ import { SearchModule } from './search/search.module';
 import { GamesModule } from './games/games.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
+import { HomeModule } from './home/home.module';
 import { StoriesModule } from './stories/stories.module';
 import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -38,6 +39,7 @@ class HealthController {
     ProfilesModule,
     MediaModule,
     StoriesModule,
+    HomeModule,
     StreamModule,
     NotificationsModule,
   ],

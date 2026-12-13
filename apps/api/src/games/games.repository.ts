@@ -229,6 +229,11 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
   });
   const host = await tx.gameRoomMember.create({ data: { roomId: room.id, userId, host: true } });
   await metric(tx, room.id, gameMetrics.created);
+  if (room.kind === 'PUBLIC_CASUAL')
+    await tx.outboxEvent.create({ data: {
+      aggregateId: room.id, correlationId: input.requestId,
+      eventType: events.publicGameRoomOpened, schemaVersion: 1, payload: {},
+    } });
   return describe(
     tx,
     room.id,

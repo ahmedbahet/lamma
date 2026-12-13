@@ -2,6 +2,7 @@ import { z } from 'zod';
 export const streamChannel = 'lamma:stream:v1';
 export const events = {
   gameMetric: 'analytics.game',
+  publicGameRoomOpened: 'activity.public_game_room_opened',
   registered: 'auth.account.registered',
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',

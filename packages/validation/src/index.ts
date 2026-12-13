@@ -41,6 +41,8 @@ export function success<T extends z.ZodType>(data: T) {
 }
 import { storyPaths } from './stories';
 export * from './stories';
+import { homePaths } from './home';
+export * from './home';
 export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
@@ -59,6 +61,7 @@ export const openApi = {
     ...galleryPaths,
     ...deliveryPaths,
     ...storyPaths,
+    ...homePaths,
     '/health': {
       get: {
         operationId: 'health',
