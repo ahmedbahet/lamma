@@ -1,8 +1,20 @@
 import { expect, it } from 'vitest';
-import { canAccessSocialRoom } from '@lamma/permissions';
-import { socialRoomCreate } from '@lamma/validation';
+import { canAccessSocialRoom, canModerateRoomMember } from '@lamma/permissions';
+import { socialRoomAction, socialRoomCreate } from '@lamma/validation';
 import { randomUUIDv7 } from 'node:crypto';
 import { eligibleRoomAdult } from './social-rooms.policy';
+
+it('limits moderation by role and provides no remote device activation action', () => {
+  expect(canModerateRoomMember('HOST', 'CO_HOST')).toBe(true);
+  expect(canModerateRoomMember('CO_HOST', 'HOST')).toBe(false);
+  expect(canModerateRoomMember('MODERATOR', 'MODERATOR')).toBe(false);
+  expect(canModerateRoomMember('MODERATOR', 'SPEAKER')).toBe(true);
+  expect(canModerateRoomMember('LISTENER', 'LISTENER')).toBe(false);
+  const userId = randomUUIDv7();
+  expect(socialRoomAction.safeParse({ op: 'mute', userId }).success).toBe(true);
+  expect(socialRoomAction.safeParse({ op: 'unmute', userId }).success).toBe(false);
+  expect(socialRoomAction.safeParse({ op: 'enableCamera', userId }).success).toBe(false);
+});
 
 it('evaluates adult eligibility on the UTC birthday and honors account restrictions', () => {
   const actor = {

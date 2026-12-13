@@ -9,27 +9,15 @@ import {
   Req,
   type RawBodyRequest,
 } from '@nestjs/common';
-import { environment, productionDefaults } from '@lamma/config';
+import { environment, liveKitConfig } from '@lamma/config';
 import { LiveKit } from '@lamma/livekit';
 import { randomUUIDv7 } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { LiveKitRepository } from './livekit.repository';
 
 export function configuredLiveKit() {
-  const config = environment('api');
-  if (
-    config.NODE_ENV === 'production' &&
-    !productionDefaults.calls &&
-    !productionDefaults.voice_rooms
-  ) {
-    return null;
-  }
-  return new LiveKit({
-    apiUrl: config.LIVEKIT_API_URL ?? 'http://127.0.0.1:7880',
-    socketUrl: config.LIVEKIT_URL ?? 'ws://127.0.0.1:7880',
-    key: config.LIVEKIT_API_KEY || 'devkey',
-    secret: config.LIVEKIT_API_SECRET || 'secret',
-  });
+  const config = liveKitConfig(environment('api'));
+  return config ? new LiveKit(config) : null;
 }
 
 @Controller('webhooks/livekit')

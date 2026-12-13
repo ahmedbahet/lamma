@@ -91,6 +91,22 @@ export const productionDefaults = Object.freeze({
   voice_rooms: false,
 });
 
+export function liveKitConfig(env: ReturnType<typeof environment>) {
+  if (
+    env.NODE_ENV === 'production' &&
+    !productionDefaults.calls &&
+    !productionDefaults.voice_rooms
+  ) {
+    return null;
+  }
+  return {
+    apiUrl: env.LIVEKIT_API_URL ?? 'http://127.0.0.1:7880',
+    socketUrl: env.LIVEKIT_URL ?? 'ws://127.0.0.1:7880',
+    key: env.LIVEKIT_API_KEY || 'devkey',
+    secret: env.LIVEKIT_API_SECRET || 'secret',
+  };
+}
+
 export const feedWeights = {
   connections: 30,
   interests: 25,

@@ -8,12 +8,24 @@ export const events = {
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',
   chatChanged: 'chat.changed',
+  mediaControlRequested: 'media.control.requested',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
   pageViewed: 'navigation.page_viewed',
 } as const;
+
+const mediaRoomName = z.string().regex(/^(room|call)-[0-9a-f-]{36}$/);
+export const mediaControl = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('close'), room: mediaRoomName }),
+  z.strictObject({
+    op: z.enum(['remove', 'mute', 'publishAudio']),
+    room: mediaRoomName,
+    identity: z.uuidv7(),
+  }),
+]);
+export type MediaControl = z.infer<typeof mediaControl>;
 export const eventEnvelope = z.strictObject({
   eventId: z.uuidv7(),
   eventType: z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),

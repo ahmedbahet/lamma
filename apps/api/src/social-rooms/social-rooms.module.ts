@@ -3,6 +3,8 @@ import {
   empty,
   mediaCredentials,
   pageQuery,
+  socialRoomAction,
+  socialRoomActionResult,
   socialRoomCreate,
   socialRoomDetail,
   socialRoomDone,
@@ -14,8 +16,10 @@ import {
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
+import { deliverMediaControl } from '@lamma/livekit/control';
 import { configuredLiveKit } from '../livekit/livekit.module';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
+import { moderateRoom } from './moderation.repository';
 import {
   createRoom,
   inviteToRoom,
@@ -130,6 +134,21 @@ class SocialRoomsController {
         reason,
       );
       return socialRoomDone.parse({ ok: true });
+    });
+  }
+
+  @Post(':id/actions')
+  action(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      const media = configuredLiveKit();
+      if (!media) throw Error('NOT_FOUND');
+      validated(empty, req.query);
+      const id = validated(socialRoomId, req.params.id);
+      const input = validated(socialRoomAction, req.body);
+      const db = this.sessions.repo.db;
+      const result = await db.$transaction((tx) => moderateRoom(tx, actor, id, input));
+      if (result.commandId) await deliverMediaControl(db, media, result.commandId);
+      return socialRoomActionResult.parse({ ok: true, gameRoomId: result.gameRoomId });
     });
   }
 }

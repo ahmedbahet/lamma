@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { pageParameters, paginated } from './pagination';
 import { empty, operation } from './profiles';
+import { newRoom } from './games';
 
 export const socialRoomId = z.uuidv7();
 export const socialRoomKind = z.enum([
@@ -75,6 +76,27 @@ export const socialRoomInvite = z.strictObject({ userId: socialRoomId });
 export const socialRoomReport = z.strictObject({
   reason: z.enum(['spam', 'harassment', 'unsafe', 'other']),
 });
+export const socialRoomAction = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.enum(['requestSpeaker', 'cancelSpeaker', 'leave', 'end']) }),
+  z.strictObject({
+    op: z.enum(['approve', 'mute', 'remove', 'ban', 'transfer']),
+    userId: socialRoomId,
+  }),
+  z.strictObject({
+    op: z.literal('role'),
+    userId: socialRoomId,
+    role: socialRoomRole.exclude(['HOST']),
+  }),
+  z.strictObject({ op: z.enum(['lock', 'chat']), enabled: z.boolean() }),
+  z.strictObject({
+    op: z.literal('game'),
+    game: newRoom.extend({ kind: z.literal('PRIVATE_CASUAL') }),
+  }),
+]);
+export type SocialRoomAction = z.output<typeof socialRoomAction>;
+export const socialRoomActionResult = socialRoomDone.extend({
+  gameRoomId: socialRoomId.optional(),
+});
 export const socialRoomIdParam = [
   { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(socialRoomId) },
 ];
@@ -113,6 +135,12 @@ export const socialRoomPaths = {
   '/api/v1/social-rooms/{id}/report': {
     post: {
       ...operation('reportSocialRoom', socialRoomDone, socialRoomReport),
+      parameters: socialRoomIdParam,
+    },
+  },
+  '/api/v1/social-rooms/{id}/actions': {
+    post: {
+      ...operation('socialRoomAction', socialRoomActionResult, socialRoomAction),
       parameters: socialRoomIdParam,
     },
   },

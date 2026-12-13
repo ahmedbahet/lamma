@@ -293,6 +293,9 @@ importers:
       '@lamma/event-contracts':
         specifier: workspace:*
         version: link:../../packages/event-contracts
+      '@lamma/livekit':
+        specifier: workspace:*
+        version: link:../../packages/livekit
       '@lamma/observability':
         specifier: workspace:*
         version: link:../../packages/observability
@@ -378,6 +381,12 @@ importers:
 
   packages/livekit:
     dependencies:
+      '@lamma/database':
+        specifier: workspace:*
+        version: link:../database
+      '@lamma/event-contracts':
+        specifier: workspace:*
+        version: link:../event-contracts
       livekit-server-sdk:
         specifier: 2.20.2
         version: 2.20.2

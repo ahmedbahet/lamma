@@ -100,6 +100,15 @@ export function canAccessSocialRoom(
       return ['PUBLIC', 'GAME', 'DISCUSSION', 'SCHEDULED'].includes(room.kind);
   }
 }
+
+export function canModerateRoomMember(actorRole: string, targetRole: string) {
+  const rank = ['LISTENER', 'SPEAKER', 'MODERATOR', 'CO_HOST', 'HOST'];
+  return (
+    rank.indexOf(actorRole) >= rank.indexOf('MODERATOR') &&
+    rank.includes(targetRole) &&
+    rank.indexOf(actorRole) > rank.indexOf(targetRole)
+  );
+}
 export function allows(actor: Subject, action: Action, r: Resource) {
   if (!actor.id || !r.ownerId || r.blocked || !mayUseFeature(actor, action)) return false;
   const self = ownsResource(actor.id, r.ownerId);

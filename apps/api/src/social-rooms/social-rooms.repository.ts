@@ -1,5 +1,6 @@
 import type { Transaction } from '@lamma/database';
 import type { LiveKit } from '@lamma/livekit';
+import { removalPending } from '@lamma/livekit/control';
 import { allows, canAccessSocialRoom } from '@lamma/permissions';
 import type { SocialRoomCreate } from '@lamma/validation';
 import { pair } from '../friendships/friendships.repository';
@@ -87,7 +88,7 @@ export function activeMember(context: RoomContext) {
   return member.role.access;
 }
 
-async function roomCounts(tx: Transaction, roomId: string) {
+export async function roomCounts(tx: Transaction, roomId: string) {
   const where = { roomId, ...activeRoomMember };
   const [listeners, speakers] = await Promise.all([
     tx.socialRoomMember.count({ where: { ...where, role: { access: 'LISTENER' } } }),
@@ -255,6 +256,7 @@ export async function joinRoom(tx: Transaction, media: LiveKit, userId: string, 
   const alreadyJoined = !!member?.joinedAt && !member.leftAt;
   if (room.endedAt || (room.locked && !alreadyJoined && room.ownerId !== userId))
     throw Error('NOT_FOUND');
+  if (await removalPending(tx, id, userId)) throw Error('CONFLICT');
   if (
     room.schedule &&
     (room.schedule.startsAt > now || (room.ownerId !== userId && !member?.registeredAt))

@@ -3,6 +3,10 @@ import { AccessToken, RoomServiceClient, TrackSource, WebhookReceiver } from 'li
 export type MediaMode = 'listen' | 'audio' | 'video';
 export const joinTokenSeconds = 90;
 
+function notFound(error: unknown) {
+  return error instanceof Error && 'code' in error && error.code === 'not_found';
+}
+
 function mediaPermissions(mode: MediaMode) {
   return {
     canSubscribe: true,
@@ -57,13 +61,16 @@ export class LiveKit {
       await this.rooms.updateParticipant(room, identity, { permission: mediaPermissions(mode) });
     } catch (error) {
       // Offline participants will receive the new publishing permissions when they join.
-      if (!(error instanceof Error) || !('code' in error) || error.code !== 'not_found')
-        throw error;
+      if (!notFound(error)) throw error;
     }
   }
 
   async muteMicrophone(room: string, identity: string) {
-    const participant = await this.rooms.getParticipant(room, identity);
+    const participant = await this.rooms.getParticipant(room, identity).catch((error: unknown) => {
+      if (!notFound(error)) throw error;
+      return null;
+    });
+    if (!participant) return;
     for (const track of participant.tracks) {
       if (track.source === TrackSource.MICROPHONE && !track.muted) {
         await this.rooms.mutePublishedTrack(room, identity, track.sid, true);
@@ -72,7 +79,9 @@ export class LiveKit {
   }
 
   async close(room: string) {
-    await this.rooms.deleteRoom(room);
+    await this.rooms.deleteRoom(room).catch((error: unknown) => {
+      if (!notFound(error)) throw error;
+    });
   }
 
   async receive(body: Buffer, signature: string) {
