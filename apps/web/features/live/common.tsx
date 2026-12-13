@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { liveCopy } from '@lamma/localization';
 import { Button, Card, Skeleton } from '@lamma/ui';
 import { LocaleContext } from '../shell';
@@ -8,8 +8,18 @@ import { useOnline } from '../messaging/common';
 import './live.css';
 
 export const useLiveCopy = () => liveCopy[useContext(LocaleContext)];
-export const voiceRoomsAvailable = () => process.env.NODE_ENV !== 'production';
-export const callsAvailable = () => process.env.NODE_ENV !== 'production';
+const LiveFeatures = createContext({ calls: false, voice_rooms: false });
+export const useLiveFeatures = () => useContext(LiveFeatures);
+
+export function LiveFeaturesProvider({
+  flags,
+  children,
+}: {
+  flags: { calls: boolean; voice_rooms: boolean };
+  children: ReactNode;
+}) {
+  return <LiveFeatures.Provider value={flags}>{children}</LiveFeatures.Provider>;
+}
 
 export function LiveState({
   loading,

@@ -10,7 +10,7 @@ import { Button, Card, EmptyState } from '@lamma/ui';
 import type { CallAction } from '@lamma/validation';
 import { clientId, useOnline } from '../messaging/common';
 import { useSocketEvent } from '../realtime/provider';
-import { callsAvailable, LiveFeedback, LiveState, useLiveCopy } from './common';
+import { LiveFeedback, LiveState, useLiveCopy, useLiveFeatures } from './common';
 import { MediaPanel } from './media';
 
 type CallView = Awaited<ReturnType<typeof calls.detail>>;
@@ -38,6 +38,7 @@ function Names({ call }: { call: CallView }) {
 
 export function CallLauncher({ people }: { people: { id: string; name: string }[] }) {
   const c = useLiveCopy();
+  const mediaEnabled = useLiveFeatures().calls;
   const online = useOnline();
   const router = useRouter();
   const [selected, setSelected] = useState(() =>
@@ -57,7 +58,7 @@ export function CallLauncher({ people }: { people: { id: string; name: string }[
     if (pending.current?.key !== key) pending.current = { key, id: clientId() };
     mutation.mutate({ mode, invitees: selected, clientId: pending.current.id });
   }
-  if (!callsAvailable() || !people.length) return null;
+  if (!mediaEnabled || !people.length) return null;
   return (
     <div className="live-actions">
       {people.length > 1 && (
@@ -97,12 +98,13 @@ export function CallLauncher({ people }: { people: { id: string; name: string }[
 
 export function IncomingCall() {
   const c = useLiveCopy();
+  const mediaEnabled = useLiveFeatures().calls;
   const path = usePathname();
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ['calls', 'incoming'],
     queryFn: calls.incoming,
-    enabled: callsAvailable(),
+    enabled: mediaEnabled,
     retry: false,
     refetchInterval: 3500,
   });
@@ -113,7 +115,7 @@ export function IncomingCall() {
   const incoming = query.data?.items.find(
     (item) => path !== '/calls/' + item.id && Date.parse(item.ringUntil) > Date.now(),
   );
-  if (!incoming) return null;
+  if (!mediaEnabled || !incoming) return null;
   return (
     <Card className="live-incoming" role="status">
       <Link className="live-card-link" href={'/calls/' + incoming.id}>
@@ -126,12 +128,13 @@ export function IncomingCall() {
 
 export function CallHistory() {
   const c = useLiveCopy();
+  const mediaEnabled = useLiveFeatures().calls;
   const query = useInfiniteQuery({
     queryKey: ['calls', 'history'],
     queryFn: ({ pageParam }) => calls.history(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor,
-    enabled: callsAvailable(),
+    enabled: mediaEnabled,
     retry: false,
   });
   const client = useQueryClient();
@@ -147,8 +150,8 @@ export function CallHistory() {
       </div>
       <h1>{c.callHistory}</h1>
       <LiveState
-        loading={callsAvailable() && query.isPending}
-        error={callsAvailable() ? query.error : Error('DENIED')}
+        loading={mediaEnabled && query.isPending}
+        error={mediaEnabled ? query.error : Error('DENIED')}
         retry={() => void query.refetch()}
       >
         {!list.length ? (
@@ -184,11 +187,12 @@ export function CallHistory() {
 
 export function CallScreen({ id }: { id: string }) {
   const c = useLiveCopy();
+  const mediaEnabled = useLiveFeatures().calls;
   const client = useQueryClient();
   const query = useQuery({
     queryKey: callKey(id),
     queryFn: () => calls.detail(id),
-    enabled: callsAvailable(),
+    enabled: mediaEnabled,
     retry: false,
     refetchInterval: (query) => (!query.state.data?.endedAt ? 2000 : false),
   });
@@ -202,8 +206,8 @@ export function CallScreen({ id }: { id: string }) {
         <Link href="/calls/history">{c.callHistory}</Link>
       </div>
       <LiveState
-        loading={callsAvailable() && query.isPending}
-        error={callsAvailable() ? query.error : Error('DENIED')}
+        loading={mediaEnabled && query.isPending}
+        error={mediaEnabled ? query.error : Error('DENIED')}
         retry={() => void query.refetch()}
       >
         {query.data && <CallBody call={query.data} />}

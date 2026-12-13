@@ -7,7 +7,7 @@ import { liveRooms, social } from '@lamma/api-client';
 import { Button, Card, EmptyState } from '@lamma/ui';
 import { socialRoomRole, type SocialRoomAction, type SocialRoomRole } from '@lamma/validation';
 import { clientId, useOnline } from '../messaging/common';
-import { LiveFeedback, LiveState, useLiveCopy, voiceRoomsAvailable } from './common';
+import { LiveFeedback, LiveState, useLiveCopy, useLiveFeatures } from './common';
 import { MediaPanel } from './media';
 import { RoomActivity, useRoomSend } from './room-activity';
 import { RoomLinks } from './rooms-directory';
@@ -18,7 +18,7 @@ const detailKey = (id: string) => ['rooms', 'detail', id] as const;
 const rank = ['LISTENER', 'SPEAKER', 'MODERATOR', 'CO_HOST', 'HOST'];
 
 export function RoomScreen({ id }: { id: string }) {
-  const enabled = voiceRoomsAvailable();
+  const { voice_rooms: enabled } = useLiveFeatures();
   const query = useQuery({
     queryKey: detailKey(id),
     queryFn: () => liveRooms.detail(id),

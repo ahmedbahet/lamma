@@ -39,7 +39,7 @@ class SocialRoomsController {
 
   private viewList(req: Request, res: Response, list: 'live' | 'scheduled' | 'history') {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       return socialRoomPage.parse(
         await listRooms(this.sessions.repo.db, actor, validated(pageQuery, req.query), list),
       );
@@ -64,7 +64,7 @@ class SocialRoomsController {
   @Get(':id')
   detail(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       return socialRoomDetail.parse(
         await roomDetail(this.sessions.repo.db, actor, validated(socialRoomId, req.params.id)),
@@ -75,7 +75,7 @@ class SocialRoomsController {
   @Post()
   create(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const input = validated(socialRoomCreate, req.body);
       return socialRoomKey.parse(
@@ -87,7 +87,7 @@ class SocialRoomsController {
   @Post(':id/join')
   join(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      const media = configuredLiveKit();
+      const media = configuredLiveKit('voice_rooms');
       if (!media) throw Error('NOT_FOUND');
       validated(empty, req.query);
       validated(empty, req.body);
@@ -103,7 +103,7 @@ class SocialRoomsController {
   @Post(':id/register')
   async register(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       validated(empty, req.body);
       const id = validated(socialRoomId, req.params.id);
@@ -115,7 +115,7 @@ class SocialRoomsController {
   @Post(':id/invite')
   invite(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const id = validated(socialRoomId, req.params.id);
       const { userId } = validated(socialRoomInvite, req.body);
@@ -127,7 +127,7 @@ class SocialRoomsController {
   @Post(':id/report')
   report(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const { reason } = validated(socialRoomReport, req.body);
       await reportRoom(
@@ -143,7 +143,7 @@ class SocialRoomsController {
   @Post(':id/actions')
   action(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      const media = configuredLiveKit();
+      const media = configuredLiveKit('voice_rooms');
       if (!media) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const id = validated(socialRoomId, req.params.id);
@@ -158,7 +158,7 @@ class SocialRoomsController {
   @Get(':id/activity')
   activity(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       const id = validated(socialRoomId, req.params.id);
       const query = validated(pageQuery, req.query);
       return socialRoomActivityPage.parse(
@@ -170,7 +170,7 @@ class SocialRoomsController {
   @Post(':id/games/join')
   joinGame(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const id = validated(socialRoomId, req.params.id);
       const { activityId } = validated(socialRoomGameEntry, req.body);

@@ -1,4 +1,4 @@
-import { environment, liveKitConfig } from '@lamma/config';
+import { environment, featureEnabled, liveKitConfig } from '@lamma/config';
 import { serve } from '@lamma/config/health';
 import { database } from '@lamma/database';
 import { startNotifications } from './notification-queue';
@@ -24,7 +24,7 @@ let mediaPoll: Promise<unknown> | undefined;
 const mediaTimer =
   media &&
   setInterval(() => {
-    mediaPoll ??= maintainCalls(db)
+    mediaPoll ??= (featureEnabled('calls', env) ? maintainCalls(db) : Promise.resolve())
       .then(() => publishMediaControls(db, media))
       .catch(() => log('publish_failed'))
       .finally(() => {

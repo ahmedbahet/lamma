@@ -9,7 +9,7 @@ import { liveRooms, social } from '@lamma/api-client';
 import { socialRoomCreate, socialRoomKind, type SocialRoomCreate } from '@lamma/validation';
 import { Button, Card, EmptyState } from '@lamma/ui';
 import { clientId, useOnline } from '../messaging/common';
-import { LiveFeedback, LiveState, useLiveCopy, voiceRoomsAvailable } from './common';
+import { LiveFeedback, LiveState, useLiveCopy, useLiveFeatures } from './common';
 
 type RoomsList = 'live' | 'scheduled' | 'history';
 const allKinds = socialRoomKind.options.filter((kind) => kind !== 'SPEED_DATING');
@@ -28,7 +28,7 @@ export function RoomLinks() {
 
 export function RoomDirectory({ list }: { list: RoomsList }) {
   const c = useLiveCopy(),
-    enabled = voiceRoomsAvailable();
+    { voice_rooms: enabled } = useLiveFeatures();
   const query = useInfiniteQuery({
     queryKey: ['rooms', 'list', list],
     queryFn: ({ pageParam }) => liveRooms.list(list, pageParam),
@@ -98,7 +98,7 @@ type RoomDraft = Omit<SocialRoomCreate, 'clientId'>;
 
 export function RoomCreate() {
   const c = useLiveCopy(),
-    enabled = voiceRoomsAvailable();
+    { voice_rooms: enabled } = useLiveFeatures();
   const online = useOnline();
   const router = useRouter();
   const request = useRef('');

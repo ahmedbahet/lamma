@@ -17,7 +17,7 @@ import {
 } from '@lamma/validation';
 import { Button, Card, EmptyState, ErrorState, Input, Toast } from '@lamma/ui';
 import { LocaleContext, Placeholder } from '../shell';
-import { useLiveCopy, voiceRoomsAvailable } from '../live/common';
+import { useLiveCopy, useLiveFeatures } from '../live/common';
 import { MoreStories, StoryProvider, StoryState, useStoryCopy } from '../stories/common';
 import './home.css';
 
@@ -47,6 +47,7 @@ function Home() {
   const { locale, copy: c, game } = useHomeCopy();
   const s = useStoryCopy();
   const l = useLiveCopy();
+  const { voice_rooms: roomsEnabled } = useLiveFeatures();
   const q = useQuery({
     queryKey: ['home', 'overview'],
     queryFn: home.overview,
@@ -142,7 +143,7 @@ function Home() {
                   </ul>
                 )}
               </Card>
-              {voiceRoomsAvailable() && (
+              {roomsEnabled && (
                 <Card>
                   <div className="home-row">
                     <h2>{c.live}</h2>

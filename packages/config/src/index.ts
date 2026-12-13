@@ -44,6 +44,8 @@ const schema = z
     LIVEKIT_URL: z.url({ protocol: /^wss?$/ }).optional(),
     LIVEKIT_API_KEY: z.string().optional(),
     LIVEKIT_API_SECRET: z.string().optional(),
+    CALLS_ENABLED: z.enum(['true', 'false']).optional(),
+    VOICE_ROOMS_ENABLED: z.enum(['true', 'false']).optional(),
   })
   .refine(
     (e) => !!e.LIVEKIT_API_KEY === !!e.LIVEKIT_API_SECRET,
@@ -91,13 +93,28 @@ export const productionDefaults = Object.freeze({
   voice_rooms: false,
 });
 
+export function featureEnabled(
+  feature: keyof typeof productionDefaults,
+  env: Record<string, unknown> = process.env,
+) {
+  if (env.NODE_ENV === 'production') return productionDefaults[feature];
+  if (feature === 'calls') return (env.CALLS_ENABLED ?? 'true') === 'true';
+  if (feature === 'voice_rooms') return (env.VOICE_ROOMS_ENABLED ?? 'true') === 'true';
+  return productionDefaults[feature];
+}
+
 export function liveKitConfig(env: ReturnType<typeof environment>) {
-  if (
-    env.NODE_ENV === 'production' &&
-    !productionDefaults.calls &&
-    !productionDefaults.voice_rooms
-  ) {
-    return null;
+  if (!featureEnabled('calls', env) && !featureEnabled('voice_rooms', env)) return null;
+  if (env.NODE_ENV === 'production') {
+    const {
+      LIVEKIT_API_URL: apiUrl,
+      LIVEKIT_URL: socketUrl,
+      LIVEKIT_API_KEY: key,
+      LIVEKIT_API_SECRET: secret,
+    } = env;
+    if (!apiUrl?.startsWith('https://') || !socketUrl?.startsWith('wss://') || !key || !secret)
+      throw Error('Invalid service environment: LiveKit');
+    return { apiUrl, socketUrl, key, secret };
   }
   return {
     apiUrl: env.LIVEKIT_API_URL ?? 'http://127.0.0.1:7880',

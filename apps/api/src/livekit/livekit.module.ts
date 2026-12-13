@@ -9,14 +9,16 @@ import {
   Req,
   type RawBodyRequest,
 } from '@nestjs/common';
-import { environment, liveKitConfig } from '@lamma/config';
+import { environment, featureEnabled, liveKitConfig } from '@lamma/config';
 import { LiveKit } from '@lamma/livekit';
 import { randomUUIDv7 } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { LiveKitRepository } from './livekit.repository';
 
-export function configuredLiveKit() {
-  const config = liveKitConfig(environment('api'));
+export function configuredLiveKit(feature?: 'calls' | 'voice_rooms') {
+  const env = environment('api');
+  if (feature && !featureEnabled(feature, env)) return null;
+  const config = liveKitConfig(env);
   return config ? new LiveKit(config) : null;
 }
 

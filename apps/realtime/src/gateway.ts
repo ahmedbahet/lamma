@@ -9,7 +9,7 @@ import { Server } from 'socket.io';
 import { Redis } from 'ioredis';
 import { createAdapter } from '@socket.io/redis-adapter';
 import type { database } from '@lamma/database';
-import { environment } from '@lamma/config';
+import { environment, featureEnabled } from '@lamma/config';
 import { mayUseFeature, ownsResource } from '@lamma/permissions';
 
 export const userRoom = (id: string) => 'user:' + id;
@@ -29,7 +29,7 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
   const game = games(io, db, pub);
   const live = presence(io, db, pub);
   chatTypingListeners(io, db, pub);
-  if (config.NODE_ENV !== 'production') roomActivityListeners(io, db);
+  if (featureEnabled('voice_rooms', config)) roomActivityListeners(io, db);
   const feed = pub.duplicate();
   const ready = feed.subscribe(streamChannel);
   feed.on('message', (_, message) => {

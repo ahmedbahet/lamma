@@ -1,4 +1,5 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { featureEnabled } from '@lamma/config';
 import { Redis } from 'ioredis';
 import { SessionService } from '../auth/session.service';
 import { overview } from './home.repository';
@@ -32,7 +33,7 @@ export class HomeService implements OnModuleDestroy {
     const db = this.sessions.repo.db;
     const [{ friends, ...data }, rooms] = await Promise.all([
       overview(db, viewer),
-      process.env.NODE_ENV === 'production' ? null : listRooms(db, viewer, { limit: 4 }, 'live'),
+      featureEnabled('voice_rooms') ? listRooms(db, viewer, { limit: 4 }, 'live') : null,
     ]);
     const scores = friends.length
       ? await this.cache

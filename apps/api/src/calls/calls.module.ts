@@ -26,7 +26,7 @@ class CallsController {
   @Post()
   start(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor, _guest, sessionId) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('calls')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const input = validated(callStart, req.body);
       const db = this.sessions.repo.db;
@@ -44,7 +44,7 @@ class CallsController {
 
   private list(req: Request, res: Response, incoming: boolean) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('calls')) throw Error('NOT_FOUND');
       return callPage.parse(
         await listCalls(this.sessions.repo.db, actor, validated(pageQuery, req.query), incoming),
       );
@@ -64,7 +64,7 @@ class CallsController {
   @Get(':id')
   detail(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      if (!configuredLiveKit('calls')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       return callCard.parse(
         await readCall(this.sessions.repo.db, actor, validated(callId, req.params.id)),
@@ -75,7 +75,7 @@ class CallsController {
   @Post(':id/actions')
   action(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      const media = configuredLiveKit();
+      const media = configuredLiveKit('calls');
       if (!media) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const input = validated(callAction, req.body);
@@ -90,7 +90,7 @@ class CallsController {
   @Post(':id/token')
   token(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (actor) => {
-      const media = configuredLiveKit();
+      const media = configuredLiveKit('calls');
       if (!media) throw Error('NOT_FOUND');
       validated(empty, req.query);
       validated(empty, req.body);
