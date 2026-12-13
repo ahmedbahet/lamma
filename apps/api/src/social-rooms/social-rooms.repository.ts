@@ -138,7 +138,10 @@ export async function listRooms(
             : { endedAt: null }),
           ...(list === 'scheduled' ? { schedule: { startsAt: { gt: now } } } : {}),
           ...(list === 'live'
-            ? { OR: [{ schedule: null }, { schedule: { startsAt: { lte: now } } }] }
+            ? {
+                OR: [{ schedule: null }, { schedule: { startsAt: { lte: now } } }],
+                members: { some: activeRoomMember },
+              }
             : {}),
         },
         select: { id: true },
