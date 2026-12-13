@@ -12,8 +12,27 @@ export async function authorize(db: Transaction, ownerId: string) {
     throw Error('DENIED');
 }
 export async function reserve(db: Transaction, ownerId: string, input: UploadRequest) {
-  const { idempotencyKey: key, bytes, chatId, video = false, voice = false } = input;
-  if (bytes > (video ? mediaLimits.video : voice ? mediaLimits.voice : mediaLimits.photo))
+  const {
+    idempotencyKey: key,
+    bytes,
+    chatId,
+    video = false,
+    voice = false,
+    story = false,
+    trim,
+  } = input;
+  const trimStartMs = trim?.startMs ?? null;
+  const trimDurationMs = trim?.durationMs ?? null;
+  if (
+    bytes >
+    (video
+      ? story
+        ? mediaLimits.storyVideo
+        : mediaLimits.video
+      : voice
+        ? mediaLimits.voice
+        : mediaLimits.photo)
+  )
     throw Error('INVALID_INPUT');
   if (chatId) {
     const { conversation } = await context(db, ownerId, chatId, true);
@@ -27,6 +46,9 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
       previous.bytes !== bytes ||
       previous.chatId !== (chatId ?? null) ||
       previous.chatOnly !== !!chatId ||
+      previous.storyOnly !== story ||
+      previous.trimStartMs !== trimStartMs ||
+      previous.trimDurationMs !== trimDurationMs ||
       previous.video !== video ||
       previous.voice !== voice ||
       previous.state !== 'UPLOAD_PENDING' ||
@@ -40,7 +62,18 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
   });
   if (count >= 60) throw Error('RATE_LIMITED');
   return db.mediaAsset.create({
-    data: { ownerId, key, bytes, chatId, chatOnly: !!chatId, video, voice },
+    data: {
+      ownerId,
+      key,
+      bytes,
+      chatId,
+      chatOnly: !!chatId,
+      storyOnly: story,
+      video,
+      voice,
+      trimStartMs,
+      trimDurationMs,
+    },
   });
 }
 export async function owned(db: Transaction, ownerId: string, id: string) {
@@ -88,8 +121,11 @@ export async function canRead(
     throw Error('NOT_FOUND');
   const a = await actor(db, viewer);
   if (asset.storyOnly || asset.storyMedia) {
-    if (!asset.storyMedia || !mayUseFeature(asset.owner, 'media') ||
-        !allows(a, 'media', { ownerId: asset.ownerId, blocked: false, audience: 'PUBLIC' }))
+    if (
+      !asset.storyMedia ||
+      !mayUseFeature(asset.owner, 'media') ||
+      !allows(a, 'media', { ownerId: asset.ownerId, blocked: false, audience: 'PUBLIC' })
+    )
       throw Error('NOT_FOUND');
     return (await readStory(db, viewer, asset.storyMedia.storyId)).deadline;
   }

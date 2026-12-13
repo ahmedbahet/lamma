@@ -1,12 +1,52 @@
 import { Controller, Get, Inject, Post, Req, Res } from '@nestjs/common';
-import { empty, pageQuery, storyDone, storyId, storyPage } from '@lamma/validation';
+import {
+  closeFriendIntent,
+  closeFriends,
+  empty,
+  pageQuery,
+  storyDone,
+  storyId,
+  storyKey,
+  storyPage,
+  storyPublish,
+} from '@lamma/validation';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
+import { closeFriendIds, publishStory, setCloseFriend } from './publish.repository';
 import { archive, deleteStory, readStory } from './stories.repository';
 
 @Controller('stories')
 export class StoriesController {
   constructor(@Inject(SessionService) private readonly sessions: SessionService) {}
+
+  @Post()
+  publish(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (owner) => {
+      validated(empty, req.query);
+      const input = validated(storyPublish, req.body);
+      return storyKey.parse(
+        await this.sessions.repo.db.$transaction((tx) => publishStory(tx, owner, input)),
+      );
+    });
+  }
+
+  @Get('close-friends')
+  closeFriends(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (owner) => {
+      validated(empty, req.query);
+      return closeFriends.parse(await closeFriendIds(this.sessions.repo.db, owner));
+    });
+  }
+
+  @Post('close-friends')
+  changeCloseFriends(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (owner) => {
+      validated(empty, req.query);
+      const { userId, enabled } = validated(closeFriendIntent, req.body);
+      await this.sessions.repo.db.$transaction((tx) => setCloseFriend(tx, owner, userId, enabled));
+      return storyDone.parse({ ok: true });
+    });
+  }
 
   @Get('archive')
   archive(@Req() req: Request, @Res() res: Response) {

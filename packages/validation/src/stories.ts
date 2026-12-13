@@ -35,7 +35,38 @@ export const storyIdParam = [
 ];
 export const storyPage = paginated(storyCard);
 export const storyDone = z.strictObject({ ok: z.literal(true) });
+const storyPeople = z
+  .array(z.uuidv7())
+  .max(100)
+  .refine((ids) => new Set(ids).size === ids.length);
+export const storyPublish = z
+  .strictObject({
+    clientId: z.uuid(),
+    audience: storyAudience,
+    text: z.string().trim().max(500).default(''),
+    background: storyBackground.default('violet'),
+    assetId: assetId.optional(),
+    recipients: storyPeople.default([]),
+    exclusions: storyPeople.default([]),
+    poll: storyPoll.optional(),
+    sticker: storySticker.optional(),
+  })
+  .refine(
+    (input) =>
+      (!!input.text || !!input.assetId || !!input.poll || !!input.sticker) &&
+      (input.audience === 'CUSTOM' ? input.recipients.length > 0 : input.recipients.length === 0),
+  );
+export type StoryPublish = z.input<typeof storyPublish>;
+export type ValidStoryPublish = z.output<typeof storyPublish>;
+export const storyKey = z.strictObject({ id: storyId });
+export const closeFriends = z.array(z.uuidv7());
+export const closeFriendIntent = z.strictObject({ userId: z.uuidv7(), enabled: z.boolean() });
 export const storyPaths = {
+  '/api/v1/stories': { post: operation('publishStory', storyKey, storyPublish) },
+  '/api/v1/stories/close-friends': {
+    get: operation('closeFriends', closeFriends),
+    post: operation('setCloseFriend', storyDone, closeFriendIntent),
+  },
   '/api/v1/stories/archive': {
     get: { ...operation('storyArchive', storyPage), parameters: pageParameters },
   },

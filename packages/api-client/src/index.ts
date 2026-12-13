@@ -10,3 +10,4 @@ export * from './notifications';
 export * from './games';
 export * from './social';
 export { chats } from './messaging';
+export { stories } from './stories';

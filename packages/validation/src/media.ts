@@ -8,13 +8,26 @@ export const startUpload = z
     chatId: assetId.optional(),
     video: z.literal(true).optional(),
     voice: z.literal(true).optional(),
+    story: z.literal(true).optional(),
+    trim: z
+      .strictObject({
+        startMs: z.int().min(0).max(600000),
+        durationMs: z.int().min(250).max(30000),
+      })
+      .optional(),
   })
   .refine((upload) =>
-    upload.video || upload.voice
-      ? !!upload.chatId &&
-        !(upload.video && upload.voice) &&
-        upload.bytes <= (upload.video ? 52428800 : 12582912)
-      : upload.bytes <= 15728640,
+    upload.story
+      ? !upload.chatId &&
+        !upload.voice &&
+        (!upload.trim || !!upload.video) &&
+        upload.bytes <= (upload.video ? 31457280 : 15728640)
+      : !upload.trim &&
+        (upload.video || upload.voice
+          ? !!upload.chatId &&
+            !(upload.video && upload.voice) &&
+            upload.bytes <= (upload.video ? 52428800 : 12582912)
+          : upload.bytes <= 15728640),
   );
 export type UploadRequest = z.infer<typeof startUpload>;
 export const uploadTicket = z.strictObject({ id: assetId, url: z.url() });

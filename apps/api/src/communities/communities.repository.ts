@@ -121,7 +121,9 @@ async function readyAssets(tx: Transaction, ownerId: string, ids: (string | null
   for (const id of ids)
     if (
       id &&
-      !(await tx.mediaAsset.findFirst({ where: { id, ownerId, state: 'READY', chatOnly: false } }))
+      !(await tx.mediaAsset.findFirst({
+        where: { id, ownerId, state: 'READY', chatOnly: false, storyOnly: false },
+      }))
     )
       throw Error('NOT_FOUND');
 }

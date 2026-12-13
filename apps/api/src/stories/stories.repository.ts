@@ -1,5 +1,5 @@
 import type { Transaction } from '@lamma/database';
-import { storyCard, type PageQuery } from '@lamma/validation';
+import { storyCard, storySticker, type PageQuery } from '@lamma/validation';
 import { actor, areFriends } from '../profiles/profiles.repository';
 import { allows, mayUseFeature } from '@lamma/permissions';
 import { storyDeadline } from './stories.policy';
@@ -46,6 +46,19 @@ export async function readStory(db: Transaction, viewerId: string, id: string) {
   });
   if (deadline === null) throw Error('NOT_FOUND');
   const media = story.media?.asset;
+  const sticker = storySticker.nullable().parse(story.sticker);
+  const roomVisible =
+    sticker?.kind !== 'room' ||
+    !!(await db.gameRoom.findFirst({
+      where: {
+        id: sticker.roomId,
+        creatorId: story.ownerId,
+        kind: 'PUBLIC_CASUAL',
+        phase: 'LOBBY',
+      },
+      select: { id: true },
+    }));
+  if (deadline <= Date.now()) throw Error('NOT_FOUND');
   const card = storyCard.parse({
     id,
     owner: { id: story.ownerId, displayName: profile.displayName, username: profile.username },
@@ -54,9 +67,12 @@ export async function readStory(db: Transaction, viewerId: string, id: string) {
     deleteAt: story.deleteAt.toISOString(),
     text: story.text,
     background: story.background,
-    sticker: story.sticker,
+    sticker: roomVisible ? sticker : null,
     poll: story.poll,
-    media: media?.state === 'READY' ? { id: media.id, variant: media.video ? 'video' : 'display' } : null,
+    media:
+      media?.state === 'READY'
+        ? { id: media.id, variant: media.video ? 'video' : 'display' }
+        : null,
   });
   return { card, deadline };
 }
@@ -66,7 +82,8 @@ export async function archive(db: Transaction, ownerId: string, query: PageQuery
   const now = new Date();
   const anchor = query.cursor
     ? await db.story.findFirst({
-        where: { id: query.cursor, ownerId }, select: { id: true, publishedAt: true },
+        where: { id: query.cursor, ownerId },
+        select: { id: true, publishedAt: true },
       })
     : null;
   if (query.cursor && !anchor) throw Error('NOT_FOUND');
@@ -76,10 +93,12 @@ export async function archive(db: Transaction, ownerId: string, query: PageQuery
       expiresAt: { lte: now },
       deleteAt: { gt: now },
       deletedAt: null,
-      ...(anchor && { OR: [
-        { publishedAt: { lt: anchor.publishedAt } },
-        { publishedAt: anchor.publishedAt, id: { lt: anchor.id } },
-      ] }),
+      ...(anchor && {
+        OR: [
+          { publishedAt: { lt: anchor.publishedAt } },
+          { publishedAt: anchor.publishedAt, id: { lt: anchor.id } },
+        ],
+      }),
     },
     orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
     take: query.limit + 1,
@@ -97,12 +116,15 @@ export async function archive(db: Transaction, ownerId: string, query: PageQuery
   );
   return {
     items: items.filter((item) => item !== null),
-    nextCursor: rows.length > query.limit ? rows[query.limit - 1]?.id ?? null : null,
+    nextCursor: rows.length > query.limit ? (rows[query.limit - 1]?.id ?? null) : null,
   };
 }
 
 export async function deleteStory(db: Transaction, ownerId: string, id: string) {
   const subject = await actor(db, ownerId);
   if (!allows(subject, 'edit', { ownerId, blocked: false })) throw Error('DENIED');
-  await db.story.updateMany({ where: { id, ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
+  await db.story.updateMany({
+    where: { id, ownerId, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
 }

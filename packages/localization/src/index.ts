@@ -218,3 +218,4 @@ export function normalizeArabic(text: string) {
     .trim()
     .replace(/\s+/gu, ' ');
 }
+export { storyCopy } from './stories';
