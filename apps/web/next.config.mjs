@@ -13,6 +13,8 @@ export default {
       'notifications',
       'realtime',
       'rooms',
+      'social-rooms',
+      'calls',
       'matches',
       'friendships',
       'discover',

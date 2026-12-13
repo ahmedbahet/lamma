@@ -1,12 +1,33 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { test, chromium, expect, type BrowserContext } from '@playwright/test';
+import {
+  test,
+  chromium,
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { database } from '../../packages/database/src';
 import { pair } from '../../apps/api/src/friendships/friendships.repository';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const origin = 'http://localhost:3000';
 const syntheticMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+
+async function commit(page: Page, path: string, control: Locator) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/v1/' + path &&
+        response.request().method() === 'POST',
+      { timeout: 25000 },
+    ),
+    control.click({ timeout: 20000 }),
+  ]);
+  expect(response.status(), 'POST /api/v1/' + path).toBe(200);
+  return response;
+}
 
 function fixtures() {
   const db = database();
@@ -74,7 +95,11 @@ function fixtures() {
   };
 }
 
-test.use({ launchOptions: { args: syntheticMedia } });
+test.use({
+  launchOptions: { args: syntheticMedia },
+  actionTimeout: 20000,
+  navigationTimeout: 35000,
+});
 
 test('two Arabic mobile sessions connect a call, synchronize mic state and end together', async ({
   browser,
@@ -106,16 +131,24 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
     const [first, second] = await Promise.all([a.newPage(), b.newPage()]);
     await Promise.all([
       first.goto(origin + '/chats/' + conversation.id),
-      second.goto(origin + '/calls/history'),
+      second.goto(origin + '/calls/' + randomUUIDv7()),
     ]);
     await expect(first.locator('html')).toHaveAttribute('dir', 'rtl');
-    await first.getByRole('button', { name: 'مكالمة صوتية' }).click();
-    await expect(first).toHaveURL(/\/calls\/[\w-]+$/);
+    await expect(second.getByRole('link', { name: 'سجل المكالمات' })).toBeVisible({
+      timeout: 15000,
+    });
+    const start = await commit(first, 'calls', first.getByRole('button', { name: 'مكالمة صوتية' }));
+    const { id } = (await start.json()).data as { id: string };
+    await expect(first).toHaveURL(origin + '/calls/' + id, { timeout: 15000 });
     await expect(first.getByTestId('call-status')).toHaveAttribute('data-state', 'RINGING');
     await expect(first.getByTestId('live-media-state')).toHaveCount(0);
     await second.getByRole('link', { name: /مكالمة واردة/ }).click();
     await expect(second.getByTestId('live-media-state')).toHaveCount(0);
-    await second.getByRole('button', { name: 'قبول المكالمة' }).click();
+    await commit(
+      second,
+      'calls/' + id + '/actions',
+      second.getByRole('button', { name: 'قبول المكالمة' }),
+    );
     await Promise.all(
       [first, second].map((page) =>
         expect(page.getByTestId('live-media-state')).toHaveAttribute('data-state', 'connected', {
@@ -132,7 +165,11 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
     });
     await first.getByTestId('media-microphone').click();
     await expect(second.getByTestId('remote-mic-status')).toHaveAttribute('data-mic', 'off');
-    await second.getByRole('button', { name: 'إنهاء المكالمة' }).click();
+    await commit(
+      second,
+      'calls/' + id + '/actions',
+      second.getByRole('button', { name: 'إنهاء المكالمة' }),
+    );
     await Promise.all(
       [first, second].map(async (page) => {
         await expect(page.getByTestId('call-status')).toHaveAttribute('data-state', 'ENDED');
@@ -163,15 +200,28 @@ test('an Arabic mobile room opens from Home, receives a socket message and ends'
     const [host, guest] = await Promise.all([a.newPage(), b.newPage()]);
     await host.goto(origin + '/rooms/create');
     await host.getByRole('textbox', { name: 'اسم اللمة' }).fill('لمة تجريبية');
-    await host.getByRole('button', { name: 'اعمل لمة' }).click();
-    await expect(host).toHaveURL(/\/rooms\/[\w-]+$/);
-    await host.getByRole('button', { name: 'انضم للّمة' }).click();
+    const creation = await commit(
+      host,
+      'social-rooms',
+      host.getByRole('button', { name: 'اعمل لمة' }),
+    );
+    const { id } = (await creation.json()).data as { id: string };
+    await expect(host).toHaveURL(origin + '/rooms/' + id, { timeout: 20000 });
+    await commit(
+      host,
+      'social-rooms/' + id + '/join',
+      host.getByRole('button', { name: 'انضم للّمة' }),
+    );
     await expect(host.getByTestId('live-media-state')).toHaveAttribute('data-state', 'connected', {
       timeout: 25000,
     });
     await guest.goto(origin + '/home');
     await guest.getByRole('link', { name: 'لمة تجريبية' }).click();
-    await guest.getByRole('button', { name: 'انضم للّمة' }).click();
+    await commit(
+      guest,
+      'social-rooms/' + id + '/join',
+      guest.getByRole('button', { name: 'انضم للّمة' }),
+    );
     await expect(guest.getByTestId('live-media-state')).toHaveAttribute('data-state', 'connected', {
       timeout: 25000,
     });
@@ -179,7 +229,11 @@ test('an Arabic mobile room opens from Home, receives a socket message and ends'
     await guest.getByRole('textbox', { name: 'رسالة للّمة' }).fill('رسالة صوت اللمة');
     await guest.getByRole('button', { name: 'إرسال' }).click();
     await expect(host.getByText('رسالة صوت اللمة', { exact: true })).toBeVisible();
-    await host.getByRole('button', { name: 'انهِ اللمة' }).click();
+    await commit(
+      host,
+      'social-rooms/' + id + '/actions',
+      host.getByRole('button', { name: 'انهِ اللمة' }),
+    );
     await expect(guest.getByText('اللمة خلصت', { exact: true })).toBeVisible();
   } finally {
     try {
