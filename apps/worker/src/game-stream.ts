@@ -7,13 +7,14 @@ import {
 } from '@lamma/event-contracts';
 import type { database } from '@lamma/database';
 import { Redis } from 'ioredis';
+import { projectGameActivity } from './activity';
 export function gameStream(db: ReturnType<typeof database>, url: string, aggregateId?: string) {
   const redis = new Redis(url, { maxRetriesPerRequest: 1 });
   async function publish() {
     const rows = await db.outboxEvent.findMany({
       where: {
         publishedAt: null,
-        eventType: { in: [...outgoingGameTypes, events.gameMetric] },
+        eventType: { in: [...outgoingGameTypes, events.gameMetric, events.publicGameRoomOpened] },
         aggregateId,
       },
       orderBy: { id: 'asc' },
@@ -35,6 +36,16 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
         ]);
         continue;
       }
+      if (fields.eventType === events.publicGameRoomOpened) {
+        await db.$transaction(async (tx) => {
+          await projectGameActivity(tx, fields.eventType, fields.aggregateId, occurredAt);
+          await tx.outboxEvent.updateMany({
+            where: { id, publishedAt: null },
+            data: { publishedAt: new Date() },
+          });
+        });
+        continue;
+      }
       const message = gameNotice.parse({
         ...fields,
         sequence: fields.sequence ?? undefined,
@@ -42,9 +53,12 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
         occurredAt: occurredAt.toISOString(),
       });
       await redis.publish(gameChannel, JSON.stringify(message));
-      await db.outboxEvent.updateMany({
-        where: { id, publishedAt: null },
-        data: { publishedAt: new Date() },
+      await db.$transaction(async (tx) => {
+        await projectGameActivity(tx, message.eventType, message.aggregateId, occurredAt);
+        await tx.outboxEvent.updateMany({
+          where: { id, publishedAt: null },
+          data: { publishedAt: new Date() },
+        });
       });
     }
   }

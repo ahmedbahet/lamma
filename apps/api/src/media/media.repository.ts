@@ -4,6 +4,7 @@ import type { Transaction } from '@lamma/database';
 import { allows, canAccessConversation, mayUseFeature } from '@lamma/permissions';
 import { actor } from '../profiles/profiles.repository';
 import { mediaLimits } from '@lamma/config/media-limits';
+import { readStory } from '../stories/stories.repository';
 import { context } from '../messaging/messaging.policy';
 import type { UploadRequest, MediaVariant } from '@lamma/validation';
 export async function authorize(db: Transaction, ownerId: string) {
@@ -11,8 +12,27 @@ export async function authorize(db: Transaction, ownerId: string) {
     throw Error('DENIED');
 }
 export async function reserve(db: Transaction, ownerId: string, input: UploadRequest) {
-  const { idempotencyKey: key, bytes, chatId, video = false, voice = false } = input;
-  if (bytes > (video ? mediaLimits.video : voice ? mediaLimits.voice : mediaLimits.photo))
+  const {
+    idempotencyKey: key,
+    bytes,
+    chatId,
+    video = false,
+    voice = false,
+    story = false,
+    trim,
+  } = input;
+  const trimStartMs = trim?.startMs ?? null;
+  const trimDurationMs = trim?.durationMs ?? null;
+  if (
+    bytes >
+    (video
+      ? story
+        ? mediaLimits.storyVideo
+        : mediaLimits.video
+      : voice
+        ? mediaLimits.voice
+        : mediaLimits.photo)
+  )
     throw Error('INVALID_INPUT');
   if (chatId) {
     const { conversation } = await context(db, ownerId, chatId, true);
@@ -26,20 +46,40 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
       previous.bytes !== bytes ||
       previous.chatId !== (chatId ?? null) ||
       previous.chatOnly !== !!chatId ||
+      previous.storyOnly !== story ||
+      previous.trimStartMs !== trimStartMs ||
+      previous.trimDurationMs !== trimDurationMs ||
       previous.video !== video ||
       previous.voice !== voice ||
       previous.state !== 'UPLOAD_PENDING' ||
       Date.now() - previous.createdAt.getTime() > 23 * 3600000
     )
       throw Error('CONFLICT');
-    return previous;
+    if (!story) return previous;
+    const [reserved] = await db.mediaAsset.updateManyAndReturn({
+      where: { id: previous.id, state: 'UPLOAD_PENDING' },
+      data: { updatedAt: new Date() },
+    });
+    if (!reserved) throw Error('CONFLICT');
+    return reserved;
   }
   const count = await db.mediaAsset.count({
     where: { ownerId, createdAt: { gte: new Date(Date.now() - 86400000) } },
   });
   if (count >= 60) throw Error('RATE_LIMITED');
   return db.mediaAsset.create({
-    data: { ownerId, key, bytes, chatId, chatOnly: !!chatId, video, voice },
+    data: {
+      ownerId,
+      key,
+      bytes,
+      chatId,
+      chatOnly: !!chatId,
+      storyOnly: story,
+      video,
+      voice,
+      trimStartMs,
+      trimDurationMs,
+    },
   });
 }
 export async function owned(db: Transaction, ownerId: string, id: string) {
@@ -69,6 +109,7 @@ export async function canRead(
     where: { id, state: 'READY' },
     include: {
       photo: true,
+      storyMedia: { select: { storyId: true } },
       owner: {
         select: {
           state: true,
@@ -85,6 +126,15 @@ export async function canRead(
   )
     throw Error('NOT_FOUND');
   const a = await actor(db, viewer);
+  if (asset.storyOnly || asset.storyMedia) {
+    if (
+      !asset.storyMedia ||
+      !mayUseFeature(asset.owner, 'media') ||
+      !allows(a, 'media', { ownerId: asset.ownerId, blocked: false, audience: 'PUBLIC' })
+    )
+      throw Error('NOT_FOUND');
+    return (await readStory(db, viewer, asset.storyMedia.storyId)).deadline;
+  }
   if (asset.chatOnly) {
     if (!asset.chatId || !mayUseFeature(asset.owner, 'media')) throw Error('NOT_FOUND');
     const { member, blocked } = await context(db, viewer, asset.chatId);

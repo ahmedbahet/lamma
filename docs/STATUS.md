@@ -21,7 +21,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P10 | Friendships, discovery, communities, search | DONE_WITH_ISSUES | Acceptance passed; production media review remains pending. [PR #11](https://github.com/ahmedbahet/lamma/pull/11) |
 | P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
 | P12 | Chat media, voice notes, search and invites | DONE_WITH_ISSUES | Acceptance passed. Production media scanning and moderation remain open. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
-| P13 | Stories, home feed | TODO | |
+| P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
 | P14 | Social rooms and calls | TODO | |
 | P15 | Battles and tournaments | TODO | |
 | P16 | XP, wallet, store | TODO | |
@@ -35,6 +35,25 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 None.
+
+## P13 completed steps
+
+- [x] 1. Stories: `stories` with `published_at`, `expires_at = +24h`, `delete_at = +6 months`; `story_media`, audiences (everyone eligible, friends, close friends, custom, exclusions), views, reactions, polls and votes, `close_friends`. — Prisma validation and generation, UTC retention unit test, focused lint and root typecheck passed. PostgreSQL constraints and concurrent votes are covered by the CI integration test.
+- [x] 2. Backend rejects viewer access after `expires_at` regardless of job state; media URLs expire in step. — Three focused unit tests, lint, typecheck and OpenAPI generation passed. CI simulates one second after expiry before any job runs.
+- [x] 3. Jobs: `stories.expire`, `stories.purge` (media, thumbnails, views, reactions); owner archive until `delete_at`; early delete. — Archive and immediate early-delete revocation, with BullMQ expiry and storage-first purge. Focused tests, lint, typecheck and OpenAPI generation passed. CI covers archive ownership and storage listing.
+- [x] 4. Editor: text canvas, photo/video (30 s, 30 MB), crop and trim, stickers, interactive stickers (poll, question, game invite, room invite, achievement); 20 items per rolling 24 h. — Added the editor, one-use story media, crop and trim, close friends and the rolling cap. Three focused tests, lint, typecheck and OpenAPI generation passed. FFmpeg is covered in CI.
+- [x] 5. Viewer: full-screen, progress, pause, swipe, reactions, private replies into chat, report; owner insights. — Viewer, archive, insights, reactions, one vote, reports and private chat replies are wired. Four focused tests, lint, typecheck and OpenAPI generation passed. The Arabic journey runs in CI.
+- [x] 6. Home: greeting, story bar, featured content (admin-managed table), continue playing, online friends, live rooms slot (filled in P14), friend activity feed from `activity_events` with cursor pagination, daily challenges slot. — Home uses real stories, curated content, unfinished games, and presence. Public game events project from the outbox. Two focused UI tests, lint, typecheck and OpenAPI generation passed. CI covers feed privacy and cursor behavior.
+- [x] 7. Recommendations: transparent weighted scoring from §4.3 with hard privacy filters; chronological feed toggle. — Added weighted ranking after hard privacy filters, snapshot-aware pagination, and a localized chronological toggle. Two focused tests, lint, typecheck and OpenAPI generation passed. CI covers ordering, visibility and preference persistence.
+
+## P13 acceptance
+
+- CI on adef448 passed Node 24 lint, typecheck, 202 unit tests, 62 live integration tests, nine service health checks, 33 Playwright journeys and all nine app builds. Local lint, typecheck, 200 unit tests and all nine builds passed. The two portable media tests ran in CI. [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/49055459737)
+- One second after viewer expiry, the API denied story reads, link issuance and use of a previously issued link before the expiry job ran. The owner retained archive access. UTC month-end retention and the 20-item rolling publication cap also passed.
+- MinIO listings confirmed removal of quarantine media, thumbnails and all renditions. PostgreSQL confirmed removal of views, reactions and the story. Early deletion revoked access immediately. Purge waited out any outstanding signed upload grant before removing its quarantine object.
+- Activity rejected dating and crush types and filtered private rooms even when a row claimed a public event type. Tests also covered profile visibility, two-way blocks, online presence privacy, ranked pagination and saved chronological mode.
+- The Arabic mobile journey verified Home navigation, chronological mode after reload, keyboard drawing controls, poll voting, private replies, owner insights, viewer expiry and archive deletion. The first browser run exposed an alert selector and timing failures in the Bluff Master and WebKit voice journeys. The response-aware assertions passed in the full rerun. [First run](https://github.com/ahmedbahet/lamma/actions/runs/49053472749)
+- Production story photos and video remain held for malware scanning and content moderation approval. Home includes live-room and daily-challenge slots for their owning phases. [Stories and activity decisions](decisions/0023-stories-and-activity.md)
 
 ## P12 completed steps
 
@@ -277,6 +296,8 @@ None.
 
 ## Known defects
 
+- P13 production story uploads remain held pending approval and integration of malware scanning and content moderation.
+
 - P12 production chat media remains held pending approval and integration of malware scanning and content moderation.
 
 - P11 production messaging requires a managed encryption key. Group photos are held until production image scanning and moderation are approved.
@@ -304,7 +325,7 @@ None.
 | Age-assurance vendor | Ahmed | open |
 | Production hosting, storage, LiveKit/TURN | Ahmed | open |
 | Human review of game content | Ahmed | open |
-| Production malware scanning and content moderation | Ahmed | open, images and chat media held for review |
+| Production malware scanning and content moderation | Ahmed | open, images, chat media and story media held for review |
 | Production messaging encryption key | Ahmed | open, required for sending and opening message text |
 | Moderation and support staffing | Ahmed | open |
 

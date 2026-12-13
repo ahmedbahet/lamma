@@ -39,6 +39,10 @@ export const apiError = z.strictObject({
 export function success<T extends z.ZodType>(data: T) {
   return z.strictObject({ data, requestId: z.uuidv7() });
 }
+import { storyPaths } from './stories';
+export * from './stories';
+import { homePaths } from './home';
+export * from './home';
 export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
@@ -56,6 +60,8 @@ export const openApi = {
     ...mediaPaths,
     ...galleryPaths,
     ...deliveryPaths,
+    ...storyPaths,
+    ...homePaths,
     '/health': {
       get: {
         operationId: 'health',

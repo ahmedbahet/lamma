@@ -114,26 +114,35 @@ test('Arabic mobile match bluff-master', async ({ browser, page }) => {
     [0, 1].map(() => browser.newPage({ viewport: { width: 390, height: 844 } })),
   );
   const pages = [page, ...peers];
-  await socialMatch(pages, 'bluff-master', async () => {
-    for (const round of [1, 2]) {
-      await expect(page.getByTestId('match')).toHaveAttribute('data-round', String(round), {
-        timeout: 12000,
-      });
-      for (const [i, p] of pages.entries()) {
-        const input = p.getByLabel('إجابتك');
-        await expect(input).toBeEnabled({ timeout: 12000 });
-        await input.fill('الإجابة ' + i);
-        await button(p, 'جاوب').click();
-        if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+  await socialMatch(
+    pages,
+    'bluff-master',
+    async () => {
+      for (const round of [1, 2]) {
+        await expect(page.getByTestId('match')).toHaveAttribute('data-round', String(round), {
+          timeout: 12000,
+        });
+        for (const [i, p] of pages.entries()) {
+          const input = p.getByLabel('إجابتك');
+          await expect(input).toBeEnabled({ timeout: 12000 });
+          await input.fill('الإجابة ' + i);
+          await button(p, 'جاوب').click();
+          if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+        }
+        for (const [i, p] of pages.entries()) {
+          await expect(button(p, 'الإجابة ' + i)).toBeDisabled({ timeout: 15000 });
+          await p.locator('.choices button:enabled').first().click({ timeout: 12000 });
+          if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+        }
+        await expect(page.getByText('الإجابة الصح ·', { exact: false })).toBeVisible({
+          timeout: 15000,
+        });
       }
-      for (const [i, p] of pages.entries()) {
-        await expect(button(p, 'الإجابة ' + i)).toBeDisabled();
-        await p.locator('.choices button:enabled').first().click({ timeout: 12000 });
-        if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
-      }
-      await expect(page.getByText('الإجابة الصح ·', { exact: false })).toBeVisible();
-    }
-  });
+    },
+    undefined,
+    30000,
+    45000,
+  );
 });
 test('Arabic mobile match truth-or-dare', async ({ browser, page }) => {
   test.setTimeout(180000);

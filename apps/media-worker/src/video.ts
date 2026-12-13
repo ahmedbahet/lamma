@@ -8,7 +8,12 @@ import { mediaLimits } from '@lamma/config/media-limits';
 const run = promisify(execFile);
 const options = { timeout: 90000, maxBuffer: 64 * 1024, windowsHide: true };
 
-export async function videoVariants(bytes: Buffer, format: string) {
+export async function videoVariants(
+  bytes: Buffer,
+  format: string,
+  trim?: { startMs: number; durationMs: number },
+) {
+  const maxBytes = trim ? mediaLimits.storyVideo : mediaLimits.video;
   const work = await mkdtemp(join(tmpdir(), 'lamma-video-'));
   try {
     const source = join(work, 'upload');
@@ -28,6 +33,7 @@ export async function videoVariants(bytes: Buffer, format: string) {
         ...input,
         '-i',
         source,
+        ...(trim ? ['-ss', String(trim.startMs / 1000), '-t', String(trim.durationMs / 1000)] : []),
         '-map',
         '0:V:0',
         '-map',
@@ -57,13 +63,13 @@ export async function videoVariants(bytes: Buffer, format: string) {
         '-movflags',
         '+faststart',
         '-fs',
-        String(mediaLimits.video),
+        String(maxBytes),
         video,
       ],
       options,
     );
     const { size } = await stat(video);
-    if (!size || size >= mediaLimits.video) throw Error('INVALID_INPUT');
+    if (!size || size >= maxBytes) throw Error('INVALID_INPUT');
     await run(
       'ffmpeg',
       [

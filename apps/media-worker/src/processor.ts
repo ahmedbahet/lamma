@@ -27,7 +27,13 @@ export async function processAsset(db: Db, id: string) {
     const bytes = await store.get(
       key,
       asset.bytes,
-      asset.video ? mediaLimits.video : asset.voice ? mediaLimits.voice : mediaLimits.photo,
+      asset.video
+        ? asset.storyOnly
+          ? mediaLimits.storyVideo
+          : mediaLimits.video
+        : asset.voice
+          ? mediaLimits.voice
+          : mediaLimits.photo,
     );
     if (
       asset.digest !== fingerprint(bytes) ||
@@ -41,7 +47,19 @@ export async function processAsset(db: Db, id: string) {
     const processed = await (
       asset.voice
         ? voiceVariants(bytes, asset.format!)
-        : (asset.video ? videoVariants(bytes, asset.format!) : variants(bytes)).then((output) => ({
+        : (asset.video
+            ? videoVariants(
+                bytes,
+                asset.format!,
+                asset.storyOnly
+                  ? {
+                      startMs: asset.trimStartMs ?? 0,
+                      durationMs: asset.trimDurationMs ?? mediaLimits.storySeconds * 1000,
+                    }
+                  : undefined,
+              )
+            : variants(bytes)
+          ).then((output) => ({
             output,
             waveform: undefined,
           }))
@@ -68,6 +86,16 @@ export async function processAsset(db: Db, id: string) {
 }
 export async function cleanup(db: Db, now = Date.now()) {
   await db.$transaction(async (tx) => {
+    const unboundStories = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM media_assets a WHERE a.story_only
+        AND a.state IN ('READY', 'REVIEW_REQUIRED') AND a.created_at <= ${new Date(now - day)}
+        AND NOT EXISTS (SELECT 1 FROM story_media s WHERE s.asset_id = a.id)
+      LIMIT 100 FOR UPDATE SKIP LOCKED`;
+    if (unboundStories.length)
+      await tx.mediaAsset.updateMany({
+        where: { id: { in: unboundStories.map(({ id }) => id) }, storyMedia: null },
+        data: { state: 'DELETED', purgedAt: null },
+      });
     const stale = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM media_assets a WHERE a.chat_only
         AND a.state IN ('READY', 'REVIEW_REQUIRED') AND a.created_at <= ${new Date(now - day)}
@@ -97,6 +125,10 @@ export async function cleanup(db: Db, now = Date.now()) {
     where: {
       purgedAt: null,
       state: { in: ['DELETED', 'REJECTED', 'READY'] },
+      OR: [
+        { storyOnly: false },
+        { updatedAt: { lt: new Date(now - (mediaLimits.uploadGrantSeconds + 1) * 1000) } },
+      ],
       createdAt: { lt: new Date(now - 301000) },
     },
     take: 100,

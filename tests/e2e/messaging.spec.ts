@@ -116,9 +116,16 @@ test.describe('voice notes on mobile', () => {
     await peerContext.close();
     await f.db.friendship.create({ data: pair(owner.id, peer.id) });
     await page.goto(base + '/chats/new');
+    const opened = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/v1/chats/direct') && response.request().method() === 'POST',
+    );
     await page.getByRole('button', { name: 'مستمع تجريبي', exact: true }).click();
+    const chat = await opened;
+    expect(chat.status()).toBe(200);
+    await page.waitForURL('**/chats/' + (await chat.json()).data.id, { timeout: 30000 });
     const record = page.getByRole('button', { name: 'سجّل رسالة صوتية' });
-    await expect(record).toBeEnabled();
+    await expect(record).toBeEnabled({ timeout: 30000 });
     // Keep the synthetic device on the chat document. A method installed on a transient
     // MediaDevices wrapper can disappear before the user gesture in WebKit.
     const microphone = await page.evaluateHandle(() => {

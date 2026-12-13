@@ -1,5 +1,6 @@
 import { Queue, Worker } from 'bullmq';
 import type { database } from '@lamma/database';
+import { startStoryJobs } from './story-queue';
 import { cleanup, processAsset } from './processor';
 export function startMedia(db: ReturnType<typeof database>, url: string, name = 'media') {
   const redis = new URL(url);
@@ -11,6 +12,7 @@ export function startMedia(db: ReturnType<typeof database>, url: string, name = 
     db: Number(redis.pathname.slice(1) || 0),
     ...(redis.protocol === 'rediss:' ? { tls: {} } : {}),
   };
+  const stories = name === 'media' ? startStoryJobs(db, connection) : undefined;
   const queue = new Queue(name, {
     connection,
     defaultJobOptions: {
@@ -83,6 +85,7 @@ export function startMedia(db: ReturnType<typeof database>, url: string, name = 
     async close() {
       clearInterval(timer);
       await running;
+      await stories?.close();
       await worker.close();
       await queue.close();
       await dead.close();

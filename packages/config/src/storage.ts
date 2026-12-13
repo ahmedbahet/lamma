@@ -48,14 +48,18 @@ export function storage() {
     return response;
   }
   return {
-    async authorize(id: string, bytes: number) {
+    async authorize(id: string, bytes: number, reservedAt?: Date) {
       const u = url('quarantine/' + id);
-      u.searchParams.set('X-Amz-Expires', '300');
+      u.searchParams.set('X-Amz-Expires', String(mediaLimits.uploadGrantSeconds));
       return (
         await client.sign(u, {
           method: 'PUT',
           headers: { 'content-length': String(bytes), 'if-none-match': '*' },
-          aws: { signQuery: true, allHeaders: true },
+          aws: {
+            signQuery: true,
+            allHeaders: true,
+            datetime: reservedAt?.toISOString().replace(/[:-]|\.\d{3}/g, ''),
+          },
         })
       ).url;
     },
@@ -69,6 +73,22 @@ export function storage() {
       const b = Buffer.from(await r.arrayBuffer());
       if (n !== b.length) throw Error('INVALID_INPUT');
       return b;
+    },
+    async list(prefix: string) {
+      const target = new URL('/' + e.STORAGE_BUCKET, e.STORAGE_ENDPOINT);
+      target.search = new URLSearchParams({
+        'list-type': '2',
+        'encoding-type': 'url',
+        prefix,
+      }).toString();
+      const response = await client.fetch(target, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw Error('UNAVAILABLE');
+      const xml = await response.text();
+      if (!xml.includes('<ListBucketResult') || !xml.includes('<IsTruncated>false</IsTruncated>'))
+        throw Error('UNAVAILABLE');
+      return [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((entry) =>
+        decodeURIComponent(entry[1]!),
+      );
     },
     put: (key: string, body: Buffer) => send(key, 'PUT', body),
     remove: (key: string) => send(key, 'DELETE'),

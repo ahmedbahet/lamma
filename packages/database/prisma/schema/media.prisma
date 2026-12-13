@@ -8,6 +8,10 @@ enum MediaState {
  DELETED
 }
 model MediaAsset {
+ storyMedia StoryMedia?
+ trimStartMs Int? @map("trim_start_ms")
+ trimDurationMs Int? @map("trim_duration_ms")
+ storyOnly Boolean @default(false) @map("story_only")
  photo UserPhoto?
  conversationAvatars Conversation[]
  attachment MessageAttachment?
