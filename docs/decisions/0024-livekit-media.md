@@ -9,3 +9,4 @@
 - Loopback Compose uses LiveKit's published development fixtures. Production room and call flags remain off pending review.
 - Room admission reserves up to 100 listener and 12 speaker seats in PostgreSQL. Scheduled rooms require registration before entry.
 - University mode uses community eligibility until a separate university verification model exists. Speed dating requires the P18 eligibility and review flow.
+- Room Play opens a private Egyptian Trivia lobby and shares a room-scoped invitation.
