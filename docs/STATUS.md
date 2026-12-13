@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P14
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -22,7 +22,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
 | P12 | Chat media, voice notes, search and invites | DONE_WITH_ISSUES | Acceptance passed. Production media scanning and moderation remain open. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
 | P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
-| P14 | Social rooms and calls | TODO | |
+| P14 | Social rooms and calls | IN_PROGRESS | |
 | P15 | Battles and tournaments | TODO | |
 | P16 | XP, wallet, store | TODO | |
 | P17 | Payments and Lamma Plus | TODO | |
@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-None.
+- [ ] 1. LiveKit integration package with scoped, short-lived tokens, webhook receiver and participant removal.
+- [ ] 2. Social rooms with members, roles, speaking requests, bans, events, schedules and eligible room types.
+- [ ] 3. Host controls including speaker approval, mute, removal, bans, locks, ownership transfer, games and ending rooms.
+- [ ] 4. Room chat, reactions and game invites over Socket.IO.
+- [ ] 5. Direct and group calls with ringing, missed calls, media controls, reconnection and block enforcement.
+- [ ] 6. Localized rooms and calls screens and the Home live-now slot.
+- [ ] 7. Development and production feature flag coverage.
 
 ## P13 completed steps
 
