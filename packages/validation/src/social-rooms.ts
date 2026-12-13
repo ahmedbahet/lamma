@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { pageParameters, paginated } from './pagination';
 import { empty, operation } from './profiles';
 import { newRoom } from './games';
+import { roomReaction } from '@lamma/event-contracts';
 
 export const socialRoomId = z.uuidv7();
 export const socialRoomKind = z.enum([
@@ -97,6 +98,15 @@ export type SocialRoomAction = z.output<typeof socialRoomAction>;
 export const socialRoomActionResult = socialRoomDone.extend({
   gameRoomId: socialRoomId.optional(),
 });
+const activityAuthor = z.strictObject({ id: socialRoomId, displayName: z.string() });
+const activityBase = { id: socialRoomId, createdAt: z.iso.datetime(), author: activityAuthor };
+export const socialRoomActivity = z.discriminatedUnion('kind', [
+  z.strictObject({ ...activityBase, kind: z.literal('TEXT'), text: z.string() }),
+  z.strictObject({ ...activityBase, kind: z.literal('REACTION'), reaction: roomReaction }),
+  z.strictObject({ ...activityBase, kind: z.literal('GAME_INVITE') }),
+]);
+export const socialRoomActivityPage = paginated(socialRoomActivity);
+export const socialRoomGameEntry = z.strictObject({ activityId: socialRoomId });
 export const socialRoomIdParam = [
   { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(socialRoomId) },
 ];
@@ -141,6 +151,18 @@ export const socialRoomPaths = {
   '/api/v1/social-rooms/{id}/actions': {
     post: {
       ...operation('socialRoomAction', socialRoomActionResult, socialRoomAction),
+      parameters: socialRoomIdParam,
+    },
+  },
+  '/api/v1/social-rooms/{id}/activity': {
+    get: {
+      ...operation('socialRoomActivity', socialRoomActivityPage),
+      parameters: [...socialRoomIdParam, ...pageParameters],
+    },
+  },
+  '/api/v1/social-rooms/{id}/games/join': {
+    post: {
+      ...operation('joinSocialRoomGame', socialRoomActionResult, socialRoomGameEntry),
       parameters: socialRoomIdParam,
     },
   },

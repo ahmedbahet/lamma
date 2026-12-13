@@ -1,8 +1,29 @@
 import { expect, it } from 'vitest';
 import { canAccessSocialRoom, canModerateRoomMember } from '@lamma/permissions';
 import { socialRoomAction, socialRoomCreate } from '@lamma/validation';
+import { roomActivitySubmit } from '@lamma/event-contracts';
 import { randomUUIDv7 } from 'node:crypto';
 import { eligibleRoomAdult } from './social-rooms.policy';
+
+it('validates only bounded text, known reactions or a scoped game reference for room activity', () => {
+  const ids = { roomId: randomUUIDv7(), clientId: randomUUIDv7() };
+  expect(
+    roomActivitySubmit.safeParse({ ...ids, content: { kind: 'TEXT', text: ' ' } }).success,
+  ).toBe(false);
+  expect(
+    roomActivitySubmit.safeParse({ ...ids, content: { kind: 'REACTION', reaction: '👏' } }).success,
+  ).toBe(true);
+  expect(
+    roomActivitySubmit.safeParse({
+      ...ids,
+      content: { kind: 'GAME_INVITE', gameRoomId: randomUUIDv7(), code: 'private' },
+    }).success,
+  ).toBe(false);
+  expect(
+    roomActivitySubmit.safeParse({ ...ids, content: { kind: 'TEXT', text: 'x'.repeat(501) } })
+      .success,
+  ).toBe(false);
+});
 
 it('limits moderation by role and provides no remote device activation action', () => {
   expect(canModerateRoomMember('HOST', 'CO_HOST')).toBe(true);

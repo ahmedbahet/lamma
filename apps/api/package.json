@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/main.ts",
-    "./rooms": "./src/games/games.repository.ts"
+    "./rooms": "./src/games/games.repository.ts",
+    "./social-rooms": "./src/social-rooms/activity.repository.ts"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --import tsx src/main.ts",

@@ -5,6 +5,8 @@ import {
   pageQuery,
   socialRoomAction,
   socialRoomActionResult,
+  socialRoomActivityPage,
+  socialRoomGameEntry,
   socialRoomCreate,
   socialRoomDetail,
   socialRoomDone,
@@ -20,6 +22,7 @@ import { deliverMediaControl } from '@lamma/livekit/control';
 import { configuredLiveKit } from '../livekit/livekit.module';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { moderateRoom } from './moderation.repository';
+import { joinRoomGame, readRoomActivity } from './activity.repository';
 import {
   createRoom,
   inviteToRoom,
@@ -149,6 +152,32 @@ class SocialRoomsController {
       const result = await db.$transaction((tx) => moderateRoom(tx, actor, id, input));
       if (result.commandId) await deliverMediaControl(db, media, result.commandId);
       return socialRoomActionResult.parse({ ok: true, gameRoomId: result.gameRoomId });
+    });
+  }
+
+  @Get(':id/activity')
+  activity(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      const id = validated(socialRoomId, req.params.id);
+      const query = validated(pageQuery, req.query);
+      return socialRoomActivityPage.parse(
+        await readRoomActivity(this.sessions.repo.db, actor, id, query),
+      );
+    });
+  }
+
+  @Post(':id/games/join')
+  joinGame(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      if (!configuredLiveKit()) throw Error('NOT_FOUND');
+      validated(empty, req.query);
+      const id = validated(socialRoomId, req.params.id);
+      const { activityId } = validated(socialRoomGameEntry, req.body);
+      const game = await this.sessions.repo.db.$transaction((tx) =>
+        joinRoomGame(tx, actor, id, activityId),
+      );
+      return socialRoomActionResult.parse({ ok: true, gameRoomId: game.roomId });
     });
   }
 }

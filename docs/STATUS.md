@@ -36,8 +36,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 - [x] 1. LiveKit integration package with scoped, short-lived tokens, webhook receiver and participant removal. — Added the server SDK for signed grants, webhook verification and revocation. Five focused tests, lint and typecheck passed. The signed HTTP receiver and Compose service await CI.
 - [x] 2. Social rooms with members, roles, speaking requests, bans, events, schedules and eligible room types. — Added admissible room types, invitations, registration, discovery, history and reporting. Three focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. CI covers PostgreSQL idempotency and access checks.
-- [x] 3. Host controls including speaker approval, mute, removal, bans, locks, ownership transfer, games and ending rooms. — Added role-checked controls and retried media commands through the outbox. Eight focused tests, lint, typecheck and OpenAPI generation passed. CI exercises live disconnection and stale-token rejection.
-- [ ] 4. Room chat, reactions and game invites over Socket.IO.
+- [x] 3. Host controls including speaker approval, mute, removal, bans, locks, ownership transfer, games and ending rooms. — Added role-checked controls and retried media commands through the outbox. Eight focused tests, lint, typecheck and OpenAPI generation passed. [CI](https://github.com/ahmedbahet/lamma/actions/runs/49076890519) passed live disconnection and old-token replay rejection.
+- [x] 4. Room chat, reactions and game invites over Socket.IO. — Validated authenticated socket intents and added encrypted, deduplicated recovery scoped to the current membership. Five focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. Socket delivery is covered in CI.
 - [ ] 5. Direct and group calls with ringing, missed calls, media controls, reconnection and block enforcement.
 - [ ] 6. Localized rooms and calls screens and the Home live-now slot.
 - [ ] 7. Development and production feature flag coverage.

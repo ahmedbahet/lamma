@@ -102,12 +102,16 @@ model SocialRoomEvent {
   roomId String @map("room_id") @db.Uuid
   room SocialRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
   actorId String @map("actor_id") @db.Uuid
+  clientId String? @map("client_id") @db.Uuid
   kind String @db.VarChar(32)
+  encryptedText Bytes? @map("encrypted_text")
+  reaction String? @db.VarChar(8)
   targetId String? @map("target_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   // Returns room activity in order.
   @@index([roomId, id])
+  @@unique([roomId, actorId, clientId])
   @@map("room_events")
 }
 
