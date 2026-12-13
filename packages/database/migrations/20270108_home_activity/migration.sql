@@ -91,4 +91,3 @@ ALTER TABLE "activity_comments" ADD CONSTRAINT "activity_comments_event_id_fkey"
 
 -- AddForeignKey
 ALTER TABLE "activity_comments" ADD CONSTRAINT "activity_comments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
