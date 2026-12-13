@@ -4,11 +4,19 @@ import { paginated, pageParameters, pageQuery } from './pagination';
 
 export const chatId = z.uuidv7();
 export const chatText = z.string().trim().min(1).max(4000);
-export const messageSend = z.strictObject({
-  clientId: chatId,
-  text: chatText,
-  replyToId: chatId.optional(),
-});
+export const messageSend = z
+  .strictObject({
+    clientId: chatId,
+    text: chatText.optional(),
+    replyToId: chatId.optional(),
+    attachmentId: chatId.optional(),
+    inviteRoomId: chatId.optional(),
+  })
+  .refine(
+    (message) =>
+      !!(message.text || message.attachmentId || message.inviteRoomId) &&
+      !(message.attachmentId && message.inviteRoomId),
+  );
 export type MessageSend = z.infer<typeof messageSend>;
 export const messageAck = z.strictObject({
   id: chatId,
@@ -24,6 +32,20 @@ export const messagePageQuery = z
   .refine((q) => q.after === undefined || q.before === undefined);
 export type MessagePageQuery = z.output<typeof messagePageQuery>;
 export const chatEmoji = z.enum(['👍', '❤️', '😂', '😮', '😢', '🙌']);
+export const interactiveMessage = z.enum(['gameInvitation', 'storyReply', 'virtualGift']);
+export const invitationRoom = z.strictObject({ roomId: chatId });
+export const forwardMessage = z.strictObject({ clientId: chatId, destinationId: chatId });
+export const messageReportReason = z.enum(['spam', 'harassment', 'unsafe', 'other']);
+export const messageReport = z.strictObject({ reason: messageReportReason });
+export type MessageReportInput = z.infer<typeof messageReport>;
+export const chatSearchQuery = z.strictObject({
+  query: z.string().trim().min(1).max(100),
+  before: z.int().min(1).max(2147483647).optional(),
+});
+export const chatSearchPage = z.strictObject({
+  items: z.array(z.strictObject({ id: chatId, text: z.string(), createdAt: z.iso.datetime() })),
+  nextBefore: z.int().positive().nullable(),
+});
 export const messageView = z.strictObject({
   id: chatId,
   sequence: z.int().positive(),
@@ -31,6 +53,15 @@ export const messageView = z.strictObject({
   senderName: z.string(),
   clientId: chatId.nullable(),
   text: z.string().nullable(),
+  interactive: interactiveMessage.optional(),
+  forwarded: z.literal(true).optional(),
+  attachment: z
+    .strictObject({
+      id: chatId,
+      video: z.boolean(),
+      waveform: z.array(z.int().min(0).max(100)).length(32).optional(),
+    })
+    .optional(),
   replyToId: chatId.nullable(),
   createdAt: z.iso.datetime(),
   editedAt: z.iso.datetime().nullable(),
@@ -134,6 +165,27 @@ export type GroupChatIntent = z.infer<typeof groupChatIntent>;
 const id = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(chatId) };
 const messageId = { ...id, name: 'messageId' };
 export const messagingPaths = {
+  '/api/v1/chats/{id}/messages/{messageId}/report': {
+    post: {
+      ...operation('reportChatMessage', chatDone, messageReport),
+      parameters: [id, messageId],
+    },
+  },
+  '/api/v1/chats/{id}/search': {
+    post: { ...operation('searchChatHistory', chatSearchPage, chatSearchQuery), parameters: [id] },
+  },
+  '/api/v1/chats/{id}/messages/{messageId}/forward': {
+    post: {
+      ...operation('forwardChatMessage', messageAck, forwardMessage),
+      parameters: [id, messageId],
+    },
+  },
+  '/api/v1/chats/{id}/messages/{messageId}/join': {
+    post: {
+      ...operation('joinChatInvitation', invitationRoom, z.strictObject({})),
+      parameters: [id, messageId],
+    },
+  },
   '/api/v1/chats': {
     get: {
       ...operation('listChats', chatList),

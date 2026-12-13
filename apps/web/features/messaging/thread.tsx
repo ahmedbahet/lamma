@@ -24,6 +24,10 @@ import {
 import { MessageTile } from './message-tile';
 import { ChatSettings, type Detail } from './settings';
 import { refreshTimeline } from './timeline';
+import { uploadImage } from '../profile/upload-image';
+import { RecordVoice } from './record-voice';
+import { HistorySearch } from './history-search';
+import { ChatPicker } from './chat-picker';
 
 type Page = Awaited<ReturnType<typeof chats.messages>>;
 const noMessages: MessageView[] = [];
@@ -129,6 +133,7 @@ function Conversation({
   const compose = useForm<{ text: string }>();
   const [reply, setReply] = useState<MessageView>();
   const [editing, setEditing] = useState<MessageView>();
+  const [forwarding, setForwarding] = useState<string>();
   const [invalid, setInvalid] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const last = items.at(-1)?.id;
@@ -141,6 +146,19 @@ function Conversation({
   const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
   const disabled = !online || action.isPending;
   const field = compose.register('text');
+  function uploadAttachment(file: Blob, kind: 'photo' | 'video' | 'voice') {
+    const client = clientId();
+    let attachmentId: string | undefined;
+    action.mutate(async () => {
+      attachmentId ??= await uploadImage(file, {
+        chatId: id,
+        video: kind === 'video' ? true : undefined,
+        voice: kind === 'voice' ? true : undefined,
+      });
+      await chats.send(id, { clientId: client, attachmentId, replyToId: reply?.id });
+      setReply(undefined);
+    });
+  }
   return (
     <>
       <header className="chat-header">
@@ -153,6 +171,25 @@ function Conversation({
         </div>
       </header>
       {!locked && <ChatSettings chat={chat} run={action.mutate} disabled={disabled} />}
+      {!locked && <HistorySearch id={id} disabled={disabled} />}
+      {!locked && forwarding && (
+        <div className="chat-layout">
+          <ChatPicker
+            exclude={id}
+            disabled={disabled}
+            pick={(destinationId) => {
+              const key = clientId();
+              action.mutate(async () => {
+                await chats.forward(id, forwarding, { destinationId, clientId: key });
+                setForwarding(undefined);
+              });
+            }}
+          />
+          <Button disabled={action.isPending} onClick={() => setForwarding(undefined)}>
+            {c.cancel}
+          </Button>
+        </div>
+      )}
       {chat.request && (
         <div className="chat-layout chat-request">
           <strong>{chat.request.incoming ? c.incoming : c.pending}</strong>
@@ -208,6 +245,7 @@ function Conversation({
           >
             {items.map((item) => (
               <MessageTile
+                chatId={id}
                 key={item.id}
                 item={item}
                 own={item.senderId === chat.viewerId}
@@ -227,6 +265,13 @@ function Conversation({
                   compose.setFocus('text');
                 }}
                 change={(input) => action.mutate(() => chats.change(id, item.id, input))}
+                forward={() => setForwarding(item.id)}
+                join={() =>
+                  action.mutate(async () => {
+                    const { roomId } = await chats.joinInvitation(id, item.id);
+                    router.push('/game-room/' + roomId);
+                  })
+                }
               />
             ))}
             {pending && (
@@ -240,7 +285,7 @@ function Conversation({
                     </Button>
                     <Button
                       onClick={() => {
-                        compose.setValue('text', pending.text);
+                        compose.setValue('text', pending.text ?? '');
                         send.reset();
                       }}
                     >
@@ -254,6 +299,27 @@ function Conversation({
         </div>
       </ChatState>
       {!!typingUntil && !locked && <small role="status">{c.typing}</small>}
+      {!locked && (
+        <RecordVoice
+          disabled={disabled || send.isPending || send.isError || timeline.isError}
+          send={(audio) => uploadAttachment(audio, 'voice')}
+        />
+      )}
+      {!locked && (
+        <label className="chat-layout">
+          {c.attachMedia}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm"
+            disabled={disabled || send.isPending || send.isError || timeline.isError}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) uploadAttachment(file, file.type.startsWith('video/') ? 'video' : 'photo');
+            }}
+          />
+        </label>
+      )}
       {!locked && (
         <form
           className="chat-layout"

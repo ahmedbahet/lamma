@@ -29,6 +29,7 @@ model User {
   directConversationsHigh Conversation[] @relation("ConversationHigh")
   conversationMembers ConversationMember[]
   messages Message[]
+  messageReports MessageReport[]
   friendsLow Friendship[] @relation("FriendLow")
   friendsHigh Friendship[] @relation("FriendHigh")
   sentFriendRequests FriendRequest[] @relation("RequestSender")

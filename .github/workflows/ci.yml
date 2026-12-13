@@ -25,6 +25,10 @@ jobs:
           package-manager-cache: false
       - run: npm install --global "$(node -p "require('./package.json').packageManager")"
       - run: pnpm install --frozen-lockfile --reporter=append-only
+      - name: Provision portable FFmpeg for media tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lamma-media" --no-save --package-lock=false ffmpeg-static@5.2.0
+          echo "$RUNNER_TEMP/lamma-media/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
       - run: pnpm env:local
       - run: pnpm db:generate
       - run: pnpm lint
@@ -44,7 +48,7 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test:integration
       - run: pnpm test:health
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm exec playwright test tests/e2e/social.spec.ts
       - run: pnpm test:e2e
       - run: pnpm build

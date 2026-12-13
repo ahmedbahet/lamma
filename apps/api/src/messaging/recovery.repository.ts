@@ -1,5 +1,10 @@
 import type { Transaction } from '@lamma/database';
-import { chatEmoji, type MessagePageQuery, type MessageView } from '@lamma/validation';
+import {
+  chatEmoji,
+  interactiveMessage,
+  type MessagePageQuery,
+  type MessageView,
+} from '@lamma/validation';
 import { decryptText, messageKey } from './cipher';
 import { context } from './messaging.policy';
 
@@ -31,6 +36,11 @@ export async function recoverMessages(
     take: limit + 1,
     orderBy: { sequence: ascending ? 'asc' : 'desc' },
     include: {
+      attachment: {
+        select: {
+          asset: { select: { id: true, video: true, voice: true, waveform: true, state: true } },
+        },
+      },
       sender: { select: { profile: { select: { displayName: true } } } },
       receipts: {
         where: {
@@ -76,7 +86,19 @@ export async function recoverMessages(
         senderId: row.senderId,
         senderName: row.sender.profile?.displayName ?? '',
         clientId: own ? row.clientId : null,
+        forwarded: row.forwarded && !row.deletedAt ? true : undefined,
         text: row.ciphertext ? decryptText((key ??= messageKey()), row, row.ciphertext) : null,
+        interactive: row.interactiveKind
+          ? interactiveMessage.parse(row.interactiveKind)
+          : undefined,
+        attachment:
+          !row.deletedAt && row.attachment?.asset.state === 'READY'
+            ? {
+                id: row.attachment.asset.id,
+                video: row.attachment.asset.video,
+                ...(row.attachment.asset.voice ? { waveform: row.attachment.asset.waveform } : {}),
+              }
+            : undefined,
         replyToId:
           row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length
             ? row.replyTo.id

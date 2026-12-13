@@ -10,6 +10,7 @@ import {
   deliveryLink,
   type ProfilePatch,
   type GalleryIntent,
+  type MediaVariant,
 } from '@lamma/validation';
 import { authRequest } from './auth';
 export async function call<T>(
@@ -35,13 +36,13 @@ export const profiles = {
     call('profiles/me', profileView, profilePatch.parse(data), 'PATCH'),
   photos: (username: string) => call('gallery/' + encodeURIComponent(username), galleryView),
   manage: (data: GalleryIntent) => call('gallery', galleryView, galleryIntent.parse(data)),
-  link: (id: string, variant: 'profile' | 'display' | 'thumbnail') =>
+  link: (id: string, variant: MediaVariant) =>
     call('media/links/' + id + '?variant=' + variant, deliveryLink),
-  start: (bytes: number) =>
+  start: (bytes: number, chat?: { chatId: string; video?: true; voice?: true }) =>
     call(
       'media/uploads',
       uploadTicket,
-      startUpload.parse({ bytes, idempotencyKey: crypto.randomUUID() }),
+      startUpload.parse({ bytes, idempotencyKey: crypto.randomUUID(), ...chat }),
     ),
   complete: (id: string) => call('media/uploads/' + id + '/complete', assetStatus, {}),
   status: (id: string) => call('media/uploads/' + id, assetStatus),

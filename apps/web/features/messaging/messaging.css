@@ -201,3 +201,28 @@
   flex: 1;
   min-inline-size: 0;
 }
+.chat-waveform {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  block-size: 2rem;
+  color: currentColor;
+}
+
+.chat-waveform span {
+  background: currentColor;
+  inline-size: 3px;
+  border-radius: 1rem;
+}
+
+.chat-message :is(img, video, audio) {
+  max-inline-size: 100%;
+}
+
+.chat-message img {
+  block-size: auto;
+}
+
+.chat-message select {
+  min-block-size: 44px;
+}

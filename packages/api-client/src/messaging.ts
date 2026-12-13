@@ -15,6 +15,12 @@ import {
   messagePageQuery,
   messageRequestIntent,
   messageSend,
+  invitationRoom,
+  forwardMessage,
+  chatSearchPage,
+  chatSearchQuery,
+  messageReport,
+  type MessageReportInput,
   openDirectChat,
   type ChatListQuery,
   type ChatPreferenceIntent,
@@ -45,6 +51,22 @@ export const chats = {
     call(path(id) + '/messages?' + query(messagePageQuery.parse(input)), messagePage),
   send: (id: string, input: MessageSend) =>
     call(path(id) + '/messages', messageAck, messageSend.parse(input)),
+  joinInvitation: (id: string, messageId: string) =>
+    call(path(id) + '/messages/' + chatId.parse(messageId) + '/join', invitationRoom, {}),
+  report: (id: string, messageId: string, input: MessageReportInput) =>
+    call(
+      path(id) + '/messages/' + chatId.parse(messageId) + '/report',
+      chatDone,
+      messageReport.parse(input),
+    ),
+  searchHistory: (id: string, input: { query: string; before?: number }) =>
+    call(path(id) + '/search', chatSearchPage, chatSearchQuery.parse(input)),
+  forward: (id: string, messageId: string, input: { destinationId: string; clientId: string }) =>
+    call(
+      path(id) + '/messages/' + chatId.parse(messageId) + '/forward',
+      messageAck,
+      forwardMessage.parse(input),
+    ),
   open: (input: OpenDirectChat) => call('chats/direct', chatKey, openDirectChat.parse(input)),
   create: (input: CreateGroupChat) => call('chats/groups', chatKey, createGroupChat.parse(input)),
   group: (id: string, input: GroupChatIntent) =>

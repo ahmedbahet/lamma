@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./storage": "./src/storage.ts",
+    "./media-limits": "./src/media-limits.ts",
     "./health": "./src/health.ts"
   },
   "scripts": {

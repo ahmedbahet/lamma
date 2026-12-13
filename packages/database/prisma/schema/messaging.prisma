@@ -17,6 +17,7 @@ enum MessageRequestStatus {
 }
 
 model Conversation {
+  uploads MediaAsset[] @relation("ChatUploads")
   id String @id @default(uuid(7)) @db.Uuid
   kind ConversationKind
   name String?
@@ -74,12 +75,17 @@ model ConversationRole {
 }
 
 model Message {
+  attachment MessageAttachment?
+  reports MessageReport[]
   id String @id @default(uuid(7)) @db.Uuid
   conversationId String @map("conversation_id") @db.Uuid
   senderId String @map("sender_id") @db.Uuid
   clientId String @map("client_id") @db.Uuid
   sequence Int
   ciphertext Bytes?
+  interactiveKind String? @map("interactive_kind")
+  interactiveTargetId String? @map("interactive_target_id") @db.Uuid
+  forwarded Boolean @default(false)
   replyToId String? @map("reply_to_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   editedAt DateTime? @map("edited_at") @db.Timestamptz(3)
@@ -96,6 +102,30 @@ model Message {
   @@unique([conversationId, senderId, clientId])
   @@unique([conversationId, sequence])
   @@map("messages")
+}
+
+model MessageAttachment {
+  messageId String @id @map("message_id") @db.Uuid
+  assetId String @unique @map("asset_id") @db.Uuid
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@map("message_attachments")
+}
+
+model MessageReport {
+  id String @id @default(uuid(7)) @db.Uuid
+  messageId String @map("message_id") @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  reason String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, messageId])
+  // Find reports when a conversation is removed.
+  @@index([messageId])
+  @@map("reports")
 }
 
 model MessageReaction {

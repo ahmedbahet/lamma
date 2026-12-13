@@ -4,9 +4,12 @@ import { Pin } from 'lucide-react';
 import { Button } from '@lamma/ui';
 import { chatEmoji, type MessageIntent, type MessageView } from '@lamma/validation';
 import { useChatCopy } from './common';
+import { Attachment } from './attachment';
+import { ReportMessage } from './report-message';
 
 export function MessageTile({
   item,
+  chatId,
   own,
   canPin,
   locked,
@@ -15,8 +18,11 @@ export function MessageTile({
   reply,
   edit,
   change,
+  join,
+  forward,
 }: {
   item: MessageView;
+  chatId: string;
   own: boolean;
   canPin: boolean;
   locked: boolean;
@@ -25,6 +31,8 @@ export function MessageTile({
   reply: () => void;
   edit: () => void;
   change: (action: MessageIntent) => void;
+  join: () => void;
+  forward: () => void;
 }) {
   const c = useChatCopy();
   return (
@@ -44,6 +52,14 @@ export function MessageTile({
         </a>
       )}
       <p dir="auto">{item.deleted ? c.deleted : item.text}</p>
+      {item.forwarded && <small>{c.forwarded}</small>}
+      {item.attachment && <Attachment attachment={item.attachment} disabled={disabled} />}
+      {item.interactive === 'gameInvitation' && (
+        <Button disabled={disabled || locked} onClick={join}>
+          {c.gameInvitation}
+        </Button>
+      )}
+      {item.interactive && item.interactive !== 'gameInvitation' && <p>{c[item.interactive]}</p>}
       <div className="chat-meta">
         {item.editedAt && !item.deleted && <small>{c.edited}</small>}
         {own && !!item.deliveredTo && <small>{item.readBy ? c.read : c.delivered}</small>}
@@ -78,6 +94,11 @@ export function MessageTile({
                     {c.edit}
                   </Button>
                 )}
+                {own && item.text && !item.interactive && !item.attachment && (
+                  <Button disabled={disabled} onClick={forward}>
+                    {c.forward}
+                  </Button>
+                )}
                 {canPin && (
                   <Button
                     disabled={disabled}
@@ -101,6 +122,9 @@ export function MessageTile({
             <Button disabled={disabled} onClick={() => change({ action: 'hide' })}>
               {c.hide}
             </Button>
+            {!own && !item.deleted && (
+              <ReportMessage chatId={chatId} messageId={item.id} disabled={disabled} />
+            )}
           </div>
           {!item.deleted && (
             <div className="chat-row">

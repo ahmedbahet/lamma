@@ -1,7 +1,10 @@
 import { profiles } from '@lamma/api-client';
 
-export async function uploadImage(file: File) {
-  const ticket = await profiles.start(file.size);
+export async function uploadImage(
+  file: Blob,
+  chat?: { chatId: string; video?: true; voice?: true },
+) {
+  const ticket = await profiles.start(file.size, chat);
   const response = await fetch(ticket.url, {
     method: 'PUT',
     headers: { 'If-None-Match': '*' },

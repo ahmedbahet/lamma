@@ -6,8 +6,19 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3000',
     viewport: { width: 390, height: 844 },
-    channel: process.platform === 'win32' ? 'msedge' : undefined,
   },
+  projects: [
+    {
+      name: 'chromium',
+      use: { channel: process.platform === 'win32' ? 'msedge' : undefined },
+    },
+    {
+      name: 'webkit-voice',
+      use: { browserName: 'webkit' },
+      testMatch: '**/messaging.spec.ts',
+      grep: /voice notes on mobile/,
+    },
+  ],
   webServer: [
     {
       command: 'pnpm --filter @lamma/game-runtime dev',

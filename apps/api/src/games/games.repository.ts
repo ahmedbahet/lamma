@@ -269,6 +269,33 @@ export async function checkCode(tx: Transaction, roomId: string, code?: string) 
   )
     denied();
 }
+export async function chatInviteForRoom(
+  tx: Transaction,
+  userId: string,
+  roomId: string,
+  recipients: string[],
+) {
+  await eligible(tx, userId, recipients);
+  const room = await lock(tx, roomId);
+  if (room.kind !== 'PRIVATE_CASUAL' || room.phase !== 'LOBBY') return denied();
+  const host = await tx.gameRoomMember.findFirst({
+    where: { roomId, userId, host: true, leftAt: null },
+  });
+  if (!host) return denied();
+  return (
+    (await tx.gameInvite.findFirst({
+      where: { roomId, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true },
+    })) ?? denied()
+  );
+}
+
+export async function enterFromChat(tx: Transaction, userId: string, inviteId: string) {
+  const invite = (await tx.gameInvite.findUnique({ where: { id: inviteId } })) ?? denied();
+  const result = await roomAction(tx, userId, invite.roomId, { op: 'join' }, false, invite.id);
+  if (!('roomId' in result)) return denied();
+  return { roomId: result.roomId };
+}
 import type { GuestIntent } from '@lamma/validation';
 export async function guestEntry(tx: Transaction, id: string, guest: boolean, input: GuestIntent) {
   if (input.op === 'join') {
@@ -300,6 +327,7 @@ export async function roomAction(
   roomId: string,
   input: RoomIntent,
   guest = false,
+  chatInviteId?: string,
 ) {
   const room = await lock(tx, roomId);
   const roster = await members(tx, roomId);
@@ -319,8 +347,16 @@ export async function roomAction(
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
   const settings = roomSettings.parse(config.settings);
   if (input.op === 'join') {
+    if (
+      chatInviteId &&
+      !(await tx.gameInvite.findFirst({
+        where: { id: chatInviteId, roomId, revokedAt: null, expiresAt: { gt: new Date() } },
+        select: { id: true },
+      }))
+    )
+      return denied();
     if (member) return describe(tx, roomId, member.id);
-    if (room.kind === 'PRIVATE_CASUAL') await checkCode(tx, roomId, input.code);
+    if (room.kind === 'PRIVATE_CASUAL' && !chatInviteId) await checkCode(tx, roomId, input.code);
     if (roster.length >= settings.limit) conflict();
     if (guest) {
       const version = await tx.gameVersion.findUniqueOrThrow({ where: { id: config.versionId } });

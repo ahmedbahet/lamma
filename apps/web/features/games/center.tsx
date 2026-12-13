@@ -13,6 +13,7 @@ import { Card, Button, Input, Skeleton } from '@lamma/ui';
 import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { Share } from './share';
+import { GameInviteInChat } from '../messaging/game-invite';
 import { QuickPlay } from './quick-play';
 import { Play, uuid } from './play';
 import { SimilaritySummary } from './similarity';
@@ -567,6 +568,7 @@ export function Lobby({ id }: { id: string }) {
                 </>
               )}
               <button onClick={() => change.mutate({ op: 'invite' })}>{c.invite}</button>
+              {r.kind === 'PRIVATE_CASUAL' && <GameInviteInChat roomId={r.roomId} />}
             </Card>
           )}
           {change.error && (

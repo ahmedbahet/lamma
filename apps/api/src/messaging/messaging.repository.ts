@@ -3,6 +3,7 @@ import type { MessageSend } from '@lamma/validation';
 import { encryptText, messageKey } from './cipher';
 import { chatChanged } from './events';
 import { context, type ChatContext } from './messaging.policy';
+import { chatInviteForRoom, enterFromChat } from '../games/games.repository';
 
 export async function sendMessage(
   tx: Transaction,
@@ -18,6 +19,7 @@ export async function commitMessage(
   senderId: string,
   input: MessageSend,
   { member, conversation, blocked }: ChatContext,
+  forwarded = false,
 ) {
   const conversationId = conversation.id;
   const identity = { conversationId, senderId, clientId: input.clientId };
@@ -32,7 +34,10 @@ export async function commitMessage(
     request?.status === 'PENDING' &&
     (request.senderId !== senderId ||
       conversation.nextSequence !== 1 ||
-      input.text.length > 500 ||
+      (input.text?.length ?? 0) > 500 ||
+      input.attachmentId ||
+      input.inviteRoomId ||
+      forwarded ||
       input.replyToId)
   )
     throw Error('DENIED');
@@ -50,11 +55,46 @@ export async function commitMessage(
     });
     if (!reply) throw Error('NOT_FOUND');
   }
+  let invitationId: string | undefined;
+  if (input.inviteRoomId) {
+    const recipients = await tx.conversationMember.findMany({
+      where: { conversationId, removedAt: null, userId: { not: senderId } },
+      select: { userId: true },
+    });
+    invitationId = (
+      await chatInviteForRoom(
+        tx,
+        senderId,
+        input.inviteRoomId,
+        recipients.map(({ userId }) => userId),
+      )
+    ).id;
+  }
+  if (input.attachmentId) {
+    // Serialize sending with retirement of abandoned uploads.
+    await tx.$queryRaw`SELECT id FROM media_assets WHERE id=${input.attachmentId}::uuid FOR UPDATE`;
+    const asset = await tx.mediaAsset.findFirst({
+      where: {
+        id: input.attachmentId,
+        ownerId: senderId,
+        chatId: conversationId,
+        chatOnly: true,
+        state: 'READY',
+        attachment: null,
+      },
+      select: { id: true },
+    });
+    if (!asset) throw Error('NOT_FOUND');
+  }
   const ack = await tx.message.create({
     data: {
       ...identity,
       sequence: conversation.nextSequence,
-      ciphertext: encryptText(messageKey(), identity, input.text),
+      ciphertext: encryptText(messageKey(), identity, input.text ?? ''),
+      attachment: input.attachmentId ? { create: { assetId: input.attachmentId } } : undefined,
+      interactiveKind: invitationId ? 'gameInvitation' : undefined,
+      interactiveTargetId: invitationId,
+      forwarded,
       replyToId: input.replyToId,
     },
     select,
@@ -65,4 +105,27 @@ export async function commitMessage(
   });
   await chatChanged(tx, conversationId, senderId, blocked, ack);
   return ack;
+}
+
+export async function joinChatInvitation(
+  tx: Transaction,
+  userId: string,
+  conversationId: string,
+  messageId: string,
+) {
+  const { member, blocked } = await context(tx, userId, conversationId, true);
+  const message = await tx.message.findFirst({
+    where: {
+      id: messageId,
+      conversationId,
+      interactiveKind: 'gameInvitation',
+      deletedAt: null,
+      sequence: { gte: member.joinedSequence },
+      senderId: { notIn: [...blocked] },
+      receipts: { none: { userId, hiddenAt: { not: null } } },
+    },
+    select: { interactiveTargetId: true },
+  });
+  if (!message?.interactiveTargetId) throw Error('NOT_FOUND');
+  return enterFromChat(tx, userId, message.interactiveTargetId);
 }

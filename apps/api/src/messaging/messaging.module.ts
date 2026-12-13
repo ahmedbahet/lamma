@@ -18,12 +18,19 @@ import {
   messagePageQuery,
   messageRequestIntent,
   messageSend,
+  invitationRoom,
+  forwardMessage,
+  chatSearchQuery,
+  chatSearchPage,
+  messageReport,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
-import { sendMessage } from './messaging.repository';
+import { sendMessage, joinChatInvitation } from './messaging.repository';
 import { recoverMessages } from './recovery.repository';
+import { forwardFromHistory, searchHistory } from './history.repository';
+import { reportMessage } from './reports.repository';
 import { respondToRequest } from './requests.repository';
 import { acknowledge, changeMessage, preferences } from './actions.repository';
 import { RiskRepository } from '../auth/risk.repository';
@@ -174,6 +181,63 @@ class MessagingController {
         sendMessage(tx, actor, id, input),
       );
       return messageAck.parse(ack);
+    });
+  }
+
+  @Post(':id/messages/:messageId/join')
+  join(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      validated(empty, req.body);
+      const id = validated(chatId, req.params.id);
+      const messageId = validated(chatId, req.params.messageId);
+      return invitationRoom.parse(
+        await this.sessions.repo.db.$transaction((tx) =>
+          joinChatInvitation(tx, actor, id, messageId),
+        ),
+      );
+    });
+  }
+
+  @Post(':id/search')
+  search(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const input = validated(chatSearchQuery, req.body);
+      return chatSearchPage.parse(
+        await this.sessions.repo.db.$transaction((tx) => searchHistory(tx, actor, id, input)),
+      );
+    });
+  }
+
+  @Post(':id/messages/:messageId/forward')
+  forward(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const messageId = validated(chatId, req.params.messageId);
+      const input = validated(forwardMessage, req.body);
+      return messageAck.parse(
+        await this.sessions.repo.db.$transaction((tx) =>
+          forwardFromHistory(tx, actor, id, messageId, input),
+        ),
+      );
+    });
+  }
+
+  @Post(':id/messages/:messageId/report')
+  report(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const messageId = validated(chatId, req.params.messageId);
+      const input = validated(messageReport, req.body);
+      return chatDone.parse(
+        await this.sessions.repo.db.$transaction((tx) =>
+          reportMessage(tx, actor, id, messageId, input),
+        ),
+      );
     });
   }
 }
