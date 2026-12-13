@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assetId, variant } from './media';
-import { operation } from './profiles';
+import { paginated, pageParameters } from './pagination';
+import { operation, empty } from './profiles';
 
 export const storyId = z.uuidv7();
 export const storyAudience = z.enum(['EVERYONE', 'FRIENDS', 'CLOSE_FRIENDS', 'CUSTOM']);
@@ -32,7 +33,15 @@ export type StoryCard = z.infer<typeof storyCard>;
 export const storyIdParam = [
   { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(storyId) },
 ];
+export const storyPage = paginated(storyCard);
+export const storyDone = z.strictObject({ ok: z.literal(true) });
 export const storyPaths = {
+  '/api/v1/stories/archive': {
+    get: { ...operation('storyArchive', storyPage), parameters: pageParameters },
+  },
+  '/api/v1/stories/{id}/delete': {
+    post: { ...operation('deleteStory', storyDone, empty), parameters: storyIdParam },
+  },
   '/api/v1/stories/{id}': {
     get: { ...operation('getStory', storyCard), parameters: storyIdParam },
   },

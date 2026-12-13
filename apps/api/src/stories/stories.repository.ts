@@ -1,7 +1,7 @@
 import type { Transaction } from '@lamma/database';
-import { storyCard } from '@lamma/validation';
+import { storyCard, type PageQuery } from '@lamma/validation';
 import { actor, areFriends } from '../profiles/profiles.repository';
-import { allows } from '@lamma/permissions';
+import { allows, mayUseFeature } from '@lamma/permissions';
 import { storyDeadline } from './stories.policy';
 
 export async function readStory(db: Transaction, viewerId: string, id: string) {
@@ -59,4 +59,50 @@ export async function readStory(db: Transaction, viewerId: string, id: string) {
     media: media?.state === 'READY' ? { id: media.id, variant: media.video ? 'video' : 'display' } : null,
   });
   return { card, deadline };
+}
+
+export async function archive(db: Transaction, ownerId: string, query: PageQuery) {
+  if (!mayUseFeature(await actor(db, ownerId), 'stories')) throw Error('DENIED');
+  const now = new Date();
+  const anchor = query.cursor
+    ? await db.story.findFirst({
+        where: { id: query.cursor, ownerId }, select: { id: true, publishedAt: true },
+      })
+    : null;
+  if (query.cursor && !anchor) throw Error('NOT_FOUND');
+  const rows = await db.story.findMany({
+    where: {
+      ownerId,
+      expiresAt: { lte: now },
+      deleteAt: { gt: now },
+      deletedAt: null,
+      ...(anchor && { OR: [
+        { publishedAt: { lt: anchor.publishedAt } },
+        { publishedAt: anchor.publishedAt, id: { lt: anchor.id } },
+      ] }),
+    },
+    orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+    take: query.limit + 1,
+    select: { id: true },
+  });
+  const items = await Promise.all(
+    rows.slice(0, query.limit).map(async ({ id }) => {
+      try {
+        return (await readStory(db, ownerId, id)).card;
+      } catch (error) {
+        if (error instanceof Error && error.message === 'NOT_FOUND') return null;
+        throw error;
+      }
+    }),
+  );
+  return {
+    items: items.filter((item) => item !== null),
+    nextCursor: rows.length > query.limit ? rows[query.limit - 1]?.id ?? null : null,
+  };
+}
+
+export async function deleteStory(db: Transaction, ownerId: string, id: string) {
+  const subject = await actor(db, ownerId);
+  if (!allows(subject, 'edit', { ownerId, blocked: false })) throw Error('DENIED');
+  await db.story.updateMany({ where: { id, ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
 }

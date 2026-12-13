@@ -70,6 +70,18 @@ export function storage() {
       if (n !== b.length) throw Error('INVALID_INPUT');
       return b;
     },
+    async list(prefix: string) {
+      const target = new URL('/' + e.STORAGE_BUCKET, e.STORAGE_ENDPOINT);
+      target.search = new URLSearchParams({
+        'list-type': '2', 'encoding-type': 'url', prefix,
+      }).toString();
+      const response = await client.fetch(target, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw Error('UNAVAILABLE');
+      const xml = await response.text();
+      if (!xml.includes('<ListBucketResult') || !xml.includes('<IsTruncated>false</IsTruncated>'))
+        throw Error('UNAVAILABLE');
+      return [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((entry) => decodeURIComponent(entry[1]!));
+    },
     put: (key: string, body: Buffer) => send(key, 'PUT', body),
     remove: (key: string) => send(key, 'DELETE'),
   };
