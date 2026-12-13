@@ -1,0 +1,55 @@
+enum CallMode {
+  AUDIO
+  VIDEO
+}
+
+enum CallState {
+  RINGING
+  ACTIVE
+  DECLINED
+  MISSED
+  ENDED
+}
+
+enum CallParticipantState {
+  INVITED
+  ACCEPTED
+  DECLINED
+  MISSED
+  LEFT
+}
+
+model Call {
+  id String @id @default(uuid(7)) @db.Uuid
+  initiatorId String @map("initiator_id") @db.Uuid
+  initiator User @relation(fields: [initiatorId], references: [id], onDelete: Cascade)
+  clientId String @map("client_id") @db.Uuid
+  mode CallMode
+  state CallState @default(RINGING)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  ringUntil DateTime @map("ring_until") @db.Timestamptz(3)
+  connectedAt DateTime? @map("connected_at") @db.Timestamptz(3)
+  endedAt DateTime? @map("ended_at") @db.Timestamptz(3)
+  participants CallParticipant[]
+
+  @@unique([initiatorId, clientId])
+  // Finds outstanding invitations for expiry.
+  @@index([state, ringUntil])
+  @@map("calls")
+}
+
+model CallParticipant {
+  callId String @map("call_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  position Int
+  state CallParticipantState @default(INVITED)
+  answeredAt DateTime? @map("answered_at") @db.Timestamptz(3)
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([callId, userId])
+  @@unique([callId, position])
+  // Reads invitations and call history for one account.
+  @@index([userId, state, callId])
+  @@map("call_participants")
+}

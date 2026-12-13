@@ -8,6 +8,9 @@ import { GamesModule } from './games/games.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StreamModule } from './stream/stream.module';
 import { HomeModule } from './home/home.module';
+import { LiveKitModule } from './livekit/livekit.module';
+import { SocialRoomsModule } from './social-rooms/social-rooms.module';
+import { CallsModule } from './calls/calls.module';
 import { StoriesModule } from './stories/stories.module';
 import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -16,6 +19,7 @@ import 'reflect-metadata';
 import { AuthModule } from './auth/auth.module';
 import { Controller, Get, Header, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { environment } from '@lamma/config';
 @Controller()
 class HealthController {
@@ -40,13 +44,20 @@ class HealthController {
     MediaModule,
     StoriesModule,
     HomeModule,
+    LiveKitModule,
+    SocialRoomsModule,
+    CallsModule,
     StreamModule,
     NotificationsModule,
   ],
 })
 class ApiModule {}
 export async function createApi() {
-  const app = await NestFactory.create(ApiModule, { rawBody: true, logger: ['error', 'warn'] });
+  const app = await NestFactory.create<NestExpressApplication>(ApiModule, {
+    rawBody: true,
+    logger: ['error', 'warn'],
+  });
+  app.useBodyParser('json', { type: ['application/json', 'application/webhook+json'] });
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
   return app;
 }

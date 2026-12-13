@@ -1,0 +1,137 @@
+enum SocialRoomKind {
+  PUBLIC
+  FRIENDS
+  PRIVATE
+  COMMUNITY
+  UNIVERSITY
+  GAME
+  DISCUSSION
+  SCHEDULED
+  SPEED_DATING
+}
+
+enum SocialRoomAccessRole {
+  HOST
+  CO_HOST
+  MODERATOR
+  SPEAKER
+  LISTENER
+}
+
+model SocialRoom {
+  id String @id @default(uuid(7)) @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner User @relation(fields: [ownerId], references: [id])
+  createdById String @map("created_by_id") @db.Uuid
+  createdBy User @relation("SocialRoomCreator", fields: [createdById], references: [id])
+  clientId String @map("client_id") @db.Uuid
+  communityId String? @map("community_id") @db.Uuid
+  community Community? @relation(fields: [communityId], references: [id])
+  kind SocialRoomKind
+  title String @db.VarChar(80)
+  description String @db.VarChar(500)
+  language String @db.VarChar(12)
+  locked Boolean @default(false)
+  chatEnabled Boolean @default(true) @map("chat_enabled")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  endedAt DateTime? @map("ended_at") @db.Timestamptz(3)
+  members SocialRoomMember[]
+  bans SocialRoomBan[]
+  events SocialRoomEvent[]
+  reports SocialRoomReport[]
+  schedule SocialRoomSchedule?
+
+  @@unique([createdById, clientId])
+  // Lists open rooms in UUIDv7 order.
+  @@index([endedAt, id])
+  @@map("social_rooms")
+}
+
+model SocialRoomMember {
+  roomId String @map("room_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  room SocialRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role SocialRoomRole?
+  speakingRequest SocialRoomSpeakingRequest?
+  invitedAt DateTime? @map("invited_at") @db.Timestamptz(3)
+  registeredAt DateTime? @map("registered_at") @db.Timestamptz(3)
+  joinedAt DateTime? @map("joined_at") @db.Timestamptz(3)
+  leftAt DateTime? @map("left_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId])
+  // Looks up a member's own room history.
+  @@index([userId, roomId])
+  @@map("social_room_members")
+}
+
+model SocialRoomRole {
+  roomId String @map("room_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  member SocialRoomMember @relation(fields: [roomId, userId], references: [roomId, userId], onDelete: Cascade)
+  access SocialRoomAccessRole
+
+  @@id([roomId, userId])
+  @@map("social_room_roles")
+}
+
+model SocialRoomSpeakingRequest {
+  roomId String @map("room_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  member SocialRoomMember @relation(fields: [roomId, userId], references: [roomId, userId], onDelete: Cascade)
+  requestedAt DateTime @default(now()) @map("requested_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId])
+  @@map("room_speaking_requests")
+}
+
+model SocialRoomBan {
+  roomId String @map("room_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  room SocialRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId])
+  @@map("room_bans")
+}
+
+model SocialRoomEvent {
+  id String @id @default(uuid(7)) @db.Uuid
+  roomId String @map("room_id") @db.Uuid
+  room SocialRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  actorId String @map("actor_id") @db.Uuid
+  clientId String? @map("client_id") @db.Uuid
+  kind String @db.VarChar(32)
+  encryptedText Bytes? @map("encrypted_text")
+  reaction String? @db.VarChar(8)
+  targetId String? @map("target_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Returns room activity in order.
+  @@index([roomId, id])
+  @@unique([roomId, actorId, clientId])
+  @@map("room_events")
+}
+
+model SocialRoomReport {
+  roomId String @map("room_id") @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  room SocialRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  reason String @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([roomId, reporterId])
+  @@map("room_reports")
+}
+
+model SocialRoomSchedule {
+  roomId String @id @map("room_id") @db.Uuid
+  room SocialRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  startsAt DateTime @map("starts_at") @db.Timestamptz(3)
+
+  // Finds upcoming rooms by scheduled start.
+  @@index([startsAt])
+  @@map("room_schedules")
+}

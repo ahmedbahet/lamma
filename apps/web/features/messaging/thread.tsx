@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { LocaleContext } from '../shell';
+import { CallLauncher } from '../live/calls';
 import { useGameSocket, useSocketEvent } from '../realtime/provider';
 import {
   Avatar,
@@ -170,6 +171,11 @@ function Conversation({
           </div>
         </div>
       </header>
+      {!locked && (
+        <CallLauncher
+          people={chat.peer ? [chat.peer] : chat.members.filter(({ id }) => id !== chat.viewerId)}
+        />
+      )}
       {!locked && <ChatSettings chat={chat} run={action.mutate} disabled={disabled} />}
       {!locked && <HistorySearch id={id} disabled={disabled} />}
       {!locked && forwarding && (

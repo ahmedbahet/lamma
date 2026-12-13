@@ -17,6 +17,7 @@ import {
 } from '@lamma/validation';
 import { Button, Card, EmptyState, ErrorState, Input, Toast } from '@lamma/ui';
 import { LocaleContext, Placeholder } from '../shell';
+import { useLiveCopy, useLiveFeatures } from '../live/common';
 import { MoreStories, StoryProvider, StoryState, useStoryCopy } from '../stories/common';
 import './home.css';
 
@@ -45,6 +46,8 @@ export function HomePage() {
 function Home() {
   const { locale, copy: c, game } = useHomeCopy();
   const s = useStoryCopy();
+  const l = useLiveCopy();
+  const { voice_rooms: roomsEnabled } = useLiveFeatures();
   const q = useQuery({
     queryKey: ['home', 'overview'],
     queryFn: home.overview,
@@ -140,10 +143,27 @@ function Home() {
                   </ul>
                 )}
               </Card>
-              <Card>
-                <h2>{c.live}</h2>
-                <EmptyState>{c.noLive}</EmptyState>
-              </Card>
+              {roomsEnabled && (
+                <Card>
+                  <div className="home-row">
+                    <h2>{c.live}</h2>
+                    <Link href="/rooms">{l.rooms}</Link>
+                  </div>
+                  {data.liveRooms.length ? (
+                    <ul className="home-list">
+                      {data.liveRooms.map(({ id, title }) => (
+                        <li key={id}>
+                          <Link href={'/rooms/' + id}>
+                            <bdi>{title}</bdi>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <EmptyState>{c.noLive}</EmptyState>
+                  )}
+                </Card>
+              )}
               {featured(c.challenges, data.dailyChallenges, c.noChallenges)}
             </div>
             <Card>

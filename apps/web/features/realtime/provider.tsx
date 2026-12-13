@@ -11,6 +11,7 @@ import {
   chatTyping,
   durableEvent,
   presenceChanged,
+  roomActivityChanged,
   type EventEnvelope,
 } from '@lamma/event-contracts';
 import { notices } from '@lamma/api-client';
@@ -103,12 +104,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           ? presenceChanged
           : name === events.chatTyping
             ? chatTyping
-            : durableEvent;
+            : name === events.roomActivityChanged
+              ? roomActivityChanged
+              : durableEvent;
       const result = schema.safeParse(raw);
       if (!result.success || name !== result.data.eventType) return;
       if (
         result.data.eventType === events.presenceChanged ||
-        result.data.eventType === events.chatTyping
+        result.data.eventType === events.chatTyping ||
+        result.data.eventType === events.roomActivityChanged
       )
         send(result.data);
       else void stream.live(result.data).catch(sync);

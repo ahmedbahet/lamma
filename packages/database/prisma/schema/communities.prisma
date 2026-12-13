@@ -20,6 +20,7 @@ enum CommunityPostKind {
  GAME_INVITE
 }
 model Community {
+ socialRooms SocialRoom[]
  id String @id @default(uuid(7)) @db.Uuid
  creatorId String @map("creator_id") @db.Uuid
  requestId String @map("request_id") @db.Uuid

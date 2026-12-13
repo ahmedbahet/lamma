@@ -1,0 +1,17 @@
+{
+  "name": "@lamma/livekit",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./control": "./src/control.ts"
+  },
+  "scripts": {
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "@lamma/database": "workspace:*",
+    "@lamma/event-contracts": "workspace:*",
+    "livekit-server-sdk": "2.20.2"
+  }
+}

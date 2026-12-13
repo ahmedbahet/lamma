@@ -8,12 +8,27 @@ export const events = {
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',
   chatChanged: 'chat.changed',
+  mediaControlRequested: 'media.control.requested',
+  roomActivitySubmit: 'room.activity.submit',
+  roomActivityChanged: 'room.activity.changed',
+  callChanged: 'call.changed',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
   foundationPing: 'foundation.ping',
   pageViewed: 'navigation.page_viewed',
 } as const;
+
+const mediaRoomName = z.string().regex(/^(room|call)-[0-9a-f-]{36}$/);
+export const mediaControl = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('close'), room: mediaRoomName }),
+  z.strictObject({
+    op: z.enum(['remove', 'mute', 'publishAudio']),
+    room: mediaRoomName,
+    identity: z.uuidv7(),
+  }),
+]);
+export type MediaControl = z.infer<typeof mediaControl>;
 export const eventEnvelope = z.strictObject({
   eventId: z.uuidv7(),
   eventType: z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
@@ -24,6 +39,30 @@ export const eventEnvelope = z.strictObject({
   sequence: z.int().nonnegative().optional(),
   payload: z.json(),
 });
+export const roomReaction = z.enum(['❤️', '😂', '🔥', '👏']);
+export const roomActivityContent = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('TEXT'), text: z.string().trim().min(1).max(500) }),
+  z.strictObject({ kind: z.literal('REACTION'), reaction: roomReaction }),
+  z.strictObject({ kind: z.literal('GAME_INVITE'), gameRoomId: z.uuidv7() }),
+]);
+export const roomActivitySubmit = z.strictObject({
+  roomId: z.uuidv7(),
+  clientId: z.uuidv7(),
+  content: roomActivityContent,
+});
+export type RoomActivityIntent = z.output<typeof roomActivitySubmit>;
+export const roomActivityChanged = eventEnvelope.extend({
+  eventType: z.literal(events.roomActivityChanged),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
+export const roomActivityAck = z.discriminatedUnion('ok', [
+  z.strictObject({ ok: z.literal(true), id: z.uuidv7() }),
+  z.strictObject({
+    ok: z.literal(false),
+    code: z.enum(['INVALID_INPUT', 'DENIED', 'RATE_LIMITED', 'UNAVAILABLE']),
+  }),
+]);
 export const gameChannel = 'lamma:game:events';
 export const gameMetrics = {
   opened: 'invite_opened',
@@ -121,10 +160,16 @@ export const chatTyping = eventEnvelope.extend({
   schemaVersion: z.literal(1),
   payload: z.strictObject({ userId: z.uuidv7(), expiresAt: z.iso.datetime() }),
 });
+export const callChanged = eventEnvelope.extend({
+  eventType: z.literal(events.callChanged),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
 export const durableEvent = z.discriminatedUnion('eventType', [
   loginEvent.extend({ sequence: z.int().positive() }),
   notificationCreated.extend({ sequence: z.int().positive() }),
   chatChanged.extend({ sequence: z.int().positive() }),
+  callChanged.extend({ sequence: z.int().positive() }),
 ]);
 export type DurableEvent = z.infer<typeof durableEvent>;
 export const verificationUpdated = eventEnvelope.extend({

@@ -1,7 +1,9 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { featureEnabled } from '@lamma/config';
 import { Redis } from 'ioredis';
 import { SessionService } from '../auth/session.service';
 import { overview } from './home.repository';
+import { listRooms } from '../social-rooms/social-rooms.repository';
 
 export function presenceConnection(url: string) {
   const cache = new Redis(url, {
@@ -28,7 +30,11 @@ export class HomeService implements OnModuleDestroy {
   }
 
   async overview(viewer: string) {
-    const { friends, ...data } = await overview(this.sessions.repo.db, viewer);
+    const db = this.sessions.repo.db;
+    const [{ friends, ...data }, rooms] = await Promise.all([
+      overview(db, viewer),
+      featureEnabled('voice_rooms') ? listRooms(db, viewer, { limit: 4 }, 'live') : null,
+    ]);
     const scores = friends.length
       ? await this.cache
           ?.zmscore('presence:expiry', ...friends.map(({ id }) => id))
@@ -38,7 +44,7 @@ export class HomeService implements OnModuleDestroy {
     return {
       ...data,
       onlineFriends: friends.filter((_, i) => Number(scores?.[i]) > now).slice(0, 20),
-      liveRooms: [],
+      liveRooms: rooms?.items.map(({ id, title }) => ({ id, title })) ?? [],
       dailyChallenges: [],
     };
   }

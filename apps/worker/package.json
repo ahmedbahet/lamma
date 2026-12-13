@@ -10,9 +10,11 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@lamma/api": "workspace:*",
     "@lamma/config": "workspace:*",
     "@lamma/database": "workspace:*",
     "@lamma/event-contracts": "workspace:*",
+    "@lamma/livekit": "workspace:*",
     "@lamma/observability": "workspace:*",
     "@lamma/permissions": "workspace:*",
     "@lamma/validation": "workspace:*",

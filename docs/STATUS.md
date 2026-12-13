@@ -22,7 +22,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P11 | Messaging core | DONE_WITH_ISSUES | Acceptance passed. Production key and image review remain open. [PR #13](https://github.com/ahmedbahet/lamma/pull/13) |
 | P12 | Chat media, voice notes, search and invites | DONE_WITH_ISSUES | Acceptance passed. Production media scanning and moderation remain open. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
 | P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
-| P14 | Social rooms and calls | TODO | |
+| P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
 | P15 | Battles and tournaments | TODO | |
 | P16 | XP, wallet, store | TODO | |
 | P17 | Payments and Lamma Plus | TODO | |
@@ -35,6 +35,24 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 None.
+
+## P14 completed steps
+
+- [x] 1. LiveKit integration package with scoped, short-lived tokens, webhook receiver and participant removal. — Added the server SDK for signed grants, webhook verification and revocation. Local token and webhook tests passed. CI verified the signed HTTP receiver and Compose startup.
+- [x] 2. Social rooms with members, roles, speaking requests, bans, events, schedules and eligible room types. — Added admissible room types, invitations, registration, discovery, history and reporting. Three focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. CI covers PostgreSQL idempotency and access checks.
+- [x] 3. Host controls including speaker approval, mute, removal, bans, locks, ownership transfer, games and ending rooms. — Added role-checked controls and retried media commands through the outbox. Eight focused tests, lint, typecheck and OpenAPI generation passed. [CI](https://github.com/ahmedbahet/lamma/actions/runs/49076890519) passed live disconnection and old-token replay rejection.
+- [x] 4. Room chat, reactions and game invites over Socket.IO. — Validated authenticated socket intents and added encrypted, deduplicated recovery scoped to the current membership. Five focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. Socket delivery is covered in CI.
+- [x] 5. Direct and group call lifecycle with ringing, missed calls, scoped media and block enforcement. — Added the 30-second invitation window, explicit consent and transactional media teardown. Two focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. Device controls and the two-browser journey are in step 6.
+- [x] 6. Localized rooms and calls screens and the Home live-now slot. — Added the browser SDK for explicit device controls, mute state and reconnection. Local UI tests, focused lint and typecheck passed. The first CI browser run exposed missing web proxy routes. Both routes are now present and the journeys assert HTTP responses before navigation.
+- [x] 7. Development and production feature flag coverage. — Shared flags gate API, Socket.IO, worker and browser entry points. Calls and voice rooms default on in development. Four focused tests, lint and typecheck passed. Production calls, voice rooms, dating and payments remain off.
+
+## P14 acceptance
+
+- Private CI on `3a7eafd` passed lint, typecheck, 216 unit tests, 70 Docker integration tests, nine service health checks, 35 Playwright journeys and all nine app builds. Local Node 24 lint, typecheck, 214 unit tests and all nine app builds passed. Two unit tests skipped locally ran in CI. [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/49080828751)
+- The LiveKit dev server disconnected a banned participant and rejected an unexpired token issued before the ban. The API refused to issue a fresh grant. Tests also verified role limits, exact webhook signature validation and concurrent receipt deduplication.
+- Two separate Arabic mobile browser sessions connected after consent, started with their microphones off, synchronized microphone state and ended together when the recipient hung up. Integration tests covered blocks and missed calls. Validation tests covered the eight-participant limit. The Home journey joined a live room as a listener, delivered room chat over Socket.IO and observed the host end the room.
+- The first browser run exposed missing Next.js API rewrites. Both targeted journeys and the full suite passed after the routes were added. [First browser run](https://github.com/ahmedbahet/lamma/actions/runs/49079840778)
+- Production calls, voice rooms, dating and payments are off. Production LiveKit/TURN hosting and Egyptian telecom review are open. Speed dating requires P18 eligibility and review. [Media access decisions](decisions/0024-livekit-media.md) · [Call lifecycle decisions](decisions/0025-calls.md)
 
 ## P13 completed steps
 

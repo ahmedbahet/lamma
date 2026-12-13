@@ -43,6 +43,10 @@ import { storyPaths } from './stories';
 export * from './stories';
 import { homePaths } from './home';
 export * from './home';
+import { socialRoomPaths } from './social-rooms';
+export * from './social-rooms';
+import { callPaths } from './calls';
+export * from './calls';
 export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
@@ -62,6 +66,8 @@ export const openApi = {
     ...deliveryPaths,
     ...storyPaths,
     ...homePaths,
+    ...socialRoomPaths,
+    ...callPaths,
     '/health': {
       get: {
         operationId: 'health',
