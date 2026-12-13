@@ -10,6 +10,7 @@ import { StreamModule } from './stream/stream.module';
 import { HomeModule } from './home/home.module';
 import { LiveKitModule } from './livekit/livekit.module';
 import { SocialRoomsModule } from './social-rooms/social-rooms.module';
+import { CallsModule } from './calls/calls.module';
 import { StoriesModule } from './stories/stories.module';
 import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -45,6 +46,7 @@ class HealthController {
     HomeModule,
     LiveKitModule,
     SocialRoomsModule,
+    CallsModule,
     StreamModule,
     NotificationsModule,
   ],

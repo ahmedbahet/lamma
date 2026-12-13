@@ -24,6 +24,8 @@ enum IdentityKind {
 }
 
 model User {
+  initiatedCalls Call[]
+  callParticipations CallParticipant[]
   socialRooms SocialRoom[]
   createdSocialRooms SocialRoom[] @relation("SocialRoomCreator")
   socialRoomMemberships SocialRoomMember[]

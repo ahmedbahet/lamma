@@ -27,6 +27,7 @@ export async function publishStream(
           events.notificationCreated,
           events.notificationRequested,
           events.chatChanged,
+          events.callChanged,
         ],
       },
       aggregateId: recipient,

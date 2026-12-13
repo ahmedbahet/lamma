@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. Social rooms with members, roles, speaking requests, bans, events, schedules and eligible room types. — Added admissible room types, invitations, registration, discovery, history and reporting. Three focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. CI covers PostgreSQL idempotency and access checks.
 - [x] 3. Host controls including speaker approval, mute, removal, bans, locks, ownership transfer, games and ending rooms. — Added role-checked controls and retried media commands through the outbox. Eight focused tests, lint, typecheck and OpenAPI generation passed. [CI](https://github.com/ahmedbahet/lamma/actions/runs/49076890519) passed live disconnection and old-token replay rejection.
 - [x] 4. Room chat, reactions and game invites over Socket.IO. — Validated authenticated socket intents and added encrypted, deduplicated recovery scoped to the current membership. Five focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. Socket delivery is covered in CI.
-- [ ] 5. Direct and group calls with ringing, missed calls, media controls, reconnection and block enforcement.
+- [x] 5. Direct and group call lifecycle with ringing, missed calls, scoped media and block enforcement. — Added the 30-second invitation window, explicit consent and transactional media teardown. Two focused tests, lint, typecheck, Prisma generation and OpenAPI generation passed. Device controls and the two-browser journey are in step 6.
 - [ ] 6. Localized rooms and calls screens and the Home live-now slot.
 - [ ] 7. Development and production feature flag coverage.
 

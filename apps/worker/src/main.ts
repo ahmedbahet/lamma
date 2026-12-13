@@ -8,6 +8,7 @@ import { startWorker } from './queue';
 import { LiveKit } from '@lamma/livekit';
 import { publishMediaControls } from '@lamma/livekit/control';
 import { log } from '@lamma/observability';
+import { maintainCalls } from '@lamma/api/calls';
 const env = environment('worker');
 if (!env.REDIS_QUEUE_URL || !env.DATABASE_URL) throw Error('Queue and database URLs are required');
 const db = database(env.DATABASE_URL);
@@ -23,8 +24,9 @@ let mediaPoll: Promise<unknown> | undefined;
 const mediaTimer =
   media &&
   setInterval(() => {
-    mediaPoll ??= publishMediaControls(db, media)
-        .catch(() => log('publish_failed'))
+    mediaPoll ??= maintainCalls(db)
+      .then(() => publishMediaControls(db, media))
+      .catch(() => log('publish_failed'))
       .finally(() => {
         mediaPoll = undefined;
       });

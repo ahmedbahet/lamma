@@ -11,6 +11,7 @@ export const events = {
   mediaControlRequested: 'media.control.requested',
   roomActivitySubmit: 'room.activity.submit',
   roomActivityChanged: 'room.activity.changed',
+  callChanged: 'call.changed',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
@@ -159,10 +160,16 @@ export const chatTyping = eventEnvelope.extend({
   schemaVersion: z.literal(1),
   payload: z.strictObject({ userId: z.uuidv7(), expiresAt: z.iso.datetime() }),
 });
+export const callChanged = eventEnvelope.extend({
+  eventType: z.literal(events.callChanged),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
 export const durableEvent = z.discriminatedUnion('eventType', [
   loginEvent.extend({ sequence: z.int().positive() }),
   notificationCreated.extend({ sequence: z.int().positive() }),
   chatChanged.extend({ sequence: z.int().positive() }),
+  callChanged.extend({ sequence: z.int().positive() }),
 ]);
 export type DurableEvent = z.infer<typeof durableEvent>;
 export const verificationUpdated = eventEnvelope.extend({

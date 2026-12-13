@@ -109,6 +109,14 @@ export function canModerateRoomMember(actorRole: string, targetRole: string) {
     rank.indexOf(actorRole) > rank.indexOf(targetRole)
   );
 }
+
+export function canAccessCall(actor: Subject, participantId: string | undefined, blocked: boolean) {
+  return actor.id === participantId && !blocked && mayUseFeature(actor, 'calls');
+}
+
+export function canJoinCallMedia(callState: string, participation: string) {
+  return callState === 'ACTIVE' && participation === 'ACCEPTED';
+}
 export function allows(actor: Subject, action: Action, r: Resource) {
   if (!actor.id || !r.ownerId || r.blocked || !mayUseFeature(actor, action)) return false;
   const self = ownsResource(actor.id, r.ownerId);

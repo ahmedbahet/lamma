@@ -284,6 +284,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@lamma/api':
+        specifier: workspace:*
+        version: link:../api
       '@lamma/config':
         specifier: workspace:*
         version: link:../../packages/config

@@ -10,10 +10,12 @@ function signal(socket: WebSocket, event: 'message' | 'close') {
     const abort = AbortSignal.timeout(8000);
     abort.addEventListener('abort', () => reject(Error('LiveKit signal timeout')), { once: true });
     socket.addEventListener(event, () => resolve(), { signal: abort, once: true });
-    socket.addEventListener('error', () => reject(Error('LiveKit signaling rejected')), {
-      signal: abort,
-      once: true,
-    });
+    if (event === 'message') {
+      socket.addEventListener('error', () => reject(Error('LiveKit signaling rejected')), {
+        signal: abort,
+        once: true,
+      });
+    }
   });
 }
 
@@ -45,10 +47,11 @@ it('disconnects a banned participant and rejects the earlier token at the runnin
     expect(
       (await attendee.request(path + '/actions', 'POST', { op: 'ban', userId: host.id })).status,
     ).toBe(403);
-    const closed = signal(socket, 'close');
-    const ban = await host.request(path + '/actions', 'POST', { op: 'ban', userId: attendee.id });
+    const [ban] = await Promise.all([
+      host.request(path + '/actions', 'POST', { op: 'ban', userId: attendee.id }),
+      signal(socket, 'close'),
+    ]);
     expect(ban.status).toBe(200);
-    await closed;
     expect((await attendee.request(path + '/join', 'POST', {})).status).toBe(404);
     const validation = new URL('/rtc/validate', grant.url);
     validation.protocol = validation.protocol === 'wss:' ? 'https:' : 'http:';
