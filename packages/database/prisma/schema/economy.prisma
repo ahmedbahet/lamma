@@ -24,6 +24,7 @@ model RewardRule {
   dailyLimit Int           @map("daily_limit")
   enabled    Boolean       @default(true)
   claims     RewardClaim[]
+  progressObjectives Mission[]
 
   @@map("reward_rules")
 }
@@ -46,6 +47,32 @@ model RewardClaim {
   // Daily account, rule and repeated-roster caps.
   @@index([userId, activityDay, ruleCode])
   @@map("reward_claims")
+}
+
+model Mission {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  code      String        @unique
+  kind      String
+  ruleCode  String?       @map("progress_rule_code")
+  progressRule RewardRule? @relation(fields: [ruleCode], references: [code], onDelete: Restrict)
+  goal      Int
+  enabled   Boolean       @default(true)
+  claims    UserMission[]
+
+  @@map("missions")
+}
+
+model UserMission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missionId   String   @map("mission_id") @db.Uuid
+  mission     Mission  @relation(fields: [missionId], references: [id])
+  period      String
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  @@unique([userId, missionId, period])
+  @@map("user_missions")
 }
 
 enum WalletReason {

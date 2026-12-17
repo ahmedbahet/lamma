@@ -1,6 +1,35 @@
 import { randomUUIDv7 } from 'node:crypto';
 import type { Transaction, WalletCurrency, WalletReason } from '@lamma/database';
 import { events } from '@lamma/event-contracts';
+import type { PageQuery } from '@lamma/validation';
+
+export async function readBalances(tx: Transaction, userId: string) {
+  const rows = await tx.wallet.findMany({
+    where: { userId },
+    select: { currency: true, balance: true },
+  });
+  return {
+    earnedCoins: rows.find(({ currency }) => currency === 'EARNED_COINS')?.balance ?? 0,
+    purchasedCredits: rows.find(({ currency }) => currency === 'PURCHASED_CREDITS')?.balance ?? 0,
+  };
+}
+
+export async function readWalletHistory(
+  tx: Transaction,
+  userId: string,
+  { cursor, limit }: PageQuery,
+) {
+  const rows = await tx.walletTransaction.findMany({
+    where: { wallet: { userId }, id: cursor ? { lt: cursor } : undefined },
+    orderBy: { id: 'desc' },
+    take: limit + 1,
+    select: { id: true, currency: true, amount: true, reason: true, createdAt: true },
+  });
+  return {
+    items: rows.slice(0, limit).map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+    nextCursor: rows.length > limit ? (rows[limit - 1]?.id ?? null) : null,
+  };
+}
 
 type Movement = {
   currency: WalletCurrency;

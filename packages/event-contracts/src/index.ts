@@ -14,6 +14,7 @@ export const events = {
   roomActivityChanged: 'room.activity.changed',
   callChanged: 'call.changed',
   walletUpdated: 'wallet.updated',
+  objectiveClaimed: 'reward.objective.claimed',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
@@ -178,6 +179,12 @@ export const walletUpdated = eventEnvelope.extend({
   payload: z.strictObject({}),
 });
 export const durableEvent = z.discriminatedUnion('eventType', [
+  eventEnvelope.extend({
+    eventType: z.literal(events.objectiveClaimed),
+    schemaVersion: z.literal(1),
+    payload: z.strictObject({}),
+    sequence: z.int().positive(),
+  }),
   walletUpdated.extend({ sequence: z.int().positive() }),
   loginEvent.extend({ sequence: z.int().positive() }),
   notificationCreated.extend({ sequence: z.int().positive() }),
