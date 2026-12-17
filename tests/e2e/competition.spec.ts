@@ -57,10 +57,16 @@ test('Arabic mobile competition screens create a team and join a ranked battle',
     expect(response.status()).toBe(200);
     roomId = (await response.json()).data.roomId;
     expect(roomId).toBeTruthy();
-    await expect(page.getByRole('link', { name: c.quickPlayMatched })).toBeVisible();
-    await page.getByRole('link', { name: c.quickPlayMatched }).click();
-    await expect(page).toHaveURL(/game-room\//);
-    await expect(page.getByRole('heading', { name: 'المواجهات', exact: true })).toBeVisible();
+    const entry = page.getByRole('link', { name: c.quickPlayMatched });
+    await expect(entry).toHaveAttribute('href', '/game-room/' + roomId);
+    const admission = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/api/v1/rooms/' + roomId && response.request().method() === 'GET',
+      { timeout: 45000 },
+    );
+    await entry.click();
+    expect((await admission).status()).toBe(200);
+    await expect(page).toHaveURL('http://127.0.0.1:3000/game-room/' + roomId, { timeout: 45000 });
+    await expect(page.getByRole('heading', { name: 'المواجهات', exact: true })).toBeVisible({ timeout: 30000 });
     await page.goto('/seasons');
     await expect(page.getByText('الموسم الحالي')).toBeVisible();
     await page.goto('/leaderboards');
