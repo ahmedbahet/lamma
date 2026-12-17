@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Separate earned-coin and purchased-credit wallets, immutable transactions, and atomic ledger updates. PostgreSQL migration and the focused ledger integration test passed, including competing debits, replay, reconciliation and private stream delivery. Focused lint and typecheck passed.
-- [ ] 2. XP events and versioned level curve.
+- [x] 2. XP events and versioned level curve. Added canonical XP source keys and profile progression. Focused curve test, PostgreSQL migration, lint and typecheck passed.
 - [ ] 3. Verified outbox rewards with daily caps, replay protection and anti-farming.
 - [ ] 4. Achievement and mission definitions, progress and claims.
 - [ ] 5. Versioned coin catalog, inventory, entitlements and restricted profile cosmetics.

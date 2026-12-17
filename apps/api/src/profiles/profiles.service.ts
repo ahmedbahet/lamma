@@ -3,6 +3,7 @@ import { profileView, type ProfilePatch } from '@lamma/validation';
 import type { Transaction } from '@lamma/database';
 import { actor, areFriends, readProfile, updateProfile } from './profiles.repository';
 import { access } from './profiles.policy';
+import { experience } from '../economy/xp.repository';
 export function age(birth: Date, now = new Date()) {
   return (
     now.getUTCFullYear() -
@@ -31,6 +32,7 @@ export async function profile(
   if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const self = p.userId === id;
   const { bio, city, gender, interests, title } = p;
+  const progression = await experience(db, p.userId, p.statistics?.xp ?? 0);
   const values = {
     bio,
     city,
@@ -43,8 +45,8 @@ export async function profile(
     friends: p.statistics?.friends ?? 0,
     games: p.statistics?.games ?? 0,
     wins: p.statistics?.wins ?? 0,
-    xp: p.statistics?.xp ?? 0,
-    level: p.statistics?.level ?? 1,
+    xp: progression.xp,
+    level: progression.level,
   };
   const visible = Object.fromEntries(
     Object.entries(values).filter(([key]) => access(a, p, key as keyof typeof values, friends)),

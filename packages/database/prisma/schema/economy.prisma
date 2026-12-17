@@ -3,6 +3,20 @@ enum WalletCurrency {
   PURCHASED_CREDITS
 }
 
+model XpEvent {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceId      String   @map("source_id") @db.Uuid
+  sourceEventId String   @map("source_event_id") @db.Uuid
+  amount        Int
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // A canonical source can grant XP once per user, even through a different outbox event.
+  @@unique([userId, sourceId])
+  @@map("xp_events")
+}
+
 enum WalletReason {
   REWARD
   PURCHASE

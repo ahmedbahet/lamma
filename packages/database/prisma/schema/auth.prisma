@@ -25,6 +25,7 @@ enum IdentityKind {
 
 model User {
   wallets Wallet[]
+  xpEvents XpEvent[]
   playerRatings PlayerRating[]
   ownedTeams Team[] @relation("CompetitiveTeamOwner")
   teamMemberships TeamMember[]
