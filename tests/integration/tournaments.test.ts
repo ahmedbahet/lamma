@@ -141,6 +141,8 @@ it('runs an eight-player single-elimination tournament with six live results and
       await f.db.tournament.delete({ where: { id: tournamentId } });
     }
     await f.db.outboxEvent.deleteMany({ where: { aggregateId: { in: [...matchIds, ...roomIds] } } });
+    await f.db.gameAnalytics.deleteMany({ where: { roomId: { in: [...roomIds] } } });
+    await f.db.gameMatch.deleteMany({ where: { roomId: { in: [...roomIds] } } });
     for (const roomId of roomIds) {
       const room = await f.db.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
       await f.db.gameRoom.delete({ where: { id: roomId } });
