@@ -140,6 +140,7 @@ model GameSnapshot {
 
 model GameResult {
   ratingHistory RatingHistory[]
+  riskSignals RiskSignal[]
  id String @id @default(uuid(7)) @db.Uuid
  matchId String @unique @db.Uuid @map("match_id")
  idempotencyKey String @unique @map("idempotency_key")

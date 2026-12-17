@@ -40,7 +40,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 4. Leaderboards in Redis sorted sets, rebuilt from Postgres. - Added revisioned Redis ladders with a PostgreSQL fallback, season reads and live profile privacy checks. Six focused tests, lint, typecheck and OpenAPI generation passed.
 - [x] 5. Battle modes: 1v1, 2v2, squad, friendly challenge, daily challenge; `teams`, `team_members`. - Added direct and team challenges, team consent, assigned seats and authoritative side scores. Focused unit test, lint, typecheck, Prisma and OpenAPI generation passed. Pairs HTTP journey is in CI.
 - [x] 6. Tournaments: single and double elimination, round robin, groups; registration, seeding, scheduling, forfeits, no-shows, disputes, audited result corrections; `tournaments`, entries, brackets, matches, `competitive_disputes`. - Added four bracket formats, registration, game-runtime results, forfeits and scoped audited review. Five bracket tests, lint, typecheck and OpenAPI generation passed. Included the room-kind migration for the two CI failures and the eight-player live acceptance test.
-- [ ] 7. Integrity signals: repeated-opponent and collusion flags into `risk_signals` (consumed in P19).
+- [x] 7. Integrity signals: repeated-opponent and collusion flags into `risk_signals` (consumed in P19). - Ranked results emit deduplicated review signals for repeated pairings and one-sided streaks. Focused unit test, Prisma generation, lint and typecheck passed.
 - [ ] 8. Screens: `/battles`, `/battles/ranked`, `/leaderboards`, `/tournaments`, `/tournaments/[id]`, `/teams`, `/seasons`.
 
 ## P14 completed steps

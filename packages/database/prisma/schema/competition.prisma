@@ -110,3 +110,18 @@ model BattleSeat {
   @@id([battleId, memberId])
   @@map("battle_seats")
 }
+model RiskSignal {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  kind        String
+  resultId    String     @map("result_id") @db.Uuid
+  result      GameResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  lowUserId   String     @map("low_user_id") @db.Uuid
+  highUserId  String     @map("high_user_id") @db.Uuid
+  sampleSize  Int        @map("sample_size")
+  observedAt  DateTime   @default(now()) @map("observed_at") @db.Timestamptz(3)
+
+  @@unique([resultId, kind])
+  // Scan a signal category by time during staff review.
+  @@index([kind, observedAt])
+  @@map("risk_signals")
+}

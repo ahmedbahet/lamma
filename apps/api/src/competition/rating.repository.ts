@@ -1,5 +1,6 @@
 import type { Transaction } from '@lamma/database';
 import { matchResults } from '@lamma/validation';
+import { recordIntegrity } from './integrity.repository';
 import { elo } from './rating';
 
 export async function applyRankedResult(tx: Transaction, matchId: string) {
@@ -59,5 +60,6 @@ export async function applyRankedResult(tx: Transaction, matchId: string) {
       update: { score: next },
     });
   }
+  await recordIntegrity(tx, result, first.userId, second.userId);
   return true;
 }
