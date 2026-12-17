@@ -78,6 +78,7 @@ test('Arabic mobile competition screens create a team and join a ranked battle',
     await db.matchmakingTicket.deleteMany({ where: { userId } });
     await db.securityEvent.deleteMany({ where: { userId } });
     await db.session.deleteMany({ where: { userId } });
+    await db.userProfile.deleteMany({ where: { userId } });
     await db.user.deleteMany({ where: { id: userId } });
     await db.$disconnect();
   }

@@ -1,7 +1,7 @@
 import type { Transaction } from '@lamma/database';
 import { mayUseFeature, ownsResource } from '@lamma/permissions';
 import { matchResults, usernameKey, type BattleCreate, type TeamIntent } from '@lamma/validation';
-import { createRoom, eligible, roomAction } from '../games/games.repository';
+import { assignBattleSeats, createRoom, eligible, roomAction } from '../games/games.repository';
 import { actor } from '../profiles/profiles.repository';
 import { competitiveConfig } from './ranked';
 
@@ -132,9 +132,7 @@ export async function createBattle(tx: Transaction, viewer: string, input: Battl
   const config = await tx.gameConfig.findUniqueOrThrow({
     where: { id: (await tx.gameRoom.findUniqueOrThrow({ where: { id: room.roomId } })).configId },
   });
-  const members = await tx.gameRoomMember.createManyAndReturn({
-    data: roster.filter((userId) => userId !== viewer).map((userId) => ({ userId, roomId: room.roomId })),
-  });
+  const members = await assignBattleSeats(tx, room.roomId, roster.filter((userId) => userId !== viewer));
   const challengeDay = input.mode === 'DAILY' ? new Date(new Date().toISOString().slice(0, 10)) : null;
   await tx.battleMatch.create({ data: {
     roomId: room.roomId, versionId: config.versionId, mode: input.mode, challengeDay,

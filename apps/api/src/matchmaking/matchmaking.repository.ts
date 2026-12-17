@@ -2,8 +2,8 @@ import { randomUUIDv7 } from 'node:crypto';
 import type { Transaction } from '@lamma/database';
 import { ownsResource } from '@lamma/permissions';
 import { matchmakingTicket, type MatchmakingCreate } from '@lamma/validation';
-import { createRoom, eligible, roomAction } from '../games/games.repository';
-import { activeSeason, competitiveConfig, ratingWindow } from '../competition/ranked';
+import { assignBattleSeats, createRoom, eligible, roomAction } from '../games/games.repository';
+import { activeSeason, competitiveConfig, ratingWindow, registerRankedBattle } from '../competition/ranked';
 import { initialRating } from '../competition/rating';
 
 type Ticket = NonNullable<Awaited<ReturnType<Transaction['matchmakingTicket']['findUnique']>>>;
@@ -191,12 +191,8 @@ async function matchWaiting(tx: Transaction, current: Ticket, now: Date, hints: 
   });
   if (!('roomId' in room)) throw Error('CONFLICT');
   if (season) {
-    await tx.battleMatch.create({
-      data: { roomId: room.roomId, versionId: version.id, mode: 'RANKED', seasonId: season.id },
-    });
-    await tx.gameRoomMember.createMany({
-      data: peers.map(({ userId }) => ({ roomId: room.roomId, userId })),
-    });
+    await registerRankedBattle(tx, room.roomId, version.id, season.id);
+    await assignBattleSeats(tx, room.roomId, peers.map(({ userId }) => userId));
   } else {
     for (const peer of peers) await roomAction(tx, peer.userId, room.roomId, { op: 'join' });
   }

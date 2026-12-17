@@ -24,6 +24,10 @@ export function ratingWindow(waitMs: number) {
   return 100 + 50 * Math.floor(Math.max(0, waitMs) / 5000);
 }
 
+export function registerRankedBattle(tx: Transaction, roomId: string, versionId: string, seasonId: string) {
+  return tx.battleMatch.create({ data: { roomId, versionId, seasonId, mode: 'RANKED' } });
+}
+
 export async function activeSeason(tx: Transaction, now: Date) {
   const where = { startsAt: { lte: now }, endsAt: { gt: now } };
   const existing = await tx.season.findFirst({ where });

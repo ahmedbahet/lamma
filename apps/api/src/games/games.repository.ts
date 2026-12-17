@@ -274,6 +274,32 @@ export async function createRoom(
     input.kind === 'PRIVATE_CASUAL' ? await rotate(tx, room.id) : undefined,
   );
 }
+export async function assignBattleSeats(tx: Transaction, roomId: string, userIds: string[]) {
+  const room = await lock(tx, roomId);
+  if (room.kind !== 'BATTLE' || room.phase !== 'LOBBY') return denied();
+  const roster = await members(tx, roomId);
+  const peers = [...roster.flatMap(({ userId }) => userId ? [userId] : []), ...userIds];
+  const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
+  if (new Set(peers).size !== peers.length || peers.length !== roomSettings.parse(config.settings).limit)
+    return conflict();
+  for (const userId of userIds) await eligible(tx, userId, peers);
+  return tx.gameRoomMember.createManyAndReturn({
+    data: userIds.map((userId) => ({ userId, roomId })),
+  });
+}
+
+export async function settleBattleLobby(tx: Transaction, roomId: string, allowStarted: boolean) {
+  const room = await lock(tx, roomId);
+  if (room.kind !== 'BATTLE') return denied();
+  if (room.phase === 'STARTED' && !allowStarted) return conflict();
+  if (room.phase === 'CLOSED' && await tx.gameMatch.findUnique({ where: { roomId } }))
+    return conflict();
+  const ready = (await members(tx, roomId)).filter((member) => member.ready);
+  if (room.phase === 'LOBBY')
+    await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'CLOSED' } });
+  return ready;
+}
+
 async function transfer(tx: Transaction, roomId: string, former: string) {
   const successor = (await members(tx, roomId)).find((m) => m.id !== former && m.userId);
   if (!successor) return false;

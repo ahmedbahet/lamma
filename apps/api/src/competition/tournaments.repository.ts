@@ -1,7 +1,7 @@
 import type { Transaction } from '@lamma/database';
 import { allows, ownsResource } from '@lamma/permissions';
 import { matchResults, rankedGames, type TournamentAction, type TournamentCreate } from '@lamma/validation';
-import { createRoom, eligible } from '../games/games.repository';
+import { assignBattleSeats, createRoom, eligible, settleBattleLobby } from '../games/games.repository';
 import { actor } from '../profiles/profiles.repository';
 import { nextStage } from './brackets';
 import { initialRating } from './rating';
@@ -233,7 +233,7 @@ async function play(tx: Transaction, event: Tournament, match: Match, entries: r
     ...game, kind: 'BATTLE', requestId: match.resultId ?? match.id, settings: config.settings,
   });
   if (!('roomId' in room)) return conflict();
-  await tx.gameRoomMember.create({ data: { userId: second.userId, roomId: room.roomId } });
+  await assignBattleSeats(tx, room.roomId, [second.userId]);
   await tx.tournamentMatch.update({ where: { id: match.id }, data: { roomId: room.roomId } });
 }
 
@@ -318,20 +318,8 @@ async function matchAction(tx: Transaction, event: Tournament, viewer: string, s
   if (event.status !== 'ACTIVE' || match.outcome !== 'PENDING') return conflict();
   if (input.op === 'play') return play(tx, event, match, entries, now);
 
-  const ready: { userId: string | null }[] = [];
-  if (match.roomId) {
-    // Serialize with the room start action and reserve any persisted engine result for the worker.
-    await tx.$queryRaw`SELECT id FROM game_rooms WHERE id=${match.roomId}::uuid FOR UPDATE`;
-    const room = await tx.gameRoom.findUniqueOrThrow({ where: { id: match.roomId } });
-    if (room.phase === 'STARTED' && input.op !== 'forfeit') return conflict();
-    if (room.phase === 'CLOSED' && await tx.gameMatch.findUnique({ where: { roomId: match.roomId } }))
-      return conflict();
-    ready.push(...await tx.gameRoomMember.findMany({
-      where: { roomId: match.roomId, ready: true, leftAt: null }, select: { userId: true },
-    }));
-    if (room.phase === 'LOBBY')
-      await tx.gameRoom.update({ where: { id: match.roomId }, data: { phase: 'CLOSED' } });
-  }
+  // The room owner module serializes settlement with the start action.
+  const ready = match.roomId ? await settleBattleLobby(tx, match.roomId, input.op === 'forfeit') : [];
   if (input.op === 'forfeit') {
     await decide(tx, event, match, { winnerId: entries.find((entry) => entry.id !== mine?.id)!.id, outcome: 'FORFEIT' }, now);
   } else {
