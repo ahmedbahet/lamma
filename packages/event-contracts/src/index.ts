@@ -12,6 +12,7 @@ export const events = {
   roomActivitySubmit: 'room.activity.submit',
   roomActivityChanged: 'room.activity.changed',
   callChanged: 'call.changed',
+  walletUpdated: 'wallet.updated',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
@@ -165,7 +166,13 @@ export const callChanged = eventEnvelope.extend({
   schemaVersion: z.literal(1),
   payload: z.strictObject({}),
 });
+export const walletUpdated = eventEnvelope.extend({
+  eventType: z.literal(events.walletUpdated),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
 export const durableEvent = z.discriminatedUnion('eventType', [
+  walletUpdated.extend({ sequence: z.int().positive() }),
   loginEvent.extend({ sequence: z.int().positive() }),
   notificationCreated.extend({ sequence: z.int().positive() }),
   chatChanged.extend({ sequence: z.int().positive() }),

@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-- [ ] 1. Separate earned-coin and purchased-credit wallets, immutable transactions, and atomic ledger updates.
+- [x] 1. Separate earned-coin and purchased-credit wallets, immutable transactions, and atomic ledger updates. PostgreSQL migration and the focused ledger integration test passed, including competing debits, replay, reconciliation and private stream delivery. Focused lint and typecheck passed.
 - [ ] 2. XP events and versioned level curve.
 - [ ] 3. Verified outbox rewards with daily caps, replay protection and anti-farming.
 - [ ] 4. Achievement and mission definitions, progress and claims.

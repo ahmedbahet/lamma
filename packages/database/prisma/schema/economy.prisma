@@ -1,0 +1,42 @@
+enum WalletCurrency {
+  EARNED_COINS
+  PURCHASED_CREDITS
+}
+
+enum WalletReason {
+  REWARD
+  PURCHASE
+  GIFT
+  FIXTURE
+  CORRECTION
+}
+
+model Wallet {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  userId       String?             @map("user_id") @db.Uuid
+  user         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  currency     WalletCurrency
+  balance      Int                 @default(0)
+  transactions WalletTransaction[]
+
+  @@unique([userId, currency])
+  @@unique([id, currency])
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  walletId       String         @map("wallet_id") @db.Uuid
+  currency       WalletCurrency
+  wallet         Wallet         @relation(fields: [walletId, currency], references: [id, currency])
+  amount         Int
+  reason         WalletReason
+  sourceEventId  String         @map("source_event_id") @db.Uuid
+  idempotencyKey String         @map("idempotency_key") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([walletId, idempotencyKey])
+  // Paged ledger history in newest-first order.
+  @@index([walletId, id])
+  @@map("wallet_transactions")
+}

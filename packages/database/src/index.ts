@@ -1,5 +1,11 @@
 import { PrismaClient, type Prisma } from './generated/client';
-export type { Session, AccountState, VerificationPurpose } from './generated/client';
+export type {
+  Session,
+  AccountState,
+  VerificationPurpose,
+  WalletCurrency,
+  WalletReason,
+} from './generated/client';
 export type Transaction = Prisma.TransactionClient;
 export async function questionContent(
   tx: Transaction,
