@@ -10,6 +10,7 @@ import { Redis } from 'ioredis';
 import { projectGameActivity } from './activity';
 import { gameEvents } from '@lamma/event-contracts';
 import { applyRankedResult } from '@lamma/api/competition-ratings';
+import { applyTournamentResult } from '@lamma/api/competition-tournaments';
 export function gameStream(db: ReturnType<typeof database>, url: string, aggregateId?: string) {
   const redis = new Redis(url, { maxRetriesPerRequest: 1 });
   async function publish() {
@@ -56,7 +57,10 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
       });
       await redis.publish(gameChannel, JSON.stringify(message));
       await db.$transaction(async (tx) => {
-        if (message.eventType === gameEvents.finished) await applyRankedResult(tx, message.aggregateId);
+        if (message.eventType === gameEvents.finished) {
+          await applyRankedResult(tx, message.aggregateId);
+          await applyTournamentResult(tx, message.aggregateId);
+        }
         await projectGameActivity(tx, message.eventType, message.aggregateId, occurredAt);
         await tx.outboxEvent.updateMany({
           where: { id, publishedAt: null },
