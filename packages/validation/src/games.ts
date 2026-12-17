@@ -32,6 +32,7 @@ export const roomIntent = z.discriminatedUnion('op', [
 export type CreateRoom = z.infer<typeof newRoom>;
 export type RoomIntent = z.infer<typeof roomIntent>;
 export const roomView = newRoom.omit({ requestId: true }).extend({
+  kind: z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL', 'BATTLE']),
   roomId: gameId,
   phase: z.enum(['LOBBY', 'STARTED', 'CLOSED']),
   memberId: gameId,
@@ -284,6 +285,7 @@ export const matchmakingCreate = z.strictObject({
   requestId: gameId,
   slug: z.enum(quickPlayGames),
   region: quickPlayRegion,
+  ranked: z.literal(true).optional(),
 });
 export type MatchmakingCreate = z.infer<typeof matchmakingCreate>;
 export const matchmakingCancel = z.strictObject({ op: z.literal('cancel') });
@@ -291,6 +293,7 @@ export const matchmakingTicket = z.strictObject({
   id: gameId,
   slug: matchmakingCreate.shape.slug,
   region: quickPlayRegion,
+  ranked: z.literal(true).optional(),
   status: z.enum(['WAITING', 'MATCHED', 'CANCELLED', 'EXPIRED']),
   expiresAt: z.iso.datetime(),
   roomId: gameId.nullable(),

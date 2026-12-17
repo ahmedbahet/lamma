@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. `player_ratings`, `rating_history`, `battle_matches`, `seasons`, `leaderboard_entries`; Elo (K configurable, default 32), provisional ratings, per-game ratings, rank tiers from §12.3. - Added the competitive schema and configurable Elo. Two unit tests, Prisma validation and generation, lint and typecheck passed.
-- [ ] 2. Ranked matchmaking on top of P09 tickets: rating windows that widen over time; fixed competitive configs and approved content versions.
+- [x] 2. Ranked matchmaking on top of P09 tickets: rating windows that widen over time; fixed competitive configs and approved content versions. - Ranked tickets pin XO and Four in a Row v1, widen on poll, and reserve battle admission. Four unit tests, lint, typecheck and OpenAPI generation passed. HTTP integration requires CI services.
 - [ ] 3. Rating applied exactly once per result (idempotency key).
 - [ ] 4. Leaderboards in Redis sorted sets, rebuilt from Postgres.
 - [ ] 5. Battle modes: 1v1, 2v2, squad, friendly challenge, daily challenge; `teams`, `team_members`.

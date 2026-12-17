@@ -68,3 +68,55 @@ it('keeps Quick Play tickets private and matches eligible accounts once by regio
     await f.close();
   }
 }, 30000);
+
+it('widens ranked searches on polling and reserves the battle room for matched accounts', async () => {
+  const f = await fixture();
+  const path = 'matchmaking/tickets';
+  const users: string[] = [];
+  let roomId: string | undefined;
+  try {
+    const [a, b, outsider] = await Promise.all([f.account(), f.account(), f.account()]);
+    users.push(a.id, b.id, outsider.id);
+    const firstId = randomUUIDv7();
+    const secondId = randomUUIDv7();
+    const join = (actor: typeof a, requestId: string) =>
+      actor.request(path, 'POST', { requestId, slug: 'xo', region: 'eg', ranked: true });
+    const first = await join(a, firstId);
+    expect(first.status).toBe(200);
+    expect((await first.json()).data.status).toBe('WAITING');
+    const version = await f.db.gameVersion.findFirstOrThrow({
+      where: { definitionId: (await f.db.gameDefinition.findUniqueOrThrow({ where: { slug: 'xo' } })).id },
+    });
+    const season = await f.db.season.findFirstOrThrow({
+      where: { startsAt: { lte: new Date() }, endsAt: { gt: new Date() } },
+    });
+    await f.db.playerRating.create({
+      data: { userId: a.id, versionId: version.id, seasonId: season.id, rating: 1400 },
+    });
+    const second = await join(b, secondId);
+    expect(second.status).toBe(200);
+    expect((await second.json()).data.status).toBe('WAITING');
+    const extended = new Date(Date.now() - 11000);
+    await f.db.matchmakingTicket.update({ where: { id: firstId }, data: { createdAt: extended } });
+    const found = await b.request(path + '/' + secondId);
+    expect(found.status).toBe(200);
+    const { data } = await found.json();
+    roomId = data.roomId ?? undefined;
+    expect(data).toMatchObject({ ranked: true, status: 'MATCHED' });
+    expect(roomId).toBeTruthy();
+    const battle = await f.db.battleMatch.findUniqueOrThrow({ where: { roomId } });
+    expect(battle).toMatchObject({ mode: 'RANKED', versionId: version.id, seasonId: season.id });
+    expect((await outsider.request('rooms/' + roomId, 'POST', { op: 'join' })).status).toBe(404);
+    expect(await f.db.gameRoomMember.count({ where: { roomId } })).toBe(2);
+  } finally {
+    await f.db.matchmakingTicket.deleteMany({ where: { userId: { in: users } } });
+    if (roomId) {
+      const room = await f.db.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
+      await f.db.battleMatch.delete({ where: { roomId } });
+      await f.db.gameRoom.delete({ where: { id: roomId } });
+      await f.db.gameConfig.delete({ where: { id: room.configId } });
+    }
+    await f.db.playerRating.deleteMany({ where: { userId: { in: users } } });
+    await f.close();
+  }
+}, 30000);

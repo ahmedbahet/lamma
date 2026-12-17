@@ -5484,6 +5484,10 @@
                       "eg",
                       "mena"
                     ]
+                  },
+                  "ranked": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -5528,6 +5532,10 @@
                             "eg",
                             "mena"
                           ]
+                        },
+                        "ranked": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "status": {
                           "type": "string",
@@ -5619,6 +5627,10 @@
                             "eg",
                             "mena"
                           ]
+                        },
+                        "ranked": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "status": {
                           "type": "string",
@@ -5742,6 +5754,10 @@
                             "eg",
                             "mena"
                           ]
+                        },
+                        "ranked": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "status": {
                           "type": "string",
@@ -5961,7 +5977,8 @@
                           "type": "string",
                           "enum": [
                             "PRIVATE_CASUAL",
-                            "PUBLIC_CASUAL"
+                            "PUBLIC_CASUAL",
+                            "BATTLE"
                           ]
                         },
                         "settings": {
@@ -6809,7 +6826,8 @@
                           "type": "string",
                           "enum": [
                             "PRIVATE_CASUAL",
-                            "PUBLIC_CASUAL"
+                            "PUBLIC_CASUAL",
+                            "BATTLE"
                           ]
                         },
                         "settings": {
@@ -7003,7 +7021,8 @@
                           "type": "string",
                           "enum": [
                             "PRIVATE_CASUAL",
-                            "PUBLIC_CASUAL"
+                            "PUBLIC_CASUAL",
+                            "BATTLE"
                           ]
                         },
                         "settings": {
@@ -7294,7 +7313,8 @@
                               "type": "string",
                               "enum": [
                                 "PRIVATE_CASUAL",
-                                "PUBLIC_CASUAL"
+                                "PUBLIC_CASUAL",
+                                "BATTLE"
                               ]
                             },
                             "settings": {

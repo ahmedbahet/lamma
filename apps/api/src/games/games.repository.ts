@@ -198,7 +198,11 @@ async function rotate(tx: Transaction, roomId: string) {
   });
   return code;
 }
-export async function createRoom(tx: Transaction, userId: string, input: CreateRoom) {
+export async function createRoom(
+  tx: Transaction,
+  userId: string,
+  input: Omit<CreateRoom, 'kind'> & { kind: CreateRoom['kind'] | 'BATTLE' },
+) {
   await eligible(tx, userId, []);
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${input.requestId},0))`;
   const existing = await tx.gameRoom.findUnique({
@@ -347,8 +351,10 @@ export async function roomAction(
   } else await eligible(tx, userId, otherIds);
   const member = roster.find((m) => ownsResource(userId, guest ? m.guestId : m.userId));
   if (input.op === 'view' && member) return describe(tx, roomId, member.id);
-  if (room.phase !== 'LOBBY' || !['PUBLIC_CASUAL', 'PRIVATE_CASUAL'].includes(room.kind))
+  if (room.phase !== 'LOBBY') return denied();
+  if (room.kind === 'BATTLE' && (!member || !['join', 'ready', 'leave', 'start'].includes(input.op)))
     return denied();
+  if (!['PUBLIC_CASUAL', 'PRIVATE_CASUAL', 'BATTLE'].includes(room.kind)) return denied();
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
   const settings = roomSettings.parse(config.settings);
   if (input.op === 'join') {
@@ -393,7 +399,7 @@ export async function roomAction(
   else if (input.op === 'leave' || input.op === 'kick') {
     const target = input.op === 'kick' ? roster.find((m) => m.id === input.memberId) : member;
     if (!target || (input.op === 'kick' && (!member.host || target.host))) return denied();
-    if (target.host && !(await transfer(tx, roomId, target.id)))
+    if (room.kind === 'BATTLE' || (target.host && !(await transfer(tx, roomId, target.id))))
       await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'CLOSED' } });
     await tx.gameRoomMember.update({
       where: { id: target.id },
@@ -416,7 +422,11 @@ export async function roomAction(
       const game = await tx.gameDefinition.findUniqueOrThrow({
         where: { id: version.definitionId },
       });
-      if (!game.enabled || roster.length < version.minPlayers || roster.some((m) => !m.ready))
+      if (
+        !game.enabled || roster.length < version.minPlayers ||
+        (room.kind === 'BATTLE' && roster.length !== settings.limit) ||
+        roster.some((m) => !m.ready)
+      )
         conflict();
       for (const id of otherIds) await eligible(tx, id, otherIds);
       resolveGame(game.slug, version.version);

@@ -186,6 +186,9 @@ model MatchmakingTicket {
   userId String @db.Uuid @map("user_id")
   slug String
   region String
+  ranked Boolean @default(false)
+  // List waiting candidates within a single queue.
+  @@index([region, slug, ranked, status, createdAt])
   status String @default("WAITING")
   roomId String? @db.Uuid @map("room_id")
   createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
