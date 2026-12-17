@@ -6,7 +6,7 @@ import {
   cancelTicket,
   joinQueue,
   queueKey,
-  readTicket,
+  pollTicket,
   waitingQueue,
 } from './matchmaking.repository';
 
@@ -53,7 +53,7 @@ export class MatchmakingService implements OnModuleDestroy {
   }
 
   read(userId: string, id: string) {
-    return this.sessions.repo.db.$transaction((tx) => readTicket(tx, userId, id, new Date()));
+    return this.sessions.repo.db.$transaction((tx) => pollTicket(tx, userId, id, new Date()));
   }
 
   async cancel(userId: string, id: string) {

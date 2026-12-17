@@ -16,6 +16,8 @@ model GameDefinition {
 }
 
 model GameVersion {
+  playerRatings PlayerRating[]
+  battleMatches BattleMatch[]
  id String @id @default(uuid(7)) @db.Uuid
  definitionId String @db.Uuid @map("definition_id")
  version String
@@ -34,6 +36,7 @@ model GameConfig {
 }
 
 model GameRoom {
+  battleMatch BattleMatch?
  sourceMatchId String? @db.Uuid @map("source_match_id")
  replayKind String? @map("replay_kind")
  // Find invitations attributed to an earlier match.
@@ -57,6 +60,7 @@ model GameGuest {
 }
 
 model GameRoomMember {
+ battleSeat BattleSeat?
  nickname String? @db.VarChar(24)
  warmupAnswer String? @map("warmup_answer")
  guestId String? @map("guest_id") @db.Uuid
@@ -135,6 +139,8 @@ model GameSnapshot {
 }
 
 model GameResult {
+  ratingHistory RatingHistory[]
+  riskSignals RiskSignal[]
  id String @id @default(uuid(7)) @db.Uuid
  matchId String @unique @db.Uuid @map("match_id")
  idempotencyKey String @unique @map("idempotency_key")
@@ -182,6 +188,9 @@ model MatchmakingTicket {
   userId String @db.Uuid @map("user_id")
   slug String
   region String
+  ranked Boolean @default(false)
+  // List waiting candidates within a single queue.
+  @@index([region, slug, ranked, status, createdAt])
   status String @default("WAITING")
   roomId String? @db.Uuid @map("room_id")
   createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")

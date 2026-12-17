@@ -1,0 +1,54 @@
+.competition-page {
+  display: grid;
+  gap: calc(4 * var(--unit));
+  align-content: start;
+}
+
+.competition-nav,
+.competition-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--unit));
+  align-items: center;
+}
+
+.competition-nav .button[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.competition-grid,
+.competition-form {
+  display: grid;
+  gap: calc(3 * var(--unit));
+}
+
+.competition-form label {
+  display: grid;
+  gap: var(--unit);
+}
+
+.competition-form .input {
+  inline-size: 100%;
+}
+
+.competition-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.competition-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.competition-table th,
+.competition-table td {
+  padding-block: calc(2.5 * var(--unit));
+  padding-inline: calc(1.5 * var(--unit));
+  text-align: start;
+}
+
+.competition-page bdi {
+  overflow-wrap: anywhere;
+}

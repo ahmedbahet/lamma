@@ -24,6 +24,10 @@ enum IdentityKind {
 }
 
 model User {
+  playerRatings PlayerRating[]
+  ownedTeams Team[] @relation("CompetitiveTeamOwner")
+  teamMemberships TeamMember[]
+  tournamentEntries TournamentEntry[]
   initiatedCalls Call[]
   callParticipations CallParticipant[]
   socialRooms SocialRoom[]

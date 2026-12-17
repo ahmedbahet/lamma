@@ -80,7 +80,7 @@ export const skillCatalog = [
     maxPlayers: 2,
     minutes: 3,
     guestsAllowed: true,
-    ranked: false,
+    ranked: true,
     categories: ['board'],
   },
   {
@@ -89,7 +89,7 @@ export const skillCatalog = [
     maxPlayers: 2,
     minutes: 5,
     guestsAllowed: true,
-    ranked: false,
+    ranked: true,
     categories: ['board'],
   },
   {

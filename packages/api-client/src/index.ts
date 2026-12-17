@@ -13,3 +13,4 @@ export { chats } from './messaging';
 export { stories } from './stories';
 export { home } from './home';
 export { calls, liveRooms } from './live';
+export { competition } from './competition';

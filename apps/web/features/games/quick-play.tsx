@@ -2,33 +2,37 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { games } from '@lamma/api-client';
-import { quickPlayGames, type MatchmakingCreate } from '@lamma/validation';
+import { quickPlayGames, rankedGames, type MatchmakingCreate } from '@lamma/validation';
 import { gameCopy } from '@lamma/localization';
 import { Button, Card } from '@lamma/ui';
 import { uuid } from './play';
 
 const storageKey = 'lamma.quickPlayTicket';
 
-export function QuickPlay({ copy: c }: { copy: (typeof gameCopy)['en'] }) {
+export function QuickPlay({
+  copy: c, ranked = false, title,
+}: { copy: (typeof gameCopy)['en']; ranked?: boolean; title?: string }) {
+  const key = ranked ? storageKey + '.ranked' : storageKey;
+  const gameOptions = ranked ? rankedGames : quickPlayGames;
   const [slug, setSlug] = useState<MatchmakingCreate['slug']>('xo');
   const [region, setRegion] = useState<MatchmakingCreate['region']>('eg');
   const [id, setId] = useState('');
   const request = useRef('');
   useEffect(() => {
-    setId(sessionStorage.getItem(storageKey) ?? '');
-  }, []);
+    setId(sessionStorage.getItem(key) ?? '');
+  }, [key]);
 
   const ticket = useQuery({
-    queryKey: ['games', 'matchmaking', id],
+    queryKey: ['games', 'matchmaking', key, id],
     queryFn: () => games.ticket(id),
     enabled: Boolean(id),
     refetchInterval: (q) => (q.state.data?.status === 'WAITING' ? 1500 : false),
     retry: false,
   });
   const create = useMutation({
-    mutationFn: () => games.quickPlay({ requestId: (request.current ||= uuid()), slug, region }),
+    mutationFn: () => games.quickPlay({ requestId: (request.current ||= uuid()), slug, region, ...(ranked && { ranked: true as const }) }),
     onSuccess: (data) => {
-      sessionStorage.setItem(storageKey, data.id);
+      sessionStorage.setItem(key, data.id);
       setId(data.id);
       request.current = '';
     },
@@ -43,7 +47,7 @@ export function QuickPlay({ copy: c }: { copy: (typeof gameCopy)['en'] }) {
   const searching = status === 'WAITING';
   const busy = create.isPending || cancel.isPending || (Boolean(id) && ticket.isPending);
   const close = () => {
-    sessionStorage.removeItem(storageKey);
+    sessionStorage.removeItem(key);
     setId('');
     create.reset();
     cancel.reset();
@@ -51,7 +55,7 @@ export function QuickPlay({ copy: c }: { copy: (typeof gameCopy)['en'] }) {
 
   return (
     <Card>
-      <h2>{c.quickPlay}</h2>
+      <h2>{title ?? c.quickPlay}</h2>
       {!id && (
         <>
           <label>
@@ -65,7 +69,7 @@ export function QuickPlay({ copy: c }: { copy: (typeof gameCopy)['en'] }) {
                 setSlug(e.target.value as MatchmakingCreate['slug']);
               }}
             >
-              {quickPlayGames.map((game) => (
+              {gameOptions.map((game) => (
                 <option key={game} value={game}>
                   {c[game]}
                 </option>

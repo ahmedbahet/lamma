@@ -11,7 +11,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       TURBO_TELEMETRY_DISABLED: '1'
@@ -49,7 +49,7 @@ jobs:
       - run: pnpm test:integration
       - run: pnpm test:health
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm exec playwright test tests/e2e/live-media.spec.ts tests/e2e/social.spec.ts
+      - run: pnpm exec playwright test tests/e2e/live-media.spec.ts tests/e2e/social.spec.ts tests/e2e/competition.spec.ts
       - run: pnpm test:e2e
       - run: pnpm build
       - if: always() && hashFiles('.env') != ''

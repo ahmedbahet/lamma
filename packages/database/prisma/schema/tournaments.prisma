@@ -1,0 +1,106 @@
+model Tournament {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  ownerId         String   @map("owner_id") @db.Uuid
+  requestId       String   @map("request_id") @db.Uuid
+  versionId       String   @map("version_id") @db.Uuid
+  title           String   @db.VarChar(72)
+  format          String
+  status          String   @default("DRAFT")
+  capacity        Int
+  minRating       Int      @default(0) @map("min_rating")
+  seeding         String
+  tieBreak        String   @map("tie_break")
+  reward          String?  @db.VarChar(120)
+  opensAt         DateTime @map("opens_at") @db.Timestamptz(3)
+  closesAt        DateTime @map("closes_at") @db.Timestamptz(3)
+  startsAt        DateTime @map("starts_at") @db.Timestamptz(3)
+  matchWindow     Int      @map("match_window")
+  championEntryId String?  @map("champion_entry_id") @db.Uuid
+  entries         TournamentEntry[]
+  brackets        TournamentBracket[]
+  grants          TournamentReviewGrant[]
+
+  @@unique([ownerId, requestId])
+  // Find published tournaments by scheduled start.
+  @@index([status, startsAt])
+  @@map("tournaments")
+}
+
+model TournamentEntry {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  tournamentId String    @map("tournament_id") @db.Uuid
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId       String     @map("user_id") @db.Uuid
+  user         User       @relation(fields: [userId], references: [id])
+  rating       Int
+  seed         Int?
+
+  @@unique([tournamentId, userId])
+  @@unique([tournamentId, seed])
+  @@unique([tournamentId, id])
+  @@map("tournament_entries")
+}
+
+model TournamentBracket {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  tournamentId String    @map("tournament_id") @db.Uuid
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  round        Int
+  kind         String
+  matches      TournamentMatch[]
+
+  @@unique([tournamentId, round])
+  @@unique([tournamentId, id])
+  @@map("tournament_brackets")
+}
+
+model TournamentMatch {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  tournamentId String       @map("tournament_id") @db.Uuid
+  bracketId    String       @map("bracket_id") @db.Uuid
+  bracket      TournamentBracket @relation(fields: [tournamentId, bracketId], references: [tournamentId, id], onDelete: Cascade)
+  position     Int
+  group        Int?
+  aId          String       @map("a_id") @db.Uuid
+  bId          String       @map("b_id") @db.Uuid
+  winnerId     String?      @map("winner_id") @db.Uuid
+  roomId       String?      @unique @map("room_id") @db.Uuid
+  resultId     String?      @unique @map("result_id") @db.Uuid
+  outcome      String       @default("PENDING")
+  scheduledAt  DateTime     @map("scheduled_at") @db.Timestamptz(3)
+  dueAt        DateTime     @map("due_at") @db.Timestamptz(3)
+  disputes     CompetitiveDispute[]
+
+  @@unique([bracketId, position])
+  // Look up pending matches for the tournament being advanced.
+  @@index([tournamentId, outcome])
+  @@map("tournament_matches")
+}
+
+model CompetitiveDispute {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  matchId     String           @map("match_id") @db.Uuid
+  match       TournamentMatch  @relation(fields: [matchId], references: [id])
+  actorId     String           @map("actor_id") @db.Uuid
+  requestId   String           @map("request_id") @db.Uuid
+  reason      String
+  status      String           @default("OPEN")
+  previousWinnerId String?     @map("previous_winner_id") @db.Uuid
+  correctedWinnerId String?    @map("corrected_winner_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([actorId, requestId])
+  // Scope dispute review to a match.
+  @@index([matchId, status])
+  @@map("competitive_disputes")
+}
+
+model TournamentReviewGrant {
+  tournamentId String     @map("tournament_id") @db.Uuid
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  sessionId    String      @map("session_id") @db.Uuid
+  mfaAt        DateTime    @map("mfa_at") @db.Timestamptz(3)
+
+  @@id([tournamentId, sessionId])
+  @@map("tournament_review_grants")
+}

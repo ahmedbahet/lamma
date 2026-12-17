@@ -1,0 +1,127 @@
+enum BattleMode {
+  RANKED
+  DUEL
+  PAIRS
+  SQUAD
+  FRIENDLY
+  DAILY
+}
+
+model BattleMatch {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  roomId    String      @unique @map("room_id") @db.Uuid
+  room      GameRoom    @relation(fields: [roomId], references: [id])
+  versionId String      @map("version_id") @db.Uuid
+  version   GameVersion @relation(fields: [versionId], references: [id])
+  seasonId  String?     @map("season_id") @db.Uuid
+  season    Season?     @relation(fields: [seasonId], references: [id])
+  mode      BattleMode
+  challengeDay DateTime? @map("challenge_day") @db.Date
+  seats BattleSeat[]
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("battle_matches")
+}
+
+model Season {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  number    Int            @unique
+  startsAt  DateTime       @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime       @map("ends_at") @db.Timestamptz(3)
+  battles   BattleMatch[]
+  ratings   PlayerRating[]
+
+  @@map("seasons")
+}
+
+model PlayerRating {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  user       User              @relation(fields: [userId], references: [id])
+  versionId  String            @map("version_id") @db.Uuid
+  version    GameVersion       @relation(fields: [versionId], references: [id])
+  seasonId   String            @map("season_id") @db.Uuid
+  season     Season            @relation(fields: [seasonId], references: [id])
+  rating     Int               @default(1200)
+  games      Int               @default(0)
+  history    RatingHistory[]
+  entry      LeaderboardEntry?
+
+  @@unique([seasonId, versionId, userId])
+  @@map("player_ratings")
+}
+
+model RatingHistory {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  ratingId    String       @map("rating_id") @db.Uuid
+  rating      PlayerRating @relation(fields: [ratingId], references: [id])
+  resultId    String       @map("result_id") @db.Uuid
+  result      GameResult   @relation(fields: [resultId], references: [id])
+  before      Int
+  after       Int
+  recordedAt  DateTime     @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  @@unique([resultId, ratingId])
+  // Load one player's rating history in chronological order.
+  @@index([ratingId, recordedAt])
+  @@map("rating_history")
+}
+
+model LeaderboardEntry {
+  ratingId  String       @id @map("rating_id") @db.Uuid
+  rating    PlayerRating @relation(fields: [ratingId], references: [id])
+  score     Int
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("leaderboard_entries")
+}
+model Team {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  ownerId   String       @map("owner_id") @db.Uuid
+  owner     User         @relation("CompetitiveTeamOwner", fields: [ownerId], references: [id])
+  requestId String       @map("request_id") @db.Uuid
+  name      String       @db.VarChar(48)
+  members   TeamMember[]
+
+  @@unique([ownerId, requestId])
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId     String    @map("team_id") @db.Uuid
+  team       Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id])
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+
+  @@id([teamId, userId])
+  // Locate the viewer's teams and invitations.
+  @@index([userId])
+  @@map("team_members")
+}
+
+model BattleSeat {
+  battleId String @map("battle_id") @db.Uuid
+  battle   BattleMatch @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  memberId String @unique @map("member_id") @db.Uuid
+  member   GameRoomMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  side     Int
+
+  @@id([battleId, memberId])
+  @@map("battle_seats")
+}
+model RiskSignal {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  kind        String
+  resultId    String     @map("result_id") @db.Uuid
+  result      GameResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  lowUserId   String     @map("low_user_id") @db.Uuid
+  highUserId  String     @map("high_user_id") @db.Uuid
+  sampleSize  Int        @map("sample_size")
+  observedAt  DateTime   @default(now()) @map("observed_at") @db.Timestamptz(3)
+
+  @@unique([resultId, kind])
+  // Scan a signal category by time during staff review.
+  @@index([kind, observedAt])
+  @@map("risk_signals")
+}

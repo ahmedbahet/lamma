@@ -124,6 +124,7 @@ import { questionContent, type Transaction, type database } from '@lamma/databas
 import { gameWithQuestions, needsQuestions, resolveGame } from '@lamma/game-modules';
 import { roomSettings, roomView, type CreateRoom, type RoomIntent } from '@lamma/validation';
 import { allows, mayUseFeature, ownsResource } from '@lamma/permissions';
+import { initialRating, isProvisional } from '../competition/rating';
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const denied = (): never => {
   throw Error('NOT_FOUND');
@@ -162,6 +163,33 @@ export async function eligible(tx: Transaction, id: string, others: string[]) {
   )
     denied();
 }
+async function battleInfo(
+  tx: Transaction,
+  roomId: string,
+  roster: { id: string; userId: string | null }[],
+) {
+  const battle = await tx.battleMatch.findUnique({ where: { roomId }, include: { seats: true } });
+  const rated = battle?.mode === 'RANKED' && battle.seasonId;
+  const ratings = rated ? await tx.playerRating.findMany({
+    where: { seasonId: rated, versionId: battle.versionId,
+      userId: { in: roster.flatMap((player) => player.userId ? [player.userId] : []) } },
+    include: { history: { orderBy: { id: 'desc' }, take: 25, select: { before: true, after: true } } },
+  }) : [];
+  return {
+    mode: battle?.mode ?? 'TOURNAMENT',
+    standings: roster.map((member, index) => {
+      const row = ratings.find((item) => item.userId === member.userId);
+      const firstNonWin = row?.history.findIndex((item) => item.after <= item.before) ?? 0;
+      return {
+        memberId: member.id,
+        side: battle?.seats.find((seat) => seat.memberId === member.id)?.side ?? (roster.length === 2 ? index : null),
+        rating: rated ? row?.rating ?? initialRating : null,
+        provisional: Boolean(rated && isProvisional(row?.games ?? 0)),
+        streak: firstNonWin < 0 ? row?.history.length ?? 0 : firstNonWin,
+      };
+    }),
+  };
+}
 async function describe(tx: Transaction, roomId: string, memberId: string, code?: string) {
   const room = await tx.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
@@ -179,6 +207,7 @@ async function describe(tx: Transaction, roomId: string, memberId: string, code?
     ...(code ? { code } : {}),
     memberId,
     matchId: match?.id ?? null,
+    ...(room.kind === 'BATTLE' && { battle: await battleInfo(tx, roomId, roster) }),
     members: roster.map(({ id, host, ready, nickname }) => ({
       id,
       host,
@@ -198,7 +227,11 @@ async function rotate(tx: Transaction, roomId: string) {
   });
   return code;
 }
-export async function createRoom(tx: Transaction, userId: string, input: CreateRoom) {
+export async function createRoom(
+  tx: Transaction,
+  userId: string,
+  input: Omit<CreateRoom, 'kind'> & { kind: CreateRoom['kind'] | 'BATTLE' },
+) {
   await eligible(tx, userId, []);
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${input.requestId},0))`;
   const existing = await tx.gameRoom.findUnique({
@@ -241,6 +274,32 @@ export async function createRoom(tx: Transaction, userId: string, input: CreateR
     input.kind === 'PRIVATE_CASUAL' ? await rotate(tx, room.id) : undefined,
   );
 }
+export async function assignBattleSeats(tx: Transaction, roomId: string, userIds: string[]) {
+  const room = await lock(tx, roomId);
+  if (room.kind !== 'BATTLE' || room.phase !== 'LOBBY') return denied();
+  const roster = await members(tx, roomId);
+  const peers = [...roster.flatMap(({ userId }) => userId ? [userId] : []), ...userIds];
+  const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
+  if (new Set(peers).size !== peers.length || peers.length !== roomSettings.parse(config.settings).limit)
+    return conflict();
+  for (const userId of userIds) await eligible(tx, userId, peers);
+  return tx.gameRoomMember.createManyAndReturn({
+    data: userIds.map((userId) => ({ userId, roomId })),
+  });
+}
+
+export async function settleBattleLobby(tx: Transaction, roomId: string, allowStarted: boolean) {
+  const room = await lock(tx, roomId);
+  if (room.kind !== 'BATTLE') return denied();
+  if (room.phase === 'STARTED' && !allowStarted) return conflict();
+  if (room.phase === 'CLOSED' && await tx.gameMatch.findUnique({ where: { roomId } }))
+    return conflict();
+  const ready = (await members(tx, roomId)).filter((member) => member.ready);
+  if (room.phase === 'LOBBY')
+    await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'CLOSED' } });
+  return ready;
+}
+
 async function transfer(tx: Transaction, roomId: string, former: string) {
   const successor = (await members(tx, roomId)).find((m) => m.id !== former && m.userId);
   if (!successor) return false;
@@ -347,8 +406,10 @@ export async function roomAction(
   } else await eligible(tx, userId, otherIds);
   const member = roster.find((m) => ownsResource(userId, guest ? m.guestId : m.userId));
   if (input.op === 'view' && member) return describe(tx, roomId, member.id);
-  if (room.phase !== 'LOBBY' || !['PUBLIC_CASUAL', 'PRIVATE_CASUAL'].includes(room.kind))
+  if (room.phase !== 'LOBBY') return denied();
+  if (room.kind === 'BATTLE' && (!member || !['join', 'ready', 'leave', 'start'].includes(input.op)))
     return denied();
+  if (!['PUBLIC_CASUAL', 'PRIVATE_CASUAL', 'BATTLE'].includes(room.kind)) return denied();
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
   const settings = roomSettings.parse(config.settings);
   if (input.op === 'join') {
@@ -393,7 +454,7 @@ export async function roomAction(
   else if (input.op === 'leave' || input.op === 'kick') {
     const target = input.op === 'kick' ? roster.find((m) => m.id === input.memberId) : member;
     if (!target || (input.op === 'kick' && (!member.host || target.host))) return denied();
-    if (target.host && !(await transfer(tx, roomId, target.id)))
+    if (room.kind === 'BATTLE' || (target.host && !(await transfer(tx, roomId, target.id))))
       await tx.gameRoom.update({ where: { id: roomId }, data: { phase: 'CLOSED' } });
     await tx.gameRoomMember.update({
       where: { id: target.id },
@@ -416,7 +477,11 @@ export async function roomAction(
       const game = await tx.gameDefinition.findUniqueOrThrow({
         where: { id: version.definitionId },
       });
-      if (!game.enabled || roster.length < version.minPlayers || roster.some((m) => !m.ready))
+      if (
+        !game.enabled || roster.length < version.minPlayers ||
+        (room.kind === 'BATTLE' && roster.length !== settings.limit) ||
+        roster.some((m) => !m.ready)
+      )
         conflict();
       for (const id of otherIds) await eligible(tx, id, otherIds);
       resolveGame(game.slug, version.version);

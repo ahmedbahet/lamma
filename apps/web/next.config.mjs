@@ -16,6 +16,8 @@ export default {
       'social-rooms',
       'calls',
       'matches',
+      'matchmaking',
+      'competition',
       'friendships',
       'discover',
       'communities',

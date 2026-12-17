@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Brain, Users, ArrowUpRight, Trophy } from 'lucide-react';
 import { authRequest, games } from '@lamma/api-client';
-import { gameCopy, load } from '@lamma/localization';
+import { competitionCopy, gameCopy, load } from '@lamma/localization';
 import { Card, Button, Input, Skeleton } from '@lamma/ui';
 import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
@@ -236,7 +236,7 @@ export function Center({ slug }: { slug?: string }) {
                 <Icon size={32} />
                 <span>
                   {number.format(limits(s).min)}
-                  {limits(s).min !== limits(s).max && '–' + number.format(limits(s).max)}{' '}
+                  {limits(s).min !== limits(s).max && 'â€“' + number.format(limits(s).max)}{' '}
                   {c.playerPlural}
                 </span>
                 <ArrowUpRight />
@@ -251,13 +251,14 @@ export function Center({ slug }: { slug?: string }) {
         <>
           <div className="row">
             <Link href="/games/create">{c.create}</Link>
+            <Link href="/battles">{competitionCopy[locale].battles}</Link>
             <Link href="/games/history">
               <Trophy />
               {c.history}
             </Link>
           </div>
           <p>
-            {c.ranked} — {t('soon')}
+            {c.ranked} â€” {t('soon')}
           </p>
         </>
       )}
@@ -460,7 +461,7 @@ export function Create({ slug }: { slug?: string }) {
   );
 }
 export function Lobby({ id }: { id: string }) {
-  const { c, t } = useCopy(),
+  const { c, t, locale } = useCopy(),
     [code, setCode] = useState(''),
     [copied, setCopied] = useState(false);
   const q = useQuery({
@@ -508,16 +509,31 @@ export function Lobby({ id }: { id: string }) {
   const r = q.data;
   if (!r) return <Skeleton label={t('loading')} />;
   const me = r.members.find((m) => m.id === r.memberId)!;
+  const competitive = competitionCopy[locale];
   return (
     <section className="party">
       <h1>{c[choose(r.slug)]}</h1>
+      {r.battle && <Card>
+        <h2>{competitive.mode[r.battle.mode]}</h2>
+        {r.battle.standings.map((standing, i) => (
+          <div className="row" key={standing.memberId}>
+            <span>{competitive.player} {i + 1} {standing.memberId === me.id && c.you}
+              {standing.side !== null && ' · ' + competitive.side + ' ' + (standing.side + 1)}
+            </span>
+            {standing.rating !== null && <span>
+              {competitive.rating} {standing.rating} {standing.provisional && ' · ' + competitive.provisional}
+              {standing.streak > 0 && ' · ' + competitive.streak + ' ' + standing.streak}
+            </span>}
+          </div>
+        ))}
+      </Card>}
       {r.matchId ? (
         <Play room={r} />
       ) : (
         <>
           <Card>
             <div className="row">
-              <h2>{c.private}</h2>
+              <h2>{r.kind === 'BATTLE' ? competitionCopy[locale].battles : c.private}</h2>
               <strong>
                 {r.members.length} / {r.settings.limit}
               </strong>
@@ -544,6 +560,7 @@ export function Lobby({ id }: { id: string }) {
                 disabled={
                   change.isPending ||
                   r.members.length < limits(r.slug).min ||
+                  (r.kind === 'BATTLE' && r.members.length !== r.settings.limit) ||
                   r.members.some((m) => !m.ready)
                 }
                 onClick={() => change.mutate({ op: 'start' })}
@@ -552,7 +569,7 @@ export function Lobby({ id }: { id: string }) {
               </Button>
             )}
           </Card>
-          {me.host && (
+          {me.host && r.kind !== 'BATTLE' && (
             <Card>
               {code && (
                 <>
@@ -633,7 +650,7 @@ export function Results({ id }: { id: string }) {
           {ranking.map(({ id, score, i }, rank) => (
             <div key={id} className="row">
               <span>
-                {rank + 1} · {c.player} {i + 1}
+                {rank + 1} Â· {c.player} {i + 1}
               </span>
               <strong>
                 {score} {c.points}
@@ -669,7 +686,7 @@ export function History() {
         q.data.pages.flatMap((p) =>
           p.items.map((m) => (
             <Link key={m.id} className="card" href={'/results/' + m.id}>
-              {c[choose(m.slug)]} · {m.date.slice(0, 10)} · {m.score} {c.points}
+              {c[choose(m.slug)]} Â· {m.date.slice(0, 10)} Â· {m.score} {c.points}
             </Link>
           )),
         )
