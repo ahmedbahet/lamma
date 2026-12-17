@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P15
+Current phase: None
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -23,7 +23,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P12 | Chat media, voice notes, search and invites | DONE_WITH_ISSUES | Acceptance passed. Production media scanning and moderation remain open. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
 | P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
-| P15 | Battles and tournaments | IN_PROGRESS | |
+| P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
 | P16 | XP, wallet, store | TODO | |
 | P17 | Payments and Lamma Plus | TODO | |
 | P18 | Dating and crushes | TODO | |
@@ -34,6 +34,10 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
+None.
+
+## P15 completed steps
+
 - [x] 1. `player_ratings`, `rating_history`, `battle_matches`, `seasons`, `leaderboard_entries`; Elo (K configurable, default 32), provisional ratings, per-game ratings, rank tiers from §12.3. - Added the competitive schema and configurable Elo. Two unit tests, Prisma validation and generation, lint and typecheck passed.
 - [x] 2. Ranked matchmaking on top of P09 tickets: rating windows that widen over time; fixed competitive configs and approved content versions. - Ranked tickets pin XO and Four in a Row v1, widen on poll, and reserve battle admission. Four unit tests, lint, typecheck and OpenAPI generation passed. HTTP integration requires CI services.
 - [x] 3. Rating applied exactly once per result (idempotency key). - The game outbox worker projects each scored result in a serialized ladder transaction. Two unit tests, lint and typecheck passed. Replay acceptance is in private CI.
@@ -42,6 +46,15 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 6. Tournaments: single and double elimination, round robin, groups; registration, seeding, scheduling, forfeits, no-shows, disputes, audited result corrections; `tournaments`, entries, brackets, matches, `competitive_disputes`. - Added four bracket formats, registration, game-runtime results, forfeits and scoped audited review. Five bracket tests, lint, typecheck and OpenAPI generation passed. Included the room-kind migration for the two CI failures and the eight-player live acceptance test.
 - [x] 7. Integrity signals: repeated-opponent and collusion flags into `risk_signals` (consumed in P19). - Ranked results emit deduplicated review signals for repeated pairings and one-sided streaks. Focused unit test, Prisma generation, lint and typecheck passed.
 - [x] 8. Screens: `/battles`, `/battles/ranked`, `/leaderboards`, `/tournaments`, `/tournaments/[id]`, `/teams`, `/seasons`. - Added all seven localized routes and room standings. Two component tests, lint, typecheck and OpenAPI generation passed. The Arabic mobile flow is registered in the browser suite.
+
+## P15 acceptance
+
+- Private CI on `931ed0c` passed Node 24 lint, typecheck, 229 unit tests, 73 Docker integration tests, nine service health checks, 36 Playwright journeys and all nine app builds. Local lint, typecheck, 227 unit tests and all nine app builds also passed. Two portable media tests ran in CI. [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/50104483688/attempts/2)
+- Two finish events for one persisted ranked result changed each player's rating once. Tests also verified wider search on poll, assigned-seat access, team consent and live leaderboard privacy.
+- Eight entrants completed single elimination in three rounds. Six results came from the authoritative XO runtime and one match ended in forfeit. An ungranted correction was denied. The authorized correction changed the champion and emitted one audit record on replay.
+- The Arabic mobile journey created a team, entered ranked matchmaking from two separate browser sessions, joined the assigned game room, and opened the seasons and leaderboards screens.
+- The first integration run exposed the existing room-kind constraint. Later runs exposed fixture deletion order for tournament matches, game actions and browser profiles. The migration and ordered cleanup resolved those failures. Response-aware browser assertions verified cold ranked room navigation. The CI job limit increased to 35 minutes, and the same head passed on retry after a dependency install delay consumed the initial run's time budget.
+- Production Elo calibration and tournament reviewer grant provisioning remain open. Staff risk review belongs to P19. Tournament awards are virtual badge or title metadata. [Rating defaults](decisions/0026-competitive-ratings.md) · [Battle formats](decisions/0027-battle-formats.md) · [Tournament progression](decisions/0028-tournament-progression.md)
 
 ## P14 completed steps
 
