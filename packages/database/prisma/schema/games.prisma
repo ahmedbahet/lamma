@@ -60,6 +60,7 @@ model GameGuest {
 }
 
 model GameRoomMember {
+ battleSeat BattleSeat?
  nickname String? @db.VarChar(24)
  warmupAnswer String? @map("warmup_answer")
  guestId String? @map("guest_id") @db.Uuid

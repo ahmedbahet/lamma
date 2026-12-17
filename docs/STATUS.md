@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. Ranked matchmaking on top of P09 tickets: rating windows that widen over time; fixed competitive configs and approved content versions. - Ranked tickets pin XO and Four in a Row v1, widen on poll, and reserve battle admission. Four unit tests, lint, typecheck and OpenAPI generation passed. HTTP integration requires CI services.
 - [x] 3. Rating applied exactly once per result (idempotency key). - The game outbox worker projects each scored result in a serialized ladder transaction. Two unit tests, lint and typecheck passed. Replay acceptance is in private CI.
 - [x] 4. Leaderboards in Redis sorted sets, rebuilt from Postgres. - Added revisioned Redis ladders with a PostgreSQL fallback, season reads and live profile privacy checks. Six focused tests, lint, typecheck and OpenAPI generation passed.
-- [ ] 5. Battle modes: 1v1, 2v2, squad, friendly challenge, daily challenge; `teams`, `team_members`.
+- [x] 5. Battle modes: 1v1, 2v2, squad, friendly challenge, daily challenge; `teams`, `team_members`. - Added direct and team challenges, team consent, assigned seats and authoritative side scores. Focused unit test, lint, typecheck, Prisma and OpenAPI generation passed. Pairs HTTP journey is in CI.
 - [ ] 6. Tournaments: single and double elimination, round robin, groups; registration, seeding, scheduling, forfeits, no-shows, disputes, audited result corrections; `tournaments`, entries, brackets, matches, `competitive_disputes`.
 - [ ] 7. Integrity signals: repeated-opponent and collusion flags into `risk_signals` (consumed in P19).
 - [ ] 8. Screens: `/battles`, `/battles/ranked`, `/leaderboards`, `/tournaments`, `/tournaments/[id]`, `/teams`, `/seasons`.

@@ -16,6 +16,8 @@ model BattleMatch {
   seasonId  String?     @map("season_id") @db.Uuid
   season    Season?     @relation(fields: [seasonId], references: [id])
   mode      BattleMode
+  challengeDay DateTime? @map("challenge_day") @db.Date
+  seats BattleSeat[]
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("battle_matches")
@@ -72,4 +74,39 @@ model LeaderboardEntry {
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("leaderboard_entries")
+}
+model Team {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  ownerId   String       @map("owner_id") @db.Uuid
+  owner     User         @relation("CompetitiveTeamOwner", fields: [ownerId], references: [id])
+  requestId String       @map("request_id") @db.Uuid
+  name      String       @db.VarChar(48)
+  members   TeamMember[]
+
+  @@unique([ownerId, requestId])
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId     String    @map("team_id") @db.Uuid
+  team       Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id])
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+
+  @@id([teamId, userId])
+  // Locate the viewer's teams and invitations.
+  @@index([userId])
+  @@map("team_members")
+}
+
+model BattleSeat {
+  battleId String @map("battle_id") @db.Uuid
+  battle   BattleMatch @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  memberId String @unique @map("member_id") @db.Uuid
+  member   GameRoomMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  side     Int
+
+  @@id([battleId, memberId])
+  @@map("battle_seats")
 }

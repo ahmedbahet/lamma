@@ -1,5 +1,7 @@
 import { competitionPaths } from './competition';
 export * from './competition';
+import { battlePaths } from './battles';
+export * from './battles';
 import { gamePaths } from './games';
 import { friendPaths } from './friendships';
 import { discoveryPaths } from './discovery';
@@ -60,6 +62,7 @@ export const openApi = {
     ...messagingPaths,
     ...gamePaths,
     ...competitionPaths,
+    ...battlePaths,
     ...notificationPaths,
     ...streamPaths,
     ...authPaths,
