@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P16
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -24,7 +24,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
-| P16 | XP, wallet, store | TODO | |
+| P16 | XP, wallet, store | IN_PROGRESS | Virtual economy only. |
 | P17 | Payments and Lamma Plus | TODO | |
 | P18 | Dating and crushes | TODO | |
 | P19 | Safety, support, settings, privacy | TODO | |
@@ -34,7 +34,13 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-None.
+- [ ] 1. Separate earned-coin and purchased-credit wallets, immutable transactions, and atomic ledger updates.
+- [ ] 2. XP events and versioned level curve.
+- [ ] 3. Verified outbox rewards with daily caps, replay protection and anti-farming.
+- [ ] 4. Achievement and mission definitions, progress and claims.
+- [ ] 5. Versioned coin catalog, inventory, entitlements and restricted profile cosmetics.
+- [ ] 6. Cosmetic gifts through chat.
+- [ ] 7. Store, wallet, rewards, missions and inventory screens, with live header balance.
 
 ## P15 completed steps
 
