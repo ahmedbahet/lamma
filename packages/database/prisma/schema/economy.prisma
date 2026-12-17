@@ -17,6 +17,37 @@ model XpEvent {
   @@map("xp_events")
 }
 
+model RewardRule {
+  code       String        @id
+  xp         Int
+  coins      Int
+  dailyLimit Int           @map("daily_limit")
+  enabled    Boolean       @default(true)
+  claims     RewardClaim[]
+
+  @@map("reward_rules")
+}
+
+model RewardClaim {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  userId        String     @map("user_id") @db.Uuid
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ruleCode      String     @map("rule_code")
+  rule          RewardRule @relation(fields: [ruleCode], references: [code])
+  sourceId      String     @map("source_id") @db.Uuid
+  sourceEventId String     @map("source_event_id") @db.Uuid
+  activityDay   DateTime   @map("activity_day") @db.Date
+  opponents     String?
+  xp            Int
+  coins         Int
+
+  @@unique([userId, sourceId])
+  @@unique([userId, sourceEventId])
+  // Daily account, rule and repeated-roster caps.
+  @@index([userId, activityDay, ruleCode])
+  @@map("reward_claims")
+}
+
 enum WalletReason {
   REWARD
   PURCHASE

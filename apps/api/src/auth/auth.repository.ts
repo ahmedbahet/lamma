@@ -268,9 +268,26 @@ export class AuthRepository extends ChallengeRepository {
         data: { consumedAt: new Date(), verifiedAt: new Date() },
       });
       if (!row) throw Error('VERIFICATION_FAILED');
-      await tx.authIdentity.update({
-        where: { userId_kind: { userId, kind: 'email' }, value: row.target },
-        data: { verifiedAt: new Date() },
+      const verifiedAt = new Date();
+      const updated = await tx.authIdentity.updateMany({
+        where: { userId, kind: 'email', value: row.target, verifiedAt: null },
+        data: { verifiedAt },
+      });
+      if (!updated.count) {
+        await tx.authIdentity.findUniqueOrThrow({
+          where: { userId_kind: { userId, kind: 'email' }, value: row.target },
+        });
+        return;
+      }
+      await tx.outboxEvent.create({
+        data: {
+          eventType: events.onboardingCompleted,
+          aggregateId: userId,
+          correlationId: row.id,
+          schemaVersion: 1,
+          payload: {},
+          occurredAt: verifiedAt,
+        },
       });
     });
   }

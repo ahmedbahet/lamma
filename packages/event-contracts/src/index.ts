@@ -4,6 +4,7 @@ export const events = {
   gameMetric: 'analytics.game',
   publicGameRoomOpened: 'activity.public_game_room_opened',
   registered: 'auth.account.registered',
+  onboardingCompleted: 'auth.onboarding.completed',
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',
@@ -39,6 +40,11 @@ export const eventEnvelope = z.strictObject({
   aggregateId: z.uuidv7(),
   sequence: z.int().nonnegative().optional(),
   payload: z.json(),
+});
+export const onboardingCompleted = eventEnvelope.extend({
+  eventType: z.literal(events.onboardingCompleted),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
 });
 export const roomReaction = z.enum(['❤️', '😂', '🔥', '👏']);
 export const roomActivityContent = z.discriminatedUnion('kind', [
