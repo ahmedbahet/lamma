@@ -16,6 +16,8 @@ model GameDefinition {
 }
 
 model GameVersion {
+  playerRatings PlayerRating[]
+  battleMatches BattleMatch[]
  id String @id @default(uuid(7)) @db.Uuid
  definitionId String @db.Uuid @map("definition_id")
  version String
@@ -34,6 +36,7 @@ model GameConfig {
 }
 
 model GameRoom {
+  battleMatch BattleMatch?
  sourceMatchId String? @db.Uuid @map("source_match_id")
  replayKind String? @map("replay_kind")
  // Find invitations attributed to an earlier match.
@@ -135,6 +138,7 @@ model GameSnapshot {
 }
 
 model GameResult {
+  ratingHistory RatingHistory[]
  id String @id @default(uuid(7)) @db.Uuid
  matchId String @unique @db.Uuid @map("match_id")
  idempotencyKey String @unique @map("idempotency_key")

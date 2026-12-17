@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  playerRatings PlayerRating[]
   initiatedCalls Call[]
   callParticipations CallParticipant[]
   socialRooms SocialRoom[]
