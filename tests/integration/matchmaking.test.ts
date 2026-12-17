@@ -141,6 +141,17 @@ it('widens ranked searches on polling and reserves the battle room for matched a
     expect(ratings.find((rating) => rating.userId === a.id)?.rating).toBe(1408);
     expect(ratings.find((rating) => rating.userId === b.id)?.rating).toBe(1192);
     expect(await f.db.ratingHistory.count({ where: { resultId } })).toBe(2);
+    for (let n = 0; n < 2; n++) {
+      const board = await a.request('competition/leaderboard?slug=xo&seasonId=' + season.id);
+      expect(board.status).toBe(200);
+      const page = (await board.json()).data;
+      expect(page.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ username: a.username, rating: 1408, provisional: true }),
+      ]));
+    }
+    await f.db.userBlock.create({ data: { ownerId: a.id, targetId: b.id } });
+    const privateBoard = await a.request('competition/leaderboard?slug=xo');
+    expect(((await privateBoard.json()).data.items as { username: string }[]).map((item) => item.username)).not.toContain(b.username);
   } finally {
     await stream?.close();
     if (matchId) {
@@ -158,6 +169,7 @@ it('widens ranked searches on polling and reserves the battle room for matched a
       await f.db.gameRoom.delete({ where: { id: roomId } });
       await f.db.gameConfig.delete({ where: { id: room.configId } });
     }
+    await f.db.leaderboardEntry.deleteMany({ where: { rating: { userId: { in: users } } } });
     await f.db.playerRating.deleteMany({ where: { userId: { in: users } } });
     await f.close();
   }

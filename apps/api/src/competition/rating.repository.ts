@@ -53,6 +53,11 @@ export async function applyRankedResult(tx: Transaction, matchId: string) {
       where: { id: row.id },
       data: { rating: next, games: { increment: 1 } },
     });
+    await tx.leaderboardEntry.upsert({
+      where: { ratingId: row.id },
+      create: { ratingId: row.id, score: next },
+      update: { score: next },
+    });
   }
   return true;
 }

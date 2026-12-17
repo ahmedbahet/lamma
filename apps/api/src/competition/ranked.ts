@@ -1,9 +1,7 @@
 import type { Transaction } from '@lamma/database';
+import { rankedGames } from '@lamma/validation';
 
-const approvedVersions = new Map([
-  ['xo', '1'],
-  ['four-in-a-row', '1'],
-]);
+const approvedVersions = new Map<string, string>(rankedGames.map((slug) => [slug, '1']));
 
 export function competitiveConfig(slug: string) {
   const version = approvedVersions.get(slug);
