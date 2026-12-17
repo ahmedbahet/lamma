@@ -124,6 +124,7 @@ import { questionContent, type Transaction, type database } from '@lamma/databas
 import { gameWithQuestions, needsQuestions, resolveGame } from '@lamma/game-modules';
 import { roomSettings, roomView, type CreateRoom, type RoomIntent } from '@lamma/validation';
 import { allows, mayUseFeature, ownsResource } from '@lamma/permissions';
+import { initialRating, isProvisional } from '../competition/rating';
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const denied = (): never => {
   throw Error('NOT_FOUND');
@@ -162,6 +163,33 @@ export async function eligible(tx: Transaction, id: string, others: string[]) {
   )
     denied();
 }
+async function battleInfo(
+  tx: Transaction,
+  roomId: string,
+  roster: { id: string; userId: string | null }[],
+) {
+  const battle = await tx.battleMatch.findUnique({ where: { roomId }, include: { seats: true } });
+  const rated = battle?.mode === 'RANKED' && battle.seasonId;
+  const ratings = rated ? await tx.playerRating.findMany({
+    where: { seasonId: rated, versionId: battle.versionId,
+      userId: { in: roster.flatMap((player) => player.userId ? [player.userId] : []) } },
+    include: { history: { orderBy: { id: 'desc' }, take: 25, select: { before: true, after: true } } },
+  }) : [];
+  return {
+    mode: battle?.mode ?? 'TOURNAMENT',
+    standings: roster.map((member, index) => {
+      const row = ratings.find((item) => item.userId === member.userId);
+      const firstNonWin = row?.history.findIndex((item) => item.after <= item.before) ?? 0;
+      return {
+        memberId: member.id,
+        side: battle?.seats.find((seat) => seat.memberId === member.id)?.side ?? (roster.length === 2 ? index : null),
+        rating: rated ? row?.rating ?? initialRating : null,
+        provisional: Boolean(rated && isProvisional(row?.games ?? 0)),
+        streak: firstNonWin < 0 ? row?.history.length ?? 0 : firstNonWin,
+      };
+    }),
+  };
+}
 async function describe(tx: Transaction, roomId: string, memberId: string, code?: string) {
   const room = await tx.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
@@ -179,6 +207,7 @@ async function describe(tx: Transaction, roomId: string, memberId: string, code?
     ...(code ? { code } : {}),
     memberId,
     matchId: match?.id ?? null,
+    ...(room.kind === 'BATTLE' && { battle: await battleInfo(tx, roomId, roster) }),
     members: roster.map(({ id, host, ready, nickname }) => ({
       id,
       host,

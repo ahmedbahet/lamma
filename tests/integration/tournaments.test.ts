@@ -137,6 +137,7 @@ it('runs an eight-player single-elimination tournament with six live results and
       await f.db.auditLog.deleteMany({ where: { resourceId } });
       await f.db.competitiveDispute.deleteMany({ where: { matchId: resourceId } });
       await f.db.tournament.update({ where: { id: tournamentId }, data: { championEntryId: null } });
+      await f.db.tournamentBracket.deleteMany({ where: { tournamentId } });
       await f.db.tournament.delete({ where: { id: tournamentId } });
     }
     await f.db.outboxEvent.deleteMany({ where: { aggregateId: { in: [...matchIds, ...roomIds] } } });

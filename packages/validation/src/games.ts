@@ -37,6 +37,16 @@ export const roomView = newRoom.omit({ requestId: true }).extend({
   phase: z.enum(['LOBBY', 'STARTED', 'CLOSED']),
   memberId: gameId,
   matchId: gameId.nullable(),
+  battle: z.strictObject({
+    mode: z.enum(['RANKED', 'DUEL', 'PAIRS', 'SQUAD', 'FRIENDLY', 'DAILY', 'TOURNAMENT']),
+    standings: z.array(z.strictObject({
+      memberId: gameId,
+      side: z.int().min(0).max(1).nullable(),
+      rating: z.int().nonnegative().nullable(),
+      provisional: z.boolean(),
+      streak: z.int().nonnegative(),
+    })),
+  }).optional(),
   code: code.optional(),
   members: z.array(
     z.strictObject({

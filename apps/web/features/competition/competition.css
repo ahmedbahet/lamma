@@ -1,0 +1,54 @@
+.competition-page {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.competition-nav,
+.competition-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.competition-nav .button[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.competition-grid,
+.competition-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.competition-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.competition-form .input {
+  inline-size: 100%;
+}
+
+.competition-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.competition-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.competition-table th,
+.competition-table td {
+  padding-block: 0.625rem;
+  padding-inline: 0.375rem;
+  text-align: start;
+}
+
+.competition-page bdi {
+  overflow-wrap: anywhere;
+}

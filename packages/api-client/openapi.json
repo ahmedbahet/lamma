@@ -6078,6 +6078,81 @@
                             }
                           ]
                         },
+                        "battle": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "RANKED",
+                                "DUEL",
+                                "PAIRS",
+                                "SQUAD",
+                                "FRIENDLY",
+                                "DAILY",
+                                "TOURNAMENT"
+                              ]
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "memberId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                  },
+                                  "side": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "rating": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "provisional": {
+                                    "type": "boolean"
+                                  },
+                                  "streak": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "memberId",
+                                  "side",
+                                  "rating",
+                                  "provisional",
+                                  "streak"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "standings"
+                          ],
+                          "additionalProperties": false
+                        },
                         "code": {
                           "type": "string",
                           "pattern": "^[\\w-]{32}$"
@@ -6927,6 +7002,81 @@
                             }
                           ]
                         },
+                        "battle": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "RANKED",
+                                "DUEL",
+                                "PAIRS",
+                                "SQUAD",
+                                "FRIENDLY",
+                                "DAILY",
+                                "TOURNAMENT"
+                              ]
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "memberId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                  },
+                                  "side": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "rating": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "provisional": {
+                                    "type": "boolean"
+                                  },
+                                  "streak": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "memberId",
+                                  "side",
+                                  "rating",
+                                  "provisional",
+                                  "streak"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "standings"
+                          ],
+                          "additionalProperties": false
+                        },
                         "code": {
                           "type": "string",
                           "pattern": "^[\\w-]{32}$"
@@ -7121,6 +7271,81 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "battle": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "RANKED",
+                                "DUEL",
+                                "PAIRS",
+                                "SQUAD",
+                                "FRIENDLY",
+                                "DAILY",
+                                "TOURNAMENT"
+                              ]
+                            },
+                            "standings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "memberId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                  },
+                                  "side": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "rating": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "provisional": {
+                                    "type": "boolean"
+                                  },
+                                  "streak": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "memberId",
+                                  "side",
+                                  "rating",
+                                  "provisional",
+                                  "streak"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "standings"
+                          ],
+                          "additionalProperties": false
                         },
                         "code": {
                           "type": "string",
@@ -7413,6 +7638,81 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "battle": {
+                              "type": "object",
+                              "properties": {
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "RANKED",
+                                    "DUEL",
+                                    "PAIRS",
+                                    "SQUAD",
+                                    "FRIENDLY",
+                                    "DAILY",
+                                    "TOURNAMENT"
+                                  ]
+                                },
+                                "standings": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "memberId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                      },
+                                      "side": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "rating": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "provisional": {
+                                        "type": "boolean"
+                                      },
+                                      "streak": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "memberId",
+                                      "side",
+                                      "rating",
+                                      "provisional",
+                                      "streak"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "mode",
+                                "standings"
+                              ],
+                              "additionalProperties": false
                             },
                             "code": {
                               "type": "string",
