@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P15
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -23,7 +23,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P12 | Chat media, voice notes, search and invites | DONE_WITH_ISSUES | Acceptance passed. Production media scanning and moderation remain open. [PR #14](https://github.com/ahmedbahet/lamma/pull/14) |
 | P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
-| P15 | Battles and tournaments | TODO | |
+| P15 | Battles and tournaments | IN_PROGRESS | |
 | P16 | XP, wallet, store | TODO | |
 | P17 | Payments and Lamma Plus | TODO | |
 | P18 | Dating and crushes | TODO | |
@@ -34,7 +34,14 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-None.
+- [ ] 1. `player_ratings`, `rating_history`, `battle_matches`, `seasons`, `leaderboard_entries`; Elo (K configurable, default 32), provisional ratings, per-game ratings, rank tiers from §12.3.
+- [ ] 2. Ranked matchmaking on top of P09 tickets: rating windows that widen over time; fixed competitive configs and approved content versions.
+- [ ] 3. Rating applied exactly once per result (idempotency key).
+- [ ] 4. Leaderboards in Redis sorted sets, rebuilt from Postgres.
+- [ ] 5. Battle modes: 1v1, 2v2, squad, friendly challenge, daily challenge; `teams`, `team_members`.
+- [ ] 6. Tournaments: single and double elimination, round robin, groups; registration, seeding, scheduling, forfeits, no-shows, disputes, audited result corrections; `tournaments`, entries, brackets, matches, `competitive_disputes`.
+- [ ] 7. Integrity signals: repeated-opponent and collusion flags into `risk_signals` (consumed in P19).
+- [ ] 8. Screens: `/battles`, `/battles/ranked`, `/leaderboards`, `/tournaments`, `/tournaments/[id]`, `/teams`, `/seasons`.
 
 ## P14 completed steps
 
