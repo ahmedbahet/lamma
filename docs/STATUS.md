@@ -25,7 +25,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
-| P17 | Payments and Lamma Plus | IN_PROGRESS | Development uses the mock provider. Live processing requires merchant approval and commercial terms. |
+| P17 | Payments and Lamma Plus | IN_PROGRESS | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Live processing requires merchant approval and commercial terms. |
 | P18 | Dating and crushes | TODO | |
 | P19 | Safety, support, settings, privacy | TODO | |
 | P20 | Admin control center | TODO | |
@@ -39,7 +39,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 3. Signed mock settlement, atomic credit grants and proportional reversals, deduplicated receipts, and scheduled BullMQ reconciliation. PostgreSQL tests passed for invalid signatures and amounts, replays, partial and full refunds, and concurrent recovery after a missed callback. Migration, provider tests, lint and typecheck passed.
 - [x] 4. Monthly and annual Plus terms, renewal controls, grace and revocation. PostgreSQL tests passed for stacking terms, cancel replay, refunded coverage, benefit denial and continued access to basic discovery. UTC calendar fixtures, migration, OpenAPI, lint and typecheck passed.
 - [x] 5. Localized Plus, checkout, orders and billing routes, with a bilingual mock receipt outbox. Four PostgreSQL integration tests and the Arabic mobile Edge checkout and refund journey passed. OpenAPI, focused UI and backend tests, lint and typecheck passed.
-- [ ] 6. Payment flag and fail-closed production configuration.
+- [x] 6. Mock payments default on in development and fail closed when disabled or in production. Config unit tests, five focused PostgreSQL tests, lint and typecheck passed. The private workflow uses its disposable Compose settings for the payment fixtures.
 
 ## P16 completed steps
 

@@ -1,5 +1,5 @@
 import { randomBytes, randomUUIDv7 } from 'node:crypto';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createApi } from '../../apps/api/src/main';
 import { digest } from '../../apps/api/src/auth/challenge.service';
 import { PaymentsService } from '../../apps/api/src/payments/payments.service';
@@ -17,6 +17,9 @@ import {
   paymentOrders,
   plusStats,
 } from '../../packages/validation/src';
+
+// Actions provisions a disposable Compose environment before running integration tests.
+if (process.env.GITHUB_ACTIONS === 'true' && !process.env.DATABASE_URL) process.loadEnvFile();
 
 async function paymentFixture() {
   const db = database();
@@ -59,6 +62,7 @@ async function paymentFixture() {
   return {
     db,
     account,
+    base,
     async webhook(
       observation: Parameters<ReturnType<PaymentsService['mockProvider']>['sign']>[0],
       invalid = false,
@@ -127,6 +131,39 @@ it('prices checkout on the server, deduplicates parallel requests and keeps retu
     expect(await f.db.wallet.count({ where: { userId: buyer.id } })).toBe(0);
   } finally {
     await f.close();
+  }
+}, 25_000);
+
+it('closes payment routes with the feature flag off and leaves basic discovery available', async () => {
+  vi.stubEnv('PAYMENTS_ENABLED', 'false');
+  try {
+    const f = await paymentFixture();
+    try {
+      const buyer = await f.account();
+      for (const path of ['catalog', 'orders', 'billing', 'billing/stats']) {
+        expect((await buyer.request('payments/' + path)).status).toBe(404);
+      }
+      expect(
+        (
+          await buyer.request('payments/checkout', 'POST', {
+            product: 'plus_monthly',
+            requestId: randomUUIDv7(),
+          })
+        ).status,
+      ).toBe(404);
+      const webhook = await fetch(f.base + 'webhooks/mock-payments', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+      expect(webhook.status).toBe(404);
+      expect((await buyer.request('discover/users')).status).toBe(200);
+      expect((await buyer.request('discover/users?minMutualFriends=1')).status).toBe(403);
+    } finally {
+      await f.close();
+    }
+  } finally {
+    vi.unstubAllEnvs();
   }
 }, 25_000);
 
