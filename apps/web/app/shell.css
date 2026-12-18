@@ -75,6 +75,17 @@ h1,
 .prefs svg {
   width: 21px;
 }
+.wallet-pill {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  padding-inline: var(--unit);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 0.625rem;
+  font-weight: 750;
+}
 .prefs select {
   position: absolute;
   inset: 0;

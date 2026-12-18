@@ -75,6 +75,7 @@ model ConversationRole {
 }
 
 model Message {
+  gift Gift?
   attachment MessageAttachment?
   reports MessageReport[]
   id String @id @default(uuid(7)) @db.Uuid

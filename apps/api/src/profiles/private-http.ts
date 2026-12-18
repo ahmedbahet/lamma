@@ -50,6 +50,10 @@ export async function respond(
       INVALID_INPUT: 400,
       RATE_LIMITED: 429,
       CONFLICT: 409,
+      INSUFFICIENT_COINS: 409,
+      PRICE_CHANGED: 409,
+      ALREADY_OWNED: 409,
+      IDEMPOTENCY_CONFLICT: 409,
     };
     const key = error instanceof Error ? error.message : '';
     const code = Object.hasOwn(status, key) ? (key as keyof typeof status) : 'UNAVAILABLE';
@@ -60,9 +64,15 @@ export async function respond(
           requestId,
           error: {
             code,
-            messageKey:
-              'auth.' +
-              (code === 'NOT_FOUND' ? 'DENIED' : code === 'CONFLICT' ? 'INVALID_INPUT' : code),
+            messageKey: [
+              'INSUFFICIENT_COINS',
+              'PRICE_CHANGED',
+              'ALREADY_OWNED',
+              'IDEMPOTENCY_CONFLICT',
+            ].includes(code)
+              ? 'economy.' + code
+              : 'auth.' +
+                (code === 'NOT_FOUND' ? 'DENIED' : code === 'CONFLICT' ? 'INVALID_INPUT' : code),
           },
         }),
       ),

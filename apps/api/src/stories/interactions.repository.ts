@@ -69,7 +69,7 @@ export async function interactWithStory(
         { clientId: input.clientId, text: input.text },
         access,
         false,
-        id,
+        { kind: 'storyReply', id },
       );
       return { ok: true as const, chatId };
     }

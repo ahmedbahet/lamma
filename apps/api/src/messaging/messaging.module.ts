@@ -23,11 +23,13 @@ import {
   chatSearchQuery,
   chatSearchPage,
   messageReport,
+  coinPurchase,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { sendMessage, joinChatInvitation } from './messaging.repository';
+import { sendCosmeticGift } from './gifts.repository';
 import { recoverMessages } from './recovery.repository';
 import { forwardFromHistory, searchHistory } from './history.repository';
 import { reportMessage } from './reports.repository';
@@ -128,6 +130,18 @@ class MessagingController {
       const query = validated(messagePageQuery, req.query);
       return messagePage.parse(
         await this.sessions.repo.db.$transaction((tx) => recoverMessages(tx, actor, id, query)),
+      );
+    });
+  }
+
+  @Post(':id/gifts')
+  gift(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      validated(empty, req.query);
+      const id = validated(chatId, req.params.id);
+      const input = validated(coinPurchase, req.body);
+      return messageAck.parse(
+        await this.sessions.repo.db.$transaction((tx) => sendCosmeticGift(tx, actor, id, input)),
       );
     });
   }

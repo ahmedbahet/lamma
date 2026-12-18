@@ -1,4 +1,5 @@
 import { CompetitionModule } from './competition/competition.module';
+import { EconomyModule } from './economy/economy.module';
 import { MatchmakingModule } from './matchmaking/matchmaking.module';
 import { FriendshipsModule } from './friendships/friendships.module';
 import { MessagingModule } from './messaging/messaging.module';
@@ -41,6 +42,7 @@ class HealthController {
     SearchModule,
     MatchmakingModule,
     CompetitionModule,
+    EconomyModule,
     AuthModule,
     ProfilesModule,
     MediaModule,

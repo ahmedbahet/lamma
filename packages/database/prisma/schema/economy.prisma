@@ -1,0 +1,200 @@
+enum WalletCurrency {
+  EARNED_COINS
+  PURCHASED_CREDITS
+}
+
+model XpEvent {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceId      String   @map("source_id") @db.Uuid
+  sourceEventId String   @map("source_event_id") @db.Uuid
+  amount        Int
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // A canonical source can grant XP once per user, even through a different outbox event.
+  @@unique([userId, sourceId])
+  @@map("xp_events")
+}
+
+model RewardRule {
+  code       String        @id
+  xp         Int
+  coins      Int
+  dailyLimit Int           @map("daily_limit")
+  enabled    Boolean       @default(true)
+  claims     RewardClaim[]
+  progressObjectives Mission[]
+
+  @@map("reward_rules")
+}
+
+model RewardClaim {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  userId        String     @map("user_id") @db.Uuid
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ruleCode      String     @map("rule_code")
+  rule          RewardRule @relation(fields: [ruleCode], references: [code])
+  sourceId      String     @map("source_id") @db.Uuid
+  sourceEventId String     @map("source_event_id") @db.Uuid
+  activityDay   DateTime   @map("activity_day") @db.Date
+  opponents     String?
+  xp            Int
+  coins         Int
+
+  @@unique([userId, sourceId])
+  @@unique([userId, sourceEventId])
+  // Daily account, rule and repeated-roster caps.
+  @@index([userId, activityDay, ruleCode])
+  @@map("reward_claims")
+}
+
+model Mission {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  code      String        @unique
+  kind      String
+  ruleCode  String?       @map("progress_rule_code")
+  progressRule RewardRule? @relation(fields: [ruleCode], references: [code], onDelete: Restrict)
+  goal      Int
+  enabled   Boolean       @default(true)
+  claims    UserMission[]
+
+  @@map("missions")
+}
+
+model UserMission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missionId   String   @map("mission_id") @db.Uuid
+  mission     Mission  @relation(fields: [missionId], references: [id])
+  period      String
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  @@unique([userId, missionId, period])
+  @@map("user_missions")
+}
+
+enum CosmeticKind {
+  FRAME
+  THEME
+  BADGE
+  STICKERS
+}
+
+model CatalogProduct {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  code         String          @unique
+  kind         CosmeticKind
+  giftable     Boolean         @default(false)
+  availableAt  DateTime        @map("available_at") @db.Timestamptz(3)
+  expiresAt    DateTime?       @map("expires_at") @db.Timestamptz(3)
+  prices       CatalogPrice[]
+  items        InventoryItem[]
+  gifts        Gift[]
+
+  @@unique([id, kind])
+  @@map("catalog_products")
+}
+
+model CatalogPrice {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  productId   String          @map("product_id") @db.Uuid
+  product     CatalogProduct  @relation(fields: [productId], references: [id])
+  version     Int
+  currency    WalletCurrency
+  amount      Int
+  availableAt DateTime        @map("available_at") @db.Timestamptz(3)
+  expiresAt   DateTime?       @map("expires_at") @db.Timestamptz(3)
+  items       InventoryItem[]
+
+  @@unique([productId, version])
+  @@unique([id, productId])
+  @@map("catalog_prices")
+}
+
+model InventoryItem {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  ownerId       String         @map("owner_id") @db.Uuid
+  owner         User           @relation("InventoryOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  buyerId       String?        @map("buyer_id") @db.Uuid
+  buyer         User?          @relation("InventoryBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  productId     String         @map("product_id") @db.Uuid
+  kind          CosmeticKind
+  product       CatalogProduct @relation(fields: [productId, kind], references: [id, kind])
+  priceId       String         @map("price_id") @db.Uuid
+  price         CatalogPrice   @relation(fields: [priceId, productId], references: [id, productId])
+  requestId     String         @map("request_id") @db.Uuid
+  acquiredAt    DateTime       @default(now()) @map("acquired_at") @db.Timestamptz(3)
+  entitlement   Entitlement?
+  gift           Gift?
+
+  @@unique([ownerId, productId])
+  @@unique([buyerId, requestId])
+  @@unique([id, ownerId, kind])
+  @@map("inventory_items")
+}
+
+model Entitlement {
+  inventoryId String        @id @map("inventory_id") @db.Uuid
+  ownerId     String        @map("owner_id") @db.Uuid
+  kind        CosmeticKind
+  item        InventoryItem @relation(fields: [inventoryId, ownerId, kind], references: [id, ownerId, kind], onDelete: Cascade)
+  equippedAt  DateTime?     @map("equipped_at") @db.Timestamptz(3)
+
+  // Profile cosmetics and slot updates for a single owner.
+  @@unique([inventoryId, ownerId, kind])
+  @@index([ownerId, kind])
+  @@map("entitlements")
+}
+
+model Gift {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  messageId   String         @unique @map("message_id") @db.Uuid
+  message     Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  inventoryId String?        @unique @map("inventory_id") @db.Uuid
+  inventory   InventoryItem? @relation(fields: [inventoryId], references: [id], onDelete: SetNull)
+  productId   String         @map("product_id") @db.Uuid
+  product     CatalogProduct @relation(fields: [productId], references: [id])
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("gifts")
+}
+
+enum WalletReason {
+  REWARD
+  PURCHASE
+  GIFT
+  FIXTURE
+  CORRECTION
+}
+
+model Wallet {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  userId       String?             @map("user_id") @db.Uuid
+  user         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  currency     WalletCurrency
+  balance      Int                 @default(0)
+  transactions WalletTransaction[]
+
+  @@unique([userId, currency])
+  @@unique([id, currency])
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  walletId       String         @map("wallet_id") @db.Uuid
+  currency       WalletCurrency
+  wallet         Wallet         @relation(fields: [walletId, currency], references: [id, currency])
+  amount         Int
+  reason         WalletReason
+  sourceEventId  String         @map("source_event_id") @db.Uuid
+  idempotencyKey String         @map("idempotency_key") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([walletId, idempotencyKey])
+  // Paged ledger history in newest-first order.
+  @@index([walletId, id])
+  @@map("wallet_transactions")
+}

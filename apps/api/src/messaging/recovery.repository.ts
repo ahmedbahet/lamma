@@ -1,6 +1,7 @@
 import type { Transaction } from '@lamma/database';
 import {
   chatEmoji,
+  cosmeticCode,
   interactiveMessage,
   type MessagePageQuery,
   type MessageView,
@@ -36,6 +37,7 @@ export async function recoverMessages(
     take: limit + 1,
     orderBy: { sequence: ascending ? 'asc' : 'desc' },
     include: {
+      gift: { select: { product: { select: { code: true } } } },
       attachment: {
         select: {
           asset: { select: { id: true, video: true, voice: true, waveform: true, state: true } },
@@ -91,6 +93,9 @@ export async function recoverMessages(
         interactive: row.interactiveKind
           ? interactiveMessage.parse(row.interactiveKind)
           : undefined,
+        ...(row.interactiveKind === 'virtualGift' && row.gift
+          ? { gift: { code: cosmeticCode.parse(row.gift.product.code) } }
+          : {}),
         attachment:
           !row.deletedAt && row.attachment?.asset.state === 'READY'
             ? {

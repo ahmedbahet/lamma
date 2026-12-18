@@ -11,13 +11,21 @@ import { projectGameActivity } from './activity';
 import { gameEvents } from '@lamma/event-contracts';
 import { applyRankedResult } from '@lamma/api/competition-ratings';
 import { applyTournamentResult } from '@lamma/api/competition-tournaments';
+import { projectVerifiedReward } from '@lamma/api/economy-rewards';
 export function gameStream(db: ReturnType<typeof database>, url: string, aggregateId?: string) {
   const redis = new Redis(url, { maxRetriesPerRequest: 1 });
   async function publish() {
     const rows = await db.outboxEvent.findMany({
       where: {
         publishedAt: null,
-        eventType: { in: [...outgoingGameTypes, events.gameMetric, events.publicGameRoomOpened] },
+        eventType: {
+          in: [
+            ...outgoingGameTypes,
+            events.gameMetric,
+            events.publicGameRoomOpened,
+            events.onboardingCompleted,
+          ],
+        },
         aggregateId,
       },
       orderBy: { id: 'asc' },
@@ -25,6 +33,21 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
     });
     for (const { id, occurredAt, publishedAt, ...fields } of rows) {
       if (publishedAt) continue;
+      if (fields.eventType === events.onboardingCompleted) {
+        await db.$transaction(async (tx) => {
+          await projectVerifiedReward(tx, {
+            ...fields,
+            sequence: fields.sequence ?? undefined,
+            eventId: id,
+            occurredAt: occurredAt.toISOString(),
+          });
+          await tx.outboxEvent.updateMany({
+            where: { id, publishedAt: null },
+            data: { publishedAt: new Date() },
+          });
+        });
+        continue;
+      }
       if (fields.eventType === events.gameMetric) {
         const { name } = gameMetric.parse(fields.payload);
         await db.$transaction([
@@ -60,6 +83,7 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
         if (message.eventType === gameEvents.finished) {
           await applyRankedResult(tx, message.aggregateId);
           await applyTournamentResult(tx, message.aggregateId);
+          await projectVerifiedReward(tx, message);
         }
         await projectGameActivity(tx, message.eventType, message.aggregateId, occurredAt);
         await tx.outboxEvent.updateMany({

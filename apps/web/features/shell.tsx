@@ -22,6 +22,7 @@ import { type Locale, load } from '@lamma/localization';
 import { Card, EmptyState, OfflineBanner, ErrorState, Skeleton } from '@lamma/ui';
 import { RealtimeProvider, UnreadBadge } from './realtime/provider';
 import { Gathering } from './gathering';
+import { WalletBalance } from './economy/balance';
 const navigation = {
   home: House,
   games: Gamepad2,
@@ -104,6 +105,7 @@ export function Shell({
                 >
                   <Icon />
                   {key === 'notifications' && <UnreadBadge />}
+                  {key === 'wallet' && <WalletBalance locale={language} />}
                 </Link>
               );
             })}

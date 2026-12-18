@@ -4,6 +4,7 @@ export const events = {
   gameMetric: 'analytics.game',
   publicGameRoomOpened: 'activity.public_game_room_opened',
   registered: 'auth.account.registered',
+  onboardingCompleted: 'auth.onboarding.completed',
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',
@@ -12,6 +13,9 @@ export const events = {
   roomActivitySubmit: 'room.activity.submit',
   roomActivityChanged: 'room.activity.changed',
   callChanged: 'call.changed',
+  walletUpdated: 'wallet.updated',
+  objectiveClaimed: 'reward.objective.claimed',
+  inventoryChanged: 'inventory.changed',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
@@ -38,6 +42,11 @@ export const eventEnvelope = z.strictObject({
   aggregateId: z.uuidv7(),
   sequence: z.int().nonnegative().optional(),
   payload: z.json(),
+});
+export const onboardingCompleted = eventEnvelope.extend({
+  eventType: z.literal(events.onboardingCompleted),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
 });
 export const roomReaction = z.enum(['❤️', '😂', '🔥', '👏']);
 export const roomActivityContent = z.discriminatedUnion('kind', [
@@ -165,7 +174,25 @@ export const callChanged = eventEnvelope.extend({
   schemaVersion: z.literal(1),
   payload: z.strictObject({}),
 });
+export const walletUpdated = eventEnvelope.extend({
+  eventType: z.literal(events.walletUpdated),
+  schemaVersion: z.literal(1),
+  payload: z.strictObject({}),
+});
 export const durableEvent = z.discriminatedUnion('eventType', [
+  eventEnvelope.extend({
+    eventType: z.literal(events.inventoryChanged),
+    schemaVersion: z.literal(1),
+    payload: z.strictObject({}),
+    sequence: z.int().positive(),
+  }),
+  eventEnvelope.extend({
+    eventType: z.literal(events.objectiveClaimed),
+    schemaVersion: z.literal(1),
+    payload: z.strictObject({}),
+    sequence: z.int().positive(),
+  }),
+  walletUpdated.extend({ sequence: z.int().positive() }),
   loginEvent.extend({ sequence: z.int().positive() }),
   notificationCreated.extend({ sequence: z.int().positive() }),
   chatChanged.extend({ sequence: z.int().positive() }),
