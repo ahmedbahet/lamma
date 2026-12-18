@@ -106,6 +106,7 @@ export function featureEnabled(
     );
   if (feature === 'calls') return (env.CALLS_ENABLED ?? 'true') === 'true';
   if (feature === 'voice_rooms') return (env.VOICE_ROOMS_ENABLED ?? 'true') === 'true';
+  if (feature === 'dating') return (env.AGE_ASSURANCE_PROVIDER ?? 'mock') === 'mock';
   return productionDefaults[feature];
 }
 

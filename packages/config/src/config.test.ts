@@ -53,3 +53,14 @@ it('enables development payments only for the mock provider with the flag on', (
   expect(() => environment('api', { ...input, PAYMENT_PROVIDER: 'paymob' })).toThrow();
   expect(() => environment('api', { ...input, PAYMENTS_ENABLED: '1' })).toThrow();
 });
+
+it('permits dating only with mock age assurance in development and test', () => {
+  expect(featureEnabled('dating', { NODE_ENV: 'development' })).toBe(true);
+  expect(featureEnabled('dating', { NODE_ENV: 'test', AGE_ASSURANCE_PROVIDER: 'mock' })).toBe(true);
+  expect(featureEnabled('dating', { NODE_ENV: 'test', AGE_ASSURANCE_PROVIDER: 'disabled' })).toBe(
+    false,
+  );
+  expect(featureEnabled('dating', { NODE_ENV: 'production', AGE_ASSURANCE_PROVIDER: 'mock' })).toBe(
+    false,
+  );
+});

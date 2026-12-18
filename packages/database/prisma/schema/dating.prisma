@@ -1,0 +1,17 @@
+model AgeAssuranceRecord {
+  userId   String   @id @map("user_id") @db.Uuid
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider String
+  passedAt DateTime @map("passed_at") @db.Timestamptz(3)
+
+  @@map("age_assurance_records")
+}
+
+model DatingEnrollment {
+  userId        String   @id @map("user_id") @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  optedInAt     DateTime @map("opted_in_at") @db.Timestamptz(3)
+  safetyVersion Int      @map("safety_version")
+
+  @@map("dating_enrollments")
+}
