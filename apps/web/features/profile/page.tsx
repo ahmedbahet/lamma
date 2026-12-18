@@ -17,7 +17,7 @@ import {
   type ProfileView,
   type GalleryView,
 } from '@lamma/validation';
-import { economyCopy, load } from '@lamma/localization';
+import { economyCopy, load, paymentCopy } from '@lamma/localization';
 import { Button, Input, Card, Toast, EmptyState, ErrorState, Skeleton } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import dynamic from 'next/dynamic';
@@ -87,7 +87,13 @@ function Content({ screen, username }: Props) {
       ) : (
         <>
           <Card
-            className={cosmetics.has('cairo_night') ? 'identity cosmetic-theme-night' : 'identity'}
+            className={
+              p.plusAppearance
+                ? 'identity cosmetic-theme-plus'
+                : cosmetics.has('cairo_night')
+                  ? 'identity cosmetic-theme-night'
+                  : 'identity'
+            }
           >
             <div
               className={
@@ -104,6 +110,9 @@ function Content({ screen, username }: Props) {
                   <bdi>{p.displayName}</bdi>
                 </h1>
                 <bdi dir="ltr">@{p.username}</bdi>
+                {p.plusAppearance && (
+                  <p className="profile-decoration">{paymentCopy[locale].title.plus}</p>
+                )}
                 {cosmetics.has('hibiscus_badge') && (
                   <p className="profile-decoration">{cosmeticsCopy.products.hibiscus_badge.name}</p>
                 )}

@@ -23,6 +23,7 @@ model Order {
   attempt        PaymentAttempt?
   refunds        Refund[]
   plusGrant      PlusGrant?
+  mockReceipt    MockPaymentReceipt?
 
   @@unique([userId, requestId])
   // Owner's keyset order history.
@@ -123,4 +124,14 @@ model PlusGrant {
 
   @@index([subscriptionId, endsAt])
   @@map("plus_grants")
+}
+
+model MockPaymentReceipt {
+  orderId  String   @id @map("order_id") @db.Uuid
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  subject  String
+  body     String
+  issuedAt DateTime @default(now()) @map("issued_at") @db.Timestamptz(3)
+
+  @@map("mock_payment_receipts")
 }

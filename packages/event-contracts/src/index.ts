@@ -14,6 +14,7 @@ export const events = {
   roomActivityChanged: 'room.activity.changed',
   callChanged: 'call.changed',
   walletUpdated: 'wallet.updated',
+  paymentReceiptRequested: 'payment.receipt.requested',
   objectiveClaimed: 'reward.objective.claimed',
   inventoryChanged: 'inventory.changed',
   chatTyping: 'chat.typing',

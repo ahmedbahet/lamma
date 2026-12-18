@@ -5,6 +5,7 @@ import { digest } from '../../apps/api/src/auth/challenge.service';
 import { PaymentsService } from '../../apps/api/src/payments/payments.service';
 import { readPlus } from '../../apps/api/src/payments/subscriptions.repository';
 import {
+  deliverMockReceipts,
   reconcileMockPayments,
   recordMockObservation,
 } from '../../apps/api/src/payments/settlement.repository';
@@ -78,6 +79,7 @@ async function paymentFixture() {
       try {
         const userId = { in: users };
         const attempt = { order: { userId } };
+        await db.mockPaymentReceipt.deleteMany({ where: { order: { userId } } });
         await db.refund.deleteMany({ where: { order: { userId } } });
         await db.mockPaymentEvent.deleteMany({ where: { attempt } });
         await db.paymentWebhook.deleteMany({ where: { attempt } });
@@ -85,6 +87,8 @@ async function paymentFixture() {
         await db.subscription.deleteMany({ where: { userId } });
         await db.order.deleteMany({ where: { userId } });
         await db.outboxEvent.deleteMany({ where: { aggregateId: userId } });
+        await db.session.deleteMany({ where: { userId } });
+        await db.authIdentity.deleteMany({ where: { userId } });
         await db.user.deleteMany({ where: { id: userId } });
       } finally {
         await db.$disconnect();
@@ -121,6 +125,44 @@ it('prices checkout on the server, deduplicates parallel requests and keeps retu
     const history = await buyer.request('payments/orders');
     expect(paymentOrders.parse((await history.json()).data).items).toEqual([order]);
     expect(await f.db.wallet.count({ where: { userId: buyer.id } })).toBe(0);
+  } finally {
+    await f.close();
+  }
+}, 25_000);
+
+it('captures one bilingual mock email for a verified recipient after payment', async () => {
+  const f = await paymentFixture();
+  try {
+    const buyer = await f.account();
+    await f.db.authIdentity.create({
+      data: {
+        userId: buyer.id,
+        kind: 'email',
+        value: buyer.id + '@example.test',
+        verifiedAt: new Date(),
+      },
+    });
+    const checked = await buyer.request('payments/checkout', 'POST', {
+      product: 'credits_100',
+      requestId: randomUUIDv7(),
+    });
+    const { order } = checkoutSession.parse((await checked.json()).data);
+    const path = 'payments/orders/' + order.id;
+    expect((await buyer.request(path + '/mock', 'POST', { outcome: 'paid' })).status).toBe(200);
+    expect(await f.db.mockPaymentReceipt.count({ where: { orderId: order.id } })).toBe(0);
+    await Promise.all([deliverMockReceipts(f.db), deliverMockReceipts(f.db)]);
+    const receipt = await f.db.mockPaymentReceipt.findUniqueOrThrow({
+      where: { orderId: order.id },
+    });
+    expect(receipt.subject).toContain('Lamma payment receipt');
+    expect(receipt.subject).toContain('إيصال دفع لمّة');
+    expect(receipt.body).toContain(order.id);
+    expect(receipt.body).not.toContain('@example.test');
+    expect((await buyer.request(path + '/mock', 'POST', { outcome: 'paid' })).status).toBe(200);
+    expect(await f.db.mockPaymentReceipt.count({ where: { orderId: order.id } })).toBe(1);
+    expect(
+      paymentOrder.parse((await (await buyer.request(path)).json()).data).receiptIssuedAt,
+    ).toEqual(receipt.issuedAt.toISOString());
   } finally {
     await f.close();
   }

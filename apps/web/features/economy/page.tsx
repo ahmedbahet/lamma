@@ -4,7 +4,7 @@ import { useContext, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { economy } from '@lamma/api-client';
-import { economyCopy, load } from '@lamma/localization';
+import { economyCopy, load, paymentCopy } from '@lamma/localization';
 import { Button, Card, EmptyState, ErrorState, Skeleton, Toast } from '@lamma/ui';
 import type { CosmeticCode, ObjectiveView } from '@lamma/validation';
 import { LocaleContext } from '../shell';
@@ -80,7 +80,13 @@ export function EconomyFeedback({
   );
 }
 
-export function EconomyPage({ screen }: { screen: Screen }) {
+export function EconomyPage({
+  screen,
+  paymentsEnabled = false,
+}: {
+  screen: Screen;
+  paymentsEnabled?: boolean;
+}) {
   const { c } = useCopy();
   const ScreenContent = {
     store: Store,
@@ -99,7 +105,7 @@ export function EconomyPage({ screen }: { screen: Screen }) {
           </Link>
         ))}
       </div>
-      <ScreenContent />
+      <ScreenContent paymentsEnabled={paymentsEnabled} />
     </section>
   );
 }
@@ -127,7 +133,7 @@ function Balances({ includeCredits = false }: { includeCredits?: boolean }) {
   );
 }
 
-function Store() {
+function Store({ paymentsEnabled }: { paymentsEnabled: boolean }) {
   const { c, locale } = useCopy();
   const online = useOnline();
   const client = useQueryClient();
@@ -191,9 +197,22 @@ function Store() {
       />
       <Card className="economy-plus">
         <h2>{c.plus}</h2>
-        <p>{c.comingSoon}</p>
+        {paymentsEnabled ? <StorePaymentLinks /> : <p>{c.comingSoon}</p>}
       </Card>
     </>
+  );
+}
+
+function StorePaymentLinks() {
+  const { locale } = useCopy();
+  const { title } = paymentCopy[locale];
+  return (
+    <div className="economy-tabs">
+      <Link href="/plus">{title.plus}</Link>
+      <Link href="/checkout">{title.checkout}</Link>
+      <Link href="/orders">{title.orders}</Link>
+      <Link href="/billing">{title.billing}</Link>
+    </div>
   );
 }
 

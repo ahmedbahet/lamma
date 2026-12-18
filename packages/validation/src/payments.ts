@@ -72,6 +72,7 @@ export const paymentOrder = pricedProduct.extend({
   id: paymentOrderId,
   status: orderStatus,
   refundedAmount: z.int().nonnegative(),
+  receiptIssuedAt: z.iso.datetime().nullable(),
   paidAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
 });
@@ -85,6 +86,8 @@ export const checkoutSession = z.strictObject({
 export const mockPaymentAction = z.strictObject({
   outcome: z.enum(['paid', 'failed', 'canceled', 'refund', 'disputed']),
 });
+export type MockPaymentAction = z.infer<typeof mockPaymentAction>;
+export type PaymentOrder = z.infer<typeof paymentOrder>;
 export const plusPlan = z.enum(['plus_monthly', 'plus_annual']);
 export type PlusPlan = z.infer<typeof plusPlan>;
 export const plusBenefits = z.enum([

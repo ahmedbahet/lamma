@@ -11,8 +11,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { social, profiles, games } from '@lamma/api-client';
-import { socialCopy } from '@lamma/localization';
+import { social, profiles, games, payments } from '@lamma/api-client';
+import { paymentCopy, socialCopy } from '@lamma/localization';
 import { Button, Card, Input, Skeleton, EmptyState, ErrorState, Toast } from '@lamma/ui';
 import type { CommunityIntent, CommunityPostCreate } from '@lamma/validation';
 import { LocaleContext } from '../shell';
@@ -36,17 +36,33 @@ const uuid = () => {
 function useCopy() {
   return socialCopy[useContext(LocaleContext)];
 }
-export function SocialPage({ screen, id }: { screen: Screen; id?: string }) {
+export function SocialPage({
+  screen,
+  id,
+  paymentsEnabled = false,
+}: {
+  screen: Screen;
+  id?: string;
+  paymentsEnabled?: boolean;
+}) {
   const [client] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
   return (
     <QueryClientProvider client={client}>
-      <Content screen={screen} id={id} />
+      <Content screen={screen} id={id} paymentsEnabled={paymentsEnabled} />
     </QueryClientProvider>
   );
 }
-function Content({ screen, id }: { screen: Screen; id?: string }) {
+function Content({
+  screen,
+  id,
+  paymentsEnabled,
+}: {
+  screen: Screen;
+  id?: string;
+  paymentsEnabled: boolean;
+}) {
   const c = useCopy();
   return (
     <div className="social">
@@ -67,7 +83,7 @@ function Content({ screen, id }: { screen: Screen; id?: string }) {
         ))}
       </nav>
       {screen === 'discover' || screen === 'people' ? (
-        <People />
+        <People paymentsEnabled={paymentsEnabled} />
       ) : screen === 'friends' ? (
         <Friends />
       ) : screen === 'requests' ? (
@@ -147,19 +163,33 @@ function Person({ id, name, username }: { id: string; name?: string; username?: 
     </div>
   );
 }
-function People() {
+function People({ paymentsEnabled }: { paymentsEnabled: boolean }) {
   const c = useCopy(),
     action = useAction();
+  const { minMutual } = paymentCopy[useContext(LocaleContext)];
+  const billing = useQuery({
+    queryKey: ['payments', 'billing'],
+    queryFn: payments.billing,
+    enabled: paymentsEnabled,
+  });
+  const advanced = !!billing.data?.benefits.includes('advanced_discovery_filters');
   const { register, handleSubmit } = useForm<{
     interest: string;
     language: string;
     governorate: string;
     game: string;
+    minMutualFriends?: string;
   }>();
-  const [filter, setFilter] = useState({ interest: '', language: '', governorate: '', game: '' });
+  const [filter, setFilter] = useState({
+    interest: '',
+    language: '',
+    governorate: '',
+    game: '',
+    minMutualFriends: '',
+  });
   const [cursor, setCursor] = useState<string | undefined>();
   const query = useQuery({
-    queryKey: ['social', 'people', filter, cursor],
+    queryKey: ['social', 'people', filter, cursor, advanced],
     queryFn: () =>
       social.discover({
         ...filter,
@@ -167,6 +197,8 @@ function People() {
         language: filter.language || undefined,
         governorate: filter.governorate || undefined,
         game: filter.game || undefined,
+        minMutualFriends:
+          advanced && filter.minMutualFriends ? Number(filter.minMutualFriends) : undefined,
         limit: 20,
         cursor,
       }),
@@ -178,7 +210,7 @@ function People() {
         className="social-form"
         onSubmit={handleSubmit((v) => {
           setCursor(undefined);
-          setFilter(v);
+          setFilter({ ...v, minMutualFriends: v.minMutualFriends ?? '' });
         })}
       >
         {(['interest', 'language', 'governorate', 'game'] as const).map((k) => (
@@ -187,6 +219,12 @@ function People() {
             <Input {...register(k)} maxLength={80} />
           </label>
         ))}
+        {advanced && (
+          <label>
+            {minMutual}
+            <Input type="number" min={1} max={25} step={1} {...register('minMutualFriends')} />
+          </label>
+        )}
         <Button type="submit">{c.filter}</Button>
       </form>
       <Preferences />

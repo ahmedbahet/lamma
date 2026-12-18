@@ -223,3 +223,4 @@ export { storyCopy } from './stories';
 export { homeCopy } from './home';
 export { liveCopy } from './live';
 export { economyCopy } from './economy';
+export { paymentCopy, paymentAmount } from './payments';

@@ -4,6 +4,8 @@ import { paymentObservation, type PaymentObservation } from '@lamma/validation';
 import { postWalletMovement } from '../economy/wallet.repository';
 import { findOwnedOrder } from './payments.repository';
 import { grantPlus, recordFailedRenewal, revokePlus } from './subscriptions.repository';
+import { enqueuePaymentReceipt } from './receipts.repository';
+export { deliverMockReceipts } from './receipts.repository';
 
 type DB = ReturnType<typeof database>;
 type Provider = 'mock' | 'paymob';
@@ -66,6 +68,7 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
           where: { id: order.id },
           data: { status: 'PAID', paidAt: now },
         });
+        await enqueuePaymentReceipt(tx, order);
       } else if (event.outcome === 'refund' || event.outcome === 'disputed') {
         if (!order.paidAt || event.originalTransactionId !== attempt.transactionId) {
           throw Error('CONFLICT');

@@ -1,0 +1,78 @@
+.payments-page {
+  display: grid;
+  gap: var(--gap);
+  max-inline-size: 55rem;
+  margin-inline: auto;
+  min-inline-size: 0;
+}
+.payments-page h1,
+.payments-page h2,
+.payments-page p,
+.payment-facts,
+.payment-facts dd {
+  margin: 0;
+}
+.payments-page .card,
+.payment-facts {
+  display: grid;
+  gap: var(--gap);
+}
+.payments-page nav,
+.payment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--unit) * 2);
+}
+.payments-page a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch);
+  font-weight: 700;
+}
+.payments-page nav a,
+.payment-history a {
+  padding-inline: calc(var(--unit) * 3);
+  color: var(--accent);
+}
+.payments-page a[aria-current] {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.payment-plans {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+}
+.payment-price {
+  font-size: var(--display);
+  font-weight: 700;
+}
+.payment-status {
+  color: var(--accent);
+  font-weight: 700;
+}
+.payment-facts dd {
+  overflow-wrap: anywhere;
+}
+.payment-history,
+.payment-benefits {
+  display: grid;
+  gap: calc(var(--unit) * 2);
+  margin: 0;
+}
+.payment-benefits {
+  padding-inline-start: calc(var(--unit) * 5);
+}
+.payment-history {
+  list-style: none;
+  padding: 0;
+}
+.payment-history a {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(var(--unit) * 2);
+}

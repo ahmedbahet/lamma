@@ -19,6 +19,7 @@ export default {
       'matchmaking',
       'competition',
       'economy',
+      'payments',
       'friendships',
       'discover',
       'communities',

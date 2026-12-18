@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. Persisted priced orders, attempts, webhook receipts and refunds. Fresh PostgreSQL migration and authenticated HTTP tests passed for concurrent idempotency, account isolation and read-only forged returns. OpenAPI, focused lint and typecheck passed.
 - [x] 3. Signed mock settlement, atomic credit grants and proportional reversals, deduplicated receipts, and scheduled BullMQ reconciliation. PostgreSQL tests passed for invalid signatures and amounts, replays, partial and full refunds, and concurrent recovery after a missed callback. Migration, provider tests, lint and typecheck passed.
 - [x] 4. Monthly and annual Plus terms, renewal controls, grace and revocation. PostgreSQL tests passed for stacking terms, cancel replay, refunded coverage, benefit denial and continued access to basic discovery. UTC calendar fixtures, migration, OpenAPI, lint and typecheck passed.
-- [ ] 5. Localized Plus, checkout, orders and billing screens with receipt email.
+- [x] 5. Localized Plus, checkout, orders and billing routes, with a bilingual mock receipt outbox. Four PostgreSQL integration tests and the Arabic mobile Edge checkout and refund journey passed. OpenAPI, focused UI and backend tests, lint and typecheck passed.
 - [ ] 6. Payment flag and fail-closed production configuration.
 
 ## P16 completed steps

@@ -10,7 +10,10 @@ export const mockPrices = {
   plus_annual: { amount: 99000, creditQuantity: 0 },
 } satisfies Record<PaymentProduct, { amount: number; creditQuantity: number }>;
 
-const refundAmounts = { refunds: { select: { amount: true } } } as const;
+const orderDetails = {
+  refunds: { select: { amount: true } },
+  mockReceipt: { select: { issuedAt: true } },
+} as const;
 
 type OrderView = {
   id: string;
@@ -22,6 +25,7 @@ type OrderView = {
   paidAt: Date | null;
   createdAt: Date;
   refunds: { amount: number }[];
+  mockReceipt: { issuedAt: Date } | null;
 };
 
 function orderView(row: OrderView) {
@@ -36,11 +40,12 @@ function orderView(row: OrderView) {
     paidAt: paidAt?.toISOString() ?? null,
     createdAt: createdAt.toISOString(),
     refundedAmount: refunds.reduce((total, refund) => total + refund.amount, 0),
+    receiptIssuedAt: row.mockReceipt?.issuedAt.toISOString() ?? null,
   };
 }
 
 export async function findOwnedOrder(tx: Transaction, userId: string, id: string) {
-  const row = await tx.order.findUnique({ where: { id, userId }, include: refundAmounts });
+  const row = await tx.order.findUnique({ where: { id, userId }, include: orderDetails });
   if (!row || !ownsResource(userId, row.userId)) throw Error('NOT_FOUND');
   return row;
 }
@@ -54,7 +59,7 @@ export async function listOrders(tx: Transaction, userId: string, { cursor, limi
     where: { userId, id: cursor ? { lt: cursor } : undefined },
     take: limit + 1,
     orderBy: { id: 'desc' },
-    include: refundAmounts,
+    include: orderDetails,
   });
   return {
     items: rows.slice(0, limit).map(orderView),
@@ -80,7 +85,7 @@ export async function startMockOrder(
   `;
   const order = await tx.order.findUniqueOrThrow({
     where: { userId_requestId: { userId, requestId } },
-    include: refundAmounts,
+    include: orderDetails,
   });
   if (order.product !== product) throw Error('IDEMPOTENCY_CONFLICT');
   const returnUrl = new URL('/orders', webUrl);
