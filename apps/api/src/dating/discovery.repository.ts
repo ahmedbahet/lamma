@@ -12,6 +12,7 @@ export type DatingCandidate = {
   prompts: unknown;
   photoIds: string[];
   sharedInterests: number;
+  answerSimilarity: number | null;
   confidence: number;
 };
 
@@ -41,7 +42,7 @@ export function datingCandidates(
         AND coalesce(privacy.audience::text, 'PUBLIC') = 'PUBLIC'
         AND extract(year FROM age(${date}::date, p.birth_date)) >= 18
     ), eligible AS (
-      SELECT c.*, me.interests AS my_interests, me.games AS my_games, me.language AS my_language
+      SELECT c.*, me.user_id AS viewer_id, me.interests AS my_interests, me.games AS my_games, me.language AS my_language
       FROM enrolled me JOIN enrolled c ON c.user_id <> me.user_id
       WHERE me.user_id = ${id}::uuid
         AND (${targetId ?? null}::uuid IS NULL OR c.user_id = ${targetId ?? null}::uuid)
@@ -69,13 +70,27 @@ export function datingCandidates(
           THEN ${datingWeights.games}::int ELSE 0 END AS game_weight,
         EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = e.user_id AND s.revoked_at IS NULL
           AND s.expires_at > ${now}::timestamptz
-          AND s.created_at >= ${now}::timestamptz - interval '7 days') AS recent
+          AND s.created_at >= ${now}::timestamptz - interval '7 days') AS recent,
+        answers.values_weight, answers.lifestyle_weight, answers.values_score, answers.lifestyle_score, answers.similarity
       FROM eligible e
+      CROSS JOIN LATERAL (
+        SELECT (${datingWeights.values}::numeric * count(*) FILTER (WHERE q.category = 'values') / 2) AS values_weight,
+          (${datingWeights.lifestyle}::numeric * count(*) FILTER (WHERE q.category = 'lifestyle') / 2) AS lifestyle_weight,
+          100 - 25 * avg(abs(a.value - b.value)) FILTER (WHERE q.category = 'values') AS values_score,
+          100 - 25 * avg(abs(a.value - b.value)) FILTER (WHERE q.category = 'lifestyle') AS lifestyle_score,
+          round(100 - 25 * avg(abs(a.value - b.value)))::int AS similarity
+        FROM compatibility_answers a
+        JOIN compatibility_answers b ON b.question_key = a.question_key AND b.user_id = e.user_id
+        JOIN compatibility_questions q ON q.key = a.question_key
+        WHERE a.user_id = e.viewer_id
+      ) answers
     ), ranked AS (
       SELECT *,
-        interest_weight + game_weight AS confidence,
+        round(interest_weight + game_weight + values_weight + lifestyle_weight)::int AS confidence,
         (coalesce(100.0 * shared / nullif(greatest(cardinality(interests),cardinality(my_interests)), 0), 50) - 50) * interest_weight / 100
         + (coalesce(100.0 * shared_games / nullif(greatest(cardinality(games),cardinality(my_games)), 0), 50) - 50) * game_weight / 100
+        + (coalesce(values_score, 50) - 50) * values_weight / 100
+        + (coalesce(lifestyle_score, 50) - 50) * lifestyle_weight / 100
         + (language = my_language)::int * 2 + recent::int AS score,
         md5(${id}::text || user_id::text || ${date}::text) AS diversity
       FROM signals
@@ -84,7 +99,7 @@ export function datingCandidates(
     )
     SELECT r.user_id AS id, r.display_name AS "displayName", r.age,
       CASE WHEN r.show_region THEN r.region END AS region, r.interests, r.biography, r.prompts,
-      r.photo_ids AS "photoIds", r.shared AS "sharedInterests", r.confidence
+      r.photo_ids AS "photoIds", r.shared AS "sharedInterests", r.confidence, r.similarity AS "answerSimilarity"
     FROM ranked r
     WHERE NOT EXISTS (SELECT 1 FROM position) OR EXISTS (
       SELECT 1 FROM position p WHERE r.score < p.score OR (r.score = p.score AND (r.diversity,r.user_id) > (p.diversity,p.user_id))

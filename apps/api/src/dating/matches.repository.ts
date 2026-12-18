@@ -103,6 +103,13 @@ export function ownDatingMatch(db: Transaction, id: string, userId: string) {
   return db.datingMatch.findFirst({ where: { id, OR: [{ lowId: userId }, { highId: userId }] } });
 }
 
+export function datingPairMatch(db: Transaction, ids: ReturnType<typeof pair>) {
+  return db.datingMatch.findUnique({
+    where: { lowId_highId: ids },
+    select: { id: true, closedAt: true },
+  });
+}
+
 export function closeDatingMatch(db: Transaction, id: string) {
   return db.datingMatch.updateMany({
     where: { id, closedAt: null },

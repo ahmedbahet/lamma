@@ -36,6 +36,8 @@ model User {
   secretCrushes SecretCrush[] @relation("SecretCrushActor")
   secretCrushesReceived SecretCrush[] @relation("SecretCrushTarget")
   secretCrushIntents SecretCrushIntent[]
+  datingCompatibilityAnswers CompatibilityAnswer[]
+  blindDateParticipations BlindDateParticipant[]
   orders Order[]
   subscription Subscription?
   wallets Wallet[]

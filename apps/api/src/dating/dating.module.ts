@@ -5,11 +5,13 @@ import { SessionService } from '../auth/session.service';
 import { MockAgeAssuranceProvider } from './age-assurance';
 import { DatingController } from './dating.controller';
 import { DatingService } from './dating.service';
+import { BlindDateService } from './blind-date.service';
 
 @Module({
   imports: [AuthModule],
   controllers: [DatingController],
   providers: [
+    BlindDateService,
     {
       provide: DatingService,
       inject: [SessionService],

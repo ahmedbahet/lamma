@@ -108,6 +108,90 @@ export const datingCrushInput = z.discriminatedUnion('action', [
   z.strictObject({ ...slotIntent, action: z.literal('REMOVE') }),
 ]);
 export type DatingCrushInput = z.infer<typeof datingCrushInput>;
+export const compatibilityQuestionKey = z.enum([
+  'planning',
+  'new_things',
+  'quiet_evenings',
+  'outdoor_time',
+]);
+const compatibilityAnswers = z
+  .array(z.strictObject({ question: compatibilityQuestionKey, value: z.int().min(1).max(5) }))
+  .max(4)
+  .refine((answers) => distinct(answers.map(({ question }) => question)));
+export const compatibilityInput = z.strictObject({ answers: compatibilityAnswers });
+export const compatibilityView = compatibilityInput.extend({
+  questions: z.array(compatibilityQuestionKey),
+});
+export type CompatibilityInput = z.infer<typeof compatibilityInput>;
+
+export const blindChoice = z.enum([
+  'consentYes',
+  'consentNo',
+  'a',
+  'b',
+  'skip',
+  'shareYes',
+  'shareNo',
+]);
+export const blindReport = z.enum(['HARASSMENT', 'SAFETY', 'SPAM', 'OTHER']);
+export const blindPhrase = z.enum(['hello', 'nice_to_meet', 'same_here', 'good_game', 'thanks']);
+const blindIntent = { sessionId: datingUserId, requestId: z.uuidv7() };
+export const blindDateInput = z.discriminatedUnion('action', [
+  z.strictObject({
+    ...blindIntent,
+    action: z.literal('CHOOSE'),
+    turn: z.int().min(0).max(4),
+    choice: blindChoice,
+  }),
+  z.strictObject({ ...blindIntent, action: z.literal('EXIT') }),
+  z.strictObject({ ...blindIntent, action: z.literal('REPORT'), reason: blindReport }),
+  z.strictObject({ ...blindIntent, action: z.literal('SAY'), phrase: blindPhrase }),
+]);
+export type BlindDateInput = z.infer<typeof blindDateInput>;
+export const blindDateSummary = z.strictObject({
+  matched: z.int().nonnegative(),
+  different: z.int().nonnegative(),
+  declined: z.int().nonnegative(),
+});
+export const compatibilityQuestionnaire = compatibilityView.extend({
+  latestResult: blindDateSummary.nullable(),
+});
+export const blindDateView = z.discriminatedUnion('stage', [
+  z.strictObject({ stage: z.literal('NONE') }),
+  z.strictObject({ stage: z.literal('QUEUED'), sessionId: datingUserId }),
+  z.strictObject({ stage: z.literal('CLOSED'), sessionId: datingUserId }),
+  z.strictObject({
+    stage: z.literal('PLAYING'),
+    sessionId: datingUserId,
+    turn: z.int().min(0).max(4),
+    expiresAt: z.iso.datetime(),
+    controls: z.array(blindChoice),
+    prompt: z.strictObject({ ar: z.string(), en: z.string() }).nullable(),
+    options: z.array(z.strictObject({ id: z.enum(['a', 'b']), ar: z.string(), en: z.string() })),
+    summary: blindDateSummary.nullable(),
+    messages: z
+      .array(z.strictObject({ id: z.uuidv7(), mine: z.boolean(), phrase: blindPhrase }))
+      .max(12),
+  }),
+  z.strictObject({
+    stage: z.literal('REVEALED'),
+    sessionId: datingUserId,
+    profile: datingCard,
+    summary: blindDateSummary,
+  }),
+]);
+export const blindDateGameState = z.record(z.string(), z.json());
+export const blindDateGameView = z.object({
+  ar: z.string(),
+  en: z.string(),
+  social: z.object({
+    controls: z.array(blindChoice),
+    options: z
+      .array(z.object({ id: z.enum(['a', 'b']), ar: z.string(), en: z.string() }))
+      .optional(),
+    summary: blindDateSummary.optional(),
+  }),
+});
 export const datingMatchAction = z.strictObject({ matchId: datingUserId });
 export const datingMatchList = paginated(
   z.strictObject({
@@ -119,6 +203,19 @@ export const datingMatchList = paginated(
 );
 
 export const datingPaths = {
+  '/api/v1/dating/compatibility': {
+    get: operation('readDatingCompatibility', compatibilityQuestionnaire),
+    put: operation(
+      'replaceDatingCompatibilityAnswers',
+      compatibilityQuestionnaire,
+      compatibilityInput,
+    ),
+  },
+  '/api/v1/dating/blind-date': {
+    get: operation('readBlindDate', blindDateView),
+    post: operation('applyBlindDateAction', blindDateView, blindDateInput),
+  },
+  '/api/v1/dating/blind-date/queue': { post: operation('enterBlindDateQueue', blindDateView) },
   '/api/v1/dating/crushes': {
     get: operation('readDatingCrushSlots', datingCrushSlots),
     put: operation('updateDatingCrushSlot', datingAccepted, datingCrushInput),

@@ -4,6 +4,7 @@ import type { database, Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import {
   datingEnrollment,
+  datingCard,
   datingDiscovery,
   datingAccepted,
   datingCrushSlots,
@@ -20,7 +21,7 @@ import {
 import type { AgeAssuranceProvider } from './age-assurance';
 import { enrollmentState } from './dating.policy';
 import { crushSlots, updateCrushSlot } from './crushes.repository';
-import { datingCandidates } from './discovery.repository';
+import { datingCandidates, type DatingCandidate } from './discovery.repository';
 import {
   datingAccount,
   eligiblePhotoIds,
@@ -114,14 +115,7 @@ export class DatingService {
       const items = [];
       for (const row of rows.slice(0, query.limit)) {
         if (!allows(actor, 'dating', { ownerId: row.id, blocked: false })) continue;
-        const { photoIds, ...card } = row;
-        const photos = await eligiblePhotoIds(tx, row.id, photoIds);
-        items.push({
-          ...card,
-          photos: photos.map((asset) => link(row.id, asset)),
-          answerSimilarity: null,
-          illustrative: true,
-        });
+        items.push(await this.card(tx, row, link));
       }
       return datingDiscovery.parse({
         items,
@@ -144,6 +138,20 @@ export class DatingService {
     if (!candidate || !allows(actor, 'dating', { ownerId: candidateId, blocked: false }))
       throw Error('NOT_FOUND');
     return candidate;
+  }
+
+  async card(
+    tx: Transaction,
+    row: DatingCandidate,
+    link: (owner: string, asset: string) => string,
+  ) {
+    const { photoIds, ...card } = row;
+    const photos = await eligiblePhotoIds(tx, row.id, photoIds);
+    return datingCard.parse({
+      ...card,
+      photos: photos.map((asset) => link(row.id, asset)),
+      illustrative: true,
+    });
   }
 
   async authorizePhoto(id: string, owner: string, asset: string) {

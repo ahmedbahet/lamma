@@ -126,3 +126,97 @@ model SecretCrushIntent {
   @@index([actorId, createdAt])
   @@map("secret_crush_intents")
 }
+
+model CompatibilityQuestion {
+  key String @id
+  category String
+  answers CompatibilityAnswer[]
+
+  @@map("compatibility_questions")
+}
+
+model CompatibilityAnswer {
+  userId String @map("user_id") @db.Uuid
+  questionKey String @map("question_key")
+  value Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question CompatibilityQuestion @relation(fields: [questionKey], references: [key], onDelete: Cascade)
+
+  @@id([userId, questionKey])
+  @@map("compatibility_answers")
+}
+
+model BlindDateSession {
+  id String @id @default(uuid(7)) @db.Uuid
+  stage String @default("QUEUED")
+  turn Int @default(0)
+  game Json?
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  participants BlindDateParticipant[]
+  result CompatibilityResult?
+
+  // Read waiting dates in arrival order while ignoring expired sessions.
+  @@index([stage, createdAt])
+  @@map("blind_date_sessions")
+}
+
+model BlindDateParticipant {
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  seat Int
+  active Boolean @default(true)
+  session BlindDateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commands BlindDateCommand[]
+  report BlindDateReport?
+  messages BlindDateMessage[]
+
+  @@id([sessionId, userId])
+  @@unique([sessionId, seat])
+  @@map("blind_date_participants")
+}
+
+model BlindDateCommand {
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  fingerprint String
+  participant BlindDateParticipant @relation(fields: [sessionId, userId], references: [sessionId, userId], onDelete: Cascade)
+
+  @@id([sessionId, userId, requestId])
+  @@map("blind_date_commands")
+}
+
+model CompatibilityResult {
+  sessionId String @id @map("session_id") @db.Uuid
+  matched Int
+  different Int
+  declined Int
+  session BlindDateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("compatibility_results")
+}
+
+model BlindDateReport {
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  reason String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  participant BlindDateParticipant @relation(fields: [sessionId, userId], references: [sessionId, userId], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@map("blind_date_reports")
+}
+
+model BlindDateMessage {
+  id String @id @default(uuid(7)) @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  phrase String
+  participant BlindDateParticipant @relation(fields: [sessionId, userId], references: [sessionId, userId], onDelete: Cascade)
+
+  // Fetch bounded anonymous conversation history by session.
+  @@index([sessionId, id])
+  @@map("blind_date_messages")
+}
