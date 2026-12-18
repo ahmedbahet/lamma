@@ -46,10 +46,12 @@ export function Shell({
   children,
   locale,
   theme,
+  dating = true,
 }: {
   children: ReactNode;
   locale: Locale;
   theme: string;
+  dating?: boolean;
 }) {
   const path = usePathname();
   const [language, setLanguage] = useState(locale);
@@ -137,19 +139,25 @@ export function Shell({
           </div>
         </header>
         <nav aria-label={t('nav')}>
-          {keys(navigation).map((key) => {
-            const Icon = navigation[key];
-            return (
-              <Link
-                key={key}
-                href={'/' + key}
-                aria-current={path === '/' + key ? 'page' : undefined}
-              >
-                <Icon />
-                {t(key)}
-              </Link>
-            );
-          })}
+          {keys(navigation)
+            .filter((key) => dating || key !== 'dating')
+            .map((key) => {
+              const Icon = navigation[key];
+              return (
+                <Link
+                  key={key}
+                  href={'/' + key}
+                  aria-current={
+                    path === '/' + key || (key === 'dating' && path.startsWith('/dating/'))
+                      ? 'page'
+                      : undefined
+                  }
+                >
+                  <Icon />
+                  {t(key)}
+                </Link>
+              );
+            })}
         </nav>
         <main>
           {offline && <OfflineBanner>{t('offline')}</OfflineBanner>}

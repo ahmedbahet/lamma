@@ -3,6 +3,7 @@ export { gameCopy } from './games';
 export { competitionCopy } from './competition';
 export { socialCopy } from './social';
 export { chatCopy } from './messaging';
+export { datingCopy, datingLabels, datingRegions } from './dating';
 import { arProfile, enProfile } from './profile';
 export const messages = {
   'ar-EG': {

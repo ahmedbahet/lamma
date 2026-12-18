@@ -224,6 +224,7 @@ export const datingRoomCreate = z.strictObject({
   description: z.string().trim().max(500),
   language: z.enum(['ar-EG', 'en']),
 });
+export type DatingRoomCreateInput = z.infer<typeof datingRoomCreate>;
 export const datingRoomAction = socialRoomAction.refine(({ op }) => op !== 'game' && op !== 'chat');
 export const datingMatchList = paginated(
   z.strictObject({

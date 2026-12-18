@@ -1,7 +1,9 @@
 export default {
   poweredByHeader: false,
-  // Invitation tokens are bearer credentials, including during local testing.
-  logging: { incomingRequests: { ignore: [/^\/join(?:\/|$)/i] } },
+  // Keep invitation tokens and private dating paths out of development request logs.
+  logging: {
+    incomingRequests: { ignore: [/^\/join(?:\/|$)/i, /^\/(?:api\/v1\/)?dating(?:\/|$)/i] },
+  },
   async rewrites() {
     const api =
       process.env.API_URL?.replace('://localhost:', '://127.0.0.1:') ?? 'http://127.0.0.1:4000';
@@ -20,6 +22,7 @@ export default {
       'competition',
       'economy',
       'payments',
+      'dating',
       'friendships',
       'discover',
       'communities',

@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
+import { DatingPage } from '../../../features/dating/page';
 export default function Page() {
-  return <Placeholder page="dating" />;
+  return <DatingPage route="dating" />;
 }
