@@ -13,6 +13,8 @@ import {
   socialRoomReport,
 } from './social-rooms';
 
+const datingUuid = z.uuidv7().overwrite((value) => value.toLowerCase());
+export const datingUserId = datingUuid;
 export const datingSafetyVersion = 1;
 export const datingEnrollment = z.strictObject({
   optedIn: z.boolean(),
@@ -72,7 +74,7 @@ export const datingProfileInput = z.strictObject({
     .array(z.strictObject({ key: datingPrompt, answer: z.string().trim().min(1).max(160) }))
     .max(3)
     .refine((prompts) => distinct(prompts.map(({ key }) => key))),
-  photoIds: z.array(z.uuidv7()).max(6).refine(distinct),
+  photoIds: z.array(datingUuid).max(6).refine(distinct),
 });
 export const datingPreferencesInput = z
   .strictObject({
@@ -86,7 +88,6 @@ export const datingPreferencesInput = z
 export type DatingProfileInput = z.infer<typeof datingProfileInput>;
 export type DatingPreferencesInput = z.infer<typeof datingPreferencesInput>;
 
-export const datingUserId = z.uuidv7();
 export const datingPhotoQuery = deliveryQuery.extend({ variant: z.literal('dating-thumbnail') });
 export const datingCard = z.strictObject({
   id: datingUserId,
@@ -106,13 +107,13 @@ export const datingDiscovery = paginated(datingCard);
 export const datingInteractionInput = z.strictObject({
   targetId: datingUserId,
   action: z.enum(['LIKE', 'PASS']),
-  requestId: z.uuidv7(),
+  requestId: datingUuid,
 });
 export type DatingInteractionInput = z.infer<typeof datingInteractionInput>;
 export const datingAccepted = z.strictObject({ accepted: z.literal(true) });
 export const datingCrushSlot = z.int().min(1).max(5);
 export const datingCrushSlots = z.strictObject({ occupied: z.array(datingCrushSlot).max(5) });
-const slotIntent = { slot: datingCrushSlot, requestId: z.uuidv7() };
+const slotIntent = { slot: datingCrushSlot, requestId: datingUuid };
 export const datingCrushInput = z.discriminatedUnion('action', [
   z.strictObject({ ...slotIntent, action: z.literal('SET'), targetId: datingUserId }),
   z.strictObject({ ...slotIntent, action: z.literal('REMOVE') }),
@@ -145,7 +146,7 @@ export const blindChoice = z.enum([
 ]);
 export const blindReport = z.enum(['HARASSMENT', 'SAFETY', 'SPAM', 'OTHER']);
 export const blindPhrase = z.enum(['hello', 'nice_to_meet', 'same_here', 'good_game', 'thanks']);
-const blindIntent = { sessionId: datingUserId, requestId: z.uuidv7() };
+const blindIntent = { sessionId: datingUserId, requestId: datingUuid };
 export const blindDateInput = z.discriminatedUnion('action', [
   z.strictObject({
     ...blindIntent,
@@ -204,13 +205,13 @@ export const blindDateGameView = z.object({
 });
 export const datingMatchAction = z.strictObject({ matchId: datingUserId });
 export const datingChatConsent = z.strictObject({ enabled: z.boolean() });
-export const datingChatInput = z.strictObject({ clientId: z.uuidv7(), text: chatText });
+export const datingChatInput = z.strictObject({ clientId: datingUuid, text: chatText });
 export type DatingChatInput = z.infer<typeof datingChatInput>;
 export const datingChatView = z.strictObject({
   consented: z.boolean(),
   messages: messagePage.nullable(),
 });
-export const datingChatReport = messageReport.extend({ messageId: z.uuidv7() });
+export const datingChatReport = messageReport.extend({ messageId: datingUuid });
 export type DatingChatReport = z.infer<typeof datingChatReport>;
 const matchParameter = {
   name: 'matchId',
@@ -219,7 +220,7 @@ const matchParameter = {
   schema: z.toJSONSchema(datingUserId),
 };
 export const datingRoomCreate = z.strictObject({
-  clientId: z.uuidv7(),
+  clientId: datingUuid,
   title: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500),
   language: z.enum(['ar-EG', 'en']),

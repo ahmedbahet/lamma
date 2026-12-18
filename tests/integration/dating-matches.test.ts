@@ -44,9 +44,13 @@ it('deduplicates simultaneous mutual likes, delivers private notices and preserv
     const likeA = { targetId: b.id, action: 'LIKE', requestId: randomUUIDv7() };
     const likeB = { targetId: a.id, action: 'LIKE', requestId: randomUUIDv7() };
     const responses = await Promise.all([
-      a.request('dating/interactions', 'POST', likeA),
+      a.request('dating/interactions', 'POST', { ...likeA, targetId: likeA.targetId.toUpperCase() }),
       b.request('dating/interactions', 'POST', likeB),
-      b.request('dating/interactions', 'POST', likeB),
+      b.request('dating/interactions', 'POST', {
+        ...likeB,
+        targetId: likeB.targetId.toUpperCase(),
+        requestId: likeB.requestId.toUpperCase(),
+      }),
     ]);
     for (const response of responses) {
       expect(response.status).toBe(200);
