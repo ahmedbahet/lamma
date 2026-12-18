@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P17 — Payments and Lamma Plus
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -25,7 +25,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
-| P17 | Payments and Lamma Plus | TODO | |
+| P17 | Payments and Lamma Plus | IN_PROGRESS | Development uses the mock provider. Live processing requires merchant approval and commercial terms. |
 | P18 | Dating and crushes | TODO | |
 | P19 | Safety, support, settings, privacy | TODO | |
 | P20 | Admin control center | TODO | |
@@ -34,7 +34,12 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-None.
+- [ ] 1. Payment provider interface, development mock and Paymob hosted-checkout adapter with signature verification.
+- [ ] 2. Orders, attempts, webhook receipts and refunds, with validated states and read-only browser return.
+- [ ] 3. Verified settlement, atomic grants and reversals, webhook deduplication and scheduled reconciliation.
+- [ ] 4. Monthly and annual Plus subscriptions with renewal, cancellation, grace period and benefit entitlements.
+- [ ] 5. Localized Plus, checkout, orders and billing screens with receipt email.
+- [ ] 6. Payment flag and fail-closed production configuration.
 
 ## P16 completed steps
 
