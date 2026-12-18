@@ -85,9 +85,44 @@ export const checkoutSession = z.strictObject({
 export const mockPaymentAction = z.strictObject({
   outcome: z.enum(['paid', 'failed', 'canceled', 'refund', 'disputed']),
 });
+export const plusPlan = z.enum(['plus_monthly', 'plus_annual']);
+export type PlusPlan = z.infer<typeof plusPlan>;
+export const plusBenefits = z.enum([
+  'premium_game_packs',
+  'exclusive_profile_themes',
+  'advanced_statistics',
+  'additional_cosmetics',
+  'advanced_discovery_filters',
+  'ad_removal',
+]);
+export type PlusBenefit = z.infer<typeof plusBenefits>;
+export const billingView = z.strictObject({
+  plan: plusPlan.nullable(),
+  status: z.enum(['FREE', 'ACTIVE', 'GRACE', 'EXPIRED']),
+  renews: z.boolean(),
+  through: z.iso.datetime().nullable(),
+  benefits: z.array(plusBenefits),
+  appearance: z.boolean(),
+});
+export const changeRenewalInput = z.strictObject({ enabled: z.boolean(), requestId: z.uuidv7() });
+export type ChangeRenewal = z.infer<typeof changeRenewalInput>;
+export const plusAppearanceInput = z.strictObject({ enabled: z.boolean() });
+export const plusStats = z.strictObject({
+  ratedMatches: z.int().nonnegative(),
+  highestCurrentRating: z.int().nonnegative().nullable(),
+  ratingEntries: z.int().nonnegative(),
+});
 export const paymentPaths = {
   '/api/v1/payments/catalog': { get: operation('paymentCatalog', paymentCatalog) },
   '/api/v1/payments/checkout': { post: operation('startCheckout', checkoutSession, startCheckout) },
+  '/api/v1/payments/billing': { get: operation('readBilling', billingView) },
+  '/api/v1/payments/billing/renewal': {
+    post: operation('changeRenewal', billingView, changeRenewalInput),
+  },
+  '/api/v1/payments/billing/appearance': {
+    post: operation('changePlusAppearance', billingView, plusAppearanceInput),
+  },
+  '/api/v1/payments/billing/stats': { get: operation('readAdvancedStats', plusStats) },
   '/api/v1/payments/orders': {
     get: { ...operation('paymentOrders', paymentOrders), parameters: pageParameters },
   },

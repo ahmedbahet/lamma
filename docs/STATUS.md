@@ -37,7 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 1. Payment provider interface, development mock and fixture-only Paymob hosted-checkout adapter. Two focused tests passed for signing, tampering, the hosted checkout contract and production mock refusal. Live Paymob wiring remains blocked on merchant approval.
 - [x] 2. Persisted priced orders, attempts, webhook receipts and refunds. Fresh PostgreSQL migration and authenticated HTTP tests passed for concurrent idempotency, account isolation and read-only forged returns. OpenAPI, focused lint and typecheck passed.
 - [x] 3. Signed mock settlement, atomic credit grants and proportional reversals, deduplicated receipts, and scheduled BullMQ reconciliation. PostgreSQL tests passed for invalid signatures and amounts, replays, partial and full refunds, and concurrent recovery after a missed callback. Migration, provider tests, lint and typecheck passed.
-- [ ] 4. Monthly and annual Plus subscriptions with renewal, cancellation, grace period and benefit entitlements.
+- [x] 4. Monthly and annual Plus terms, renewal controls, grace and revocation. PostgreSQL tests passed for stacking terms, cancel replay, refunded coverage, benefit denial and continued access to basic discovery. UTC calendar fixtures, migration, OpenAPI, lint and typecheck passed.
 - [ ] 5. Localized Plus, checkout, orders and billing screens with receipt email.
 - [ ] 6. Payment flag and fail-closed production configuration.
 

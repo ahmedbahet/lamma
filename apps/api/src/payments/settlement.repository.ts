@@ -3,6 +3,7 @@ import type { database, Transaction } from '@lamma/database';
 import { paymentObservation, type PaymentObservation } from '@lamma/validation';
 import { postWalletMovement } from '../economy/wallet.repository';
 import { findOwnedOrder } from './payments.repository';
+import { grantPlus, recordFailedRenewal, revokePlus } from './subscriptions.repository';
 
 type DB = ReturnType<typeof database>;
 type Provider = 'mock' | 'paymob';
@@ -51,15 +52,19 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
       }
 
       if (event.outcome === 'paid' && !order.paidAt) {
-        if (!order.creditQuantity) throw Error('CONFLICT');
+        const now = new Date();
         await tx.paymentAttempt.update({
           where: { id: attempt.id },
           data: { transactionId: event.transactionId },
         });
-        await applyCredits(tx, order.userId, order.id, receiptId, order.creditQuantity);
+        if (order.creditQuantity) {
+          await applyCredits(tx, order.userId, order.id, receiptId, order.creditQuantity);
+        } else {
+          await grantPlus(tx, order, now);
+        }
         await tx.order.update({
           where: { id: order.id },
-          data: { status: 'PAID', paidAt: new Date() },
+          data: { status: 'PAID', paidAt: now },
         });
       } else if (event.outcome === 'refund' || event.outcome === 'disputed') {
         if (!order.paidAt || event.originalTransactionId !== attempt.transactionId) {
@@ -68,12 +73,16 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
         if (event.outcome === 'refund') {
           await applyRefund(tx, order, event, receiptId);
         } else if (order.status !== 'REFUNDED') {
+          if (!order.creditQuantity) await revokePlus(tx, order, new Date());
           await tx.order.update({ where: { id: order.id }, data: { status: 'DISPUTED' } });
         }
       } else if (
         order.status === 'PENDING' &&
         (event.outcome === 'failed' || event.outcome === 'canceled')
       ) {
+        if (event.outcome === 'failed' && !order.creditQuantity) {
+          await recordFailedRenewal(tx, order, new Date());
+        }
         await tx.order.update({
           where: { id: order.id },
           data: { status: event.outcome === 'failed' ? 'FAILED' : 'CANCELED' },
@@ -122,6 +131,7 @@ async function applyRefund(
       : order.status === 'DISPUTED'
         ? 'DISPUTED'
         : 'PARTIALLY_REFUNDED';
+  if (status === 'REFUNDED' && !order.creditQuantity) await revokePlus(tx, order, new Date());
   await tx.order.update({ where: { id: order.id }, data: { status } });
 }
 
@@ -158,7 +168,7 @@ export async function recordMockObservation(
       await lockOrder(tx, orderId);
       const order = await findOwnedOrder(tx, userId, orderId);
       const attempt = await tx.paymentAttempt.findUniqueOrThrow({ where: { orderId } });
-      if (attempt.provider !== 'mock' || !order.creditQuantity) throw Error('CONFLICT');
+      if (attempt.provider !== 'mock') throw Error('CONFLICT');
       const eventId = `${orderId}:${outcome}`;
       const prior = await tx.mockPaymentEvent.findUnique({ where: { eventId } });
       if (prior) return paymentObservation.parse(prior.observation);

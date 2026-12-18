@@ -3,6 +3,8 @@ import { Controller, Get, Inject, Post, Req, Res, type RawBodyRequest } from '@n
 import {
   apiError,
   checkoutSession,
+  billingView,
+  changeRenewalInput,
   mockPaymentAction,
   empty,
   pageQuery,
@@ -10,6 +12,8 @@ import {
   paymentOrder,
   paymentOrderId,
   paymentOrders,
+  plusAppearanceInput,
+  plusStats,
   startCheckout,
 } from '@lamma/validation';
 import { SessionService } from '../auth/session.service';
@@ -18,6 +22,12 @@ import { respond, validated, type Request, type Response } from '../profiles/pri
 import { listOrders, mockPrices, readOrder, startMockOrder } from './payments.repository';
 import { PaymentsService } from './payments.service';
 import { recordMockObservation } from './settlement.repository';
+import {
+  advancedStats,
+  changePlusAppearance,
+  changeRenewal,
+  readPlus,
+} from './subscriptions.repository';
 
 @Controller('payments')
 export class PaymentsController {
@@ -91,6 +101,54 @@ export class PaymentsController {
       const { body, signature } = mock.sign(event);
       await this.payments.webhook(db, body, signature);
       return paymentOrder.parse(await readOrder(db, viewer, id));
+    });
+  }
+
+  @Get('billing')
+  billing(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      this.payments.mockProvider();
+      validated(empty, req.query);
+      const db = this.sessions.repo.db;
+      await economyAccess(db, viewer, 'payments');
+      return billingView.parse(await readPlus(db, viewer));
+    });
+  }
+
+  @Post('billing/renewal')
+  renewal(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      this.payments.mockProvider();
+      const input = validated(changeRenewalInput, req.body);
+      return this.sessions.repo.db.$transaction(async (tx) => {
+        await economyAccess(tx, viewer, 'payments');
+        await changeRenewal(tx, viewer, input);
+        return billingView.parse(await readPlus(tx, viewer));
+      });
+    });
+  }
+
+  @Post('billing/appearance')
+  appearance(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      this.payments.mockProvider();
+      const { enabled } = validated(plusAppearanceInput, req.body);
+      return this.sessions.repo.db.$transaction(async (tx) => {
+        await economyAccess(tx, viewer, 'payments');
+        await changePlusAppearance(tx, viewer, enabled);
+        return billingView.parse(await readPlus(tx, viewer));
+      });
+    });
+  }
+
+  @Get('billing/stats')
+  stats(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      this.payments.mockProvider();
+      validated(empty, req.query);
+      const db = this.sessions.repo.db;
+      await economyAccess(db, viewer, 'payments');
+      return plusStats.parse(await advancedStats(db, viewer));
     });
   }
 }

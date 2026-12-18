@@ -3,12 +3,19 @@ import { expect, it } from 'vitest';
 import { createApi } from '../../apps/api/src/main';
 import { digest } from '../../apps/api/src/auth/challenge.service';
 import { PaymentsService } from '../../apps/api/src/payments/payments.service';
+import { readPlus } from '../../apps/api/src/payments/subscriptions.repository';
 import {
   reconcileMockPayments,
   recordMockObservation,
 } from '../../apps/api/src/payments/settlement.repository';
 import { database } from '../../packages/database/src';
-import { checkoutSession, paymentOrder, paymentOrders } from '../../packages/validation/src';
+import {
+  billingView,
+  checkoutSession,
+  paymentOrder,
+  paymentOrders,
+  plusStats,
+} from '../../packages/validation/src';
 
 async function paymentFixture() {
   const db = database();
@@ -75,6 +82,7 @@ async function paymentFixture() {
         await db.mockPaymentEvent.deleteMany({ where: { attempt } });
         await db.paymentWebhook.deleteMany({ where: { attempt } });
         await db.paymentAttempt.deleteMany({ where: { order: { userId } } });
+        await db.subscription.deleteMany({ where: { userId } });
         await db.order.deleteMany({ where: { userId } });
         await db.outboxEvent.deleteMany({ where: { aggregateId: userId } });
         await db.user.deleteMany({ where: { id: userId } });
@@ -113,6 +121,108 @@ it('prices checkout on the server, deduplicates parallel requests and keeps retu
     const history = await buyer.request('payments/orders');
     expect(paymentOrders.parse((await history.json()).data).items).toEqual([order]);
     expect(await f.db.wallet.count({ where: { userId: buyer.id } })).toBe(0);
+  } finally {
+    await f.close();
+  }
+}, 25_000);
+
+it('grants Plus via paid orders, extends paid coverage, records renewal choices and revokes refunded terms', async () => {
+  const f = await paymentFixture();
+  try {
+    const buyer = await f.account();
+    const outsider = await f.account();
+    const billing = async () =>
+      billingView.parse((await (await buyer.request('payments/billing')).json()).data);
+    async function order(product: 'plus_monthly' | 'plus_annual', outcome: 'paid' | 'failed') {
+      const created = await buyer.request('payments/checkout', 'POST', {
+        product,
+        requestId: randomUUIDv7(),
+      });
+      const { order } = checkoutSession.parse((await created.json()).data);
+      const response = await buyer.request('payments/orders/' + order.id + '/mock', 'POST', {
+        outcome,
+      });
+      expect(response.status).toBe(200);
+      return paymentOrder.parse((await response.json()).data);
+    }
+    expect(await billing()).toMatchObject({ status: 'FREE', benefits: [] });
+    expect((await buyer.request('discover/users?minMutualFriends=1')).status).toBe(403);
+    expect((await buyer.request('discover/users')).status).toBe(200);
+    expect((await buyer.request('payments/billing/stats')).status).toBe(403);
+
+    const initial = await order('plus_monthly', 'paid');
+    expect((await billing()).benefits).toContain('advanced_discovery_filters');
+    expect((await buyer.request('discover/users?minMutualFriends=1')).status).toBe(200);
+    expect((await outsider.request('discover/users?minMutualFriends=1')).status).toBe(403);
+    expect((await outsider.request('discover/users')).status).toBe(200);
+    const stats = await buyer.request('payments/billing/stats');
+    expect(plusStats.parse((await stats.json()).data).ratedMatches).toBe(0);
+    expect(
+      billingView.parse(
+        (
+          await (
+            await buyer.request('payments/billing/appearance', 'POST', { enabled: true })
+          ).json()
+        ).data,
+      ).appearance,
+    ).toBe(true);
+
+    const renewed = await order('plus_annual', 'paid');
+    const term = await f.db.plusGrant.findUniqueOrThrow({ where: { orderId: initial.id } });
+    const renewal = await f.db.plusGrant.findUniqueOrThrow({ where: { orderId: renewed.id } });
+    expect(renewal.startsAt).toEqual(term.endsAt);
+    expect(renewal.endsAt.getUTCFullYear()).toBe(renewal.startsAt.getUTCFullYear() + 1);
+    const cancel = { enabled: false, requestId: randomUUIDv7() };
+    const changed = await Promise.all([
+      buyer.request('payments/billing/renewal', 'POST', cancel),
+      buyer.request('payments/billing/renewal', 'POST', cancel),
+    ]);
+    expect(changed.map(({ status }) => status)).toEqual([200, 200]);
+    expect(await billing()).toMatchObject({ status: 'ACTIVE', renews: false });
+    expect(
+      await f.db.subscriptionEvent.count({
+        where: { subscription: { userId: buyer.id }, kind: 'CANCELED' },
+      }),
+    ).toBe(1);
+    expect(
+      (await buyer.request('payments/billing/renewal', 'POST', { ...cancel, enabled: true }))
+        .status,
+    ).toBe(409);
+    expect(
+      (
+        await buyer.request('payments/billing/renewal', 'POST', {
+          enabled: true,
+          requestId: randomUUIDv7(),
+        })
+      ).status,
+    ).toBe(200);
+
+    const returned = await buyer.request('payments/orders/' + renewed.id + '/mock', 'POST', {
+      outcome: 'refund',
+    });
+    expect(paymentOrder.parse((await returned.json()).data).status).toBe('REFUNDED');
+    expect(await billing()).toMatchObject({ status: 'ACTIVE', appearance: true });
+    const failed = await order('plus_annual', 'failed');
+    expect(failed.status).toBe('FAILED');
+    // Advance the persisted failure timestamp to the end of the paid coverage.
+    await f.db.subscription.update({
+      where: { userId: buyer.id },
+      data: { renewalFailedAt: new Date(term.endsAt.getTime() - 60_000) },
+    });
+    expect(await readPlus(f.db, buyer.id, new Date(term.endsAt.getTime() + 60_000))).toMatchObject({
+      status: 'GRACE',
+      appearance: true,
+    });
+    expect(
+      await readPlus(f.db, buyer.id, new Date(term.endsAt.getTime() + 4 * 86_400_000)),
+    ).toMatchObject({
+      status: 'EXPIRED',
+      benefits: [],
+    });
+    await buyer.request('payments/orders/' + initial.id + '/mock', 'POST', { outcome: 'refund' });
+    expect(await billing()).toMatchObject({ status: 'EXPIRED', benefits: [], appearance: false });
+    expect((await buyer.request('discover/users?minMutualFriends=1')).status).toBe(403);
+    expect((await buyer.request('discover/users')).status).toBe(200);
   } finally {
     await f.close();
   }

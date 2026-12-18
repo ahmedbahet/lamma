@@ -13,6 +13,7 @@ export const discoveryQuery = z.strictObject({
   language: word.min(1).optional(),
   governorate: word.min(1).optional(),
   game: word.min(1).optional(),
+  minMutualFriends: z.coerce.number().int().min(1).max(25).optional(),
   cursor: z.uuidv7().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -33,9 +34,15 @@ export const discoveryPaths = {
   '/api/v1/discover/users': {
     get: {
       ...operation('discoverUsers', discoveryResults),
-      parameters: ['interest', 'language', 'governorate', 'game', 'cursor', 'limit'].map(
-        (name) => ({ name, in: 'query', required: false, schema: { type: 'string' } }),
-      ),
+      parameters: [
+        'interest',
+        'language',
+        'governorate',
+        'game',
+        'minMutualFriends',
+        'cursor',
+        'limit',
+      ].map((name) => ({ name, in: 'query', required: false, schema: { type: 'string' } })),
     },
   },
   '/api/v1/discover/preferences': {

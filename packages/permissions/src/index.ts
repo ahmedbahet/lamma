@@ -1,6 +1,9 @@
 export function ownsResource(actorId: string, ownerId: string | null) {
   return Boolean(actorId) && actorId === ownerId;
 }
+export function mayUsePlusBenefit(granted: readonly string[], benefit: string) {
+  return granted.includes(benefit);
+}
 export function mayUseFeature(
   account: { state: string; restrictedFeatures: readonly string[] },
   feature: string,
