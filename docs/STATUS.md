@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P18
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -26,7 +26,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
-| P18 | Dating and crushes | TODO | |
+| P18 | Dating and crushes | IN_PROGRESS | Development and synthetic fixtures only. |
 | P19 | Safety, support, settings, privacy | TODO | |
 | P20 | Admin control center | TODO | |
 | P21 | Hardening and deployment | TODO | |
@@ -34,7 +34,16 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-None.
+P18 — Dating, matches and secret crushes
+
+- [ ] 1. Age-assurance provider and records. Require opt-in, safety acknowledgement and passed assurance.
+- [ ] 2. Dating profiles and preferences, gallery photos and approximate location.
+- [ ] 3. Eligible discovery and compatibility ranking with confidence for missing answers.
+- [ ] 4. Private likes and passes, canonical mutual matching and unmatch.
+- [ ] 5. Private secret crushes, five-slot limit and mutual matching.
+- [ ] 6. Compatibility questionnaire and anonymous, consent-gated blind dates.
+- [ ] 7. Dating conversations and speed-dating rooms.
+- [ ] 8. Feature-gated dating routes and localized journeys.
 
 ## P17 completed steps
 
