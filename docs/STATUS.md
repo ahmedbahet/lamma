@@ -35,7 +35,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 - [x] 1. Payment provider interface, development mock and fixture-only Paymob hosted-checkout adapter. Two focused tests passed for signing, tampering, the hosted checkout contract and production mock refusal. Live Paymob wiring remains blocked on merchant approval.
-- [ ] 2. Orders, attempts, webhook receipts and refunds, with validated states and read-only browser return.
+- [x] 2. Persisted priced orders, attempts, webhook receipts and refunds. Fresh PostgreSQL migration and authenticated HTTP tests passed for concurrent idempotency, account isolation and read-only forged returns. OpenAPI, focused lint and typecheck passed.
 - [ ] 3. Verified settlement, atomic grants and reversals, webhook deduplication and scheduled reconciliation.
 - [ ] 4. Monthly and annual Plus subscriptions with renewal, cancellation, grace period and benefit entitlements.
 - [ ] 5. Localized Plus, checkout, orders and billing screens with receipt email.

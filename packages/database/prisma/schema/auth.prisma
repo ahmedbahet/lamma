@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  orders Order[]
   wallets Wallet[]
   xpEvents XpEvent[]
   rewardClaims RewardClaim[]

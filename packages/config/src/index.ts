@@ -24,6 +24,7 @@ const schema = z
     WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
     WHATSAPP_APP_SECRET: z.string().optional(),
     PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    PAYMENTS_ENABLED: z.enum(['true', 'false']).optional(),
     AGE_ASSURANCE_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
     VAPID_PUBLIC_KEY: z
       .string()
@@ -99,6 +100,10 @@ export function featureEnabled(
   env: Record<string, unknown> = process.env,
 ) {
   if (env.NODE_ENV === 'production') return productionDefaults[feature];
+  if (feature === 'payments')
+    return (
+      (env.PAYMENT_PROVIDER ?? 'mock') === 'mock' && (env.PAYMENTS_ENABLED ?? 'true') === 'true'
+    );
   if (feature === 'calls') return (env.CALLS_ENABLED ?? 'true') === 'true';
   if (feature === 'voice_rooms') return (env.VOICE_ROOMS_ENABLED ?? 'true') === 'true';
   return productionDefaults[feature];

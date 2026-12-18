@@ -1,0 +1,73 @@
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  DISPUTED
+}
+
+model Order {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  requestId      String           @map("request_id") @db.Uuid
+  product        String
+  amount         Int
+  currency       String
+  creditQuantity Int              @default(0) @map("credit_quantity")
+  status         PaymentStatus    @default(PENDING)
+  paidAt         DateTime?        @map("paid_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  attempt        PaymentAttempt?
+  refunds        Refund[]
+
+  @@unique([userId, requestId])
+  // Owner's keyset order history.
+  @@index([userId, id])
+  @@map("orders")
+}
+
+model PaymentAttempt {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  orderId           String           @unique @map("order_id") @db.Uuid
+  order             Order            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider          String
+  providerOrderId   String           @map("provider_order_id")
+  transactionId     String?          @map("transaction_id")
+  webhooks          PaymentWebhook[]
+
+  @@unique([provider, providerOrderId])
+  @@unique([provider, transactionId])
+  @@map("payment_attempts")
+}
+
+model PaymentWebhook {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  attemptId   String         @map("attempt_id") @db.Uuid
+  attempt     PaymentAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  provider    String
+  eventId     String         @map("event_id")
+  fingerprint String
+  receivedAt  DateTime       @default(now()) @map("received_at") @db.Timestamptz(3)
+  refund      Refund?
+
+  @@unique([provider, eventId])
+  @@map("payment_webhooks")
+}
+
+model Refund {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  orderId           String         @map("order_id") @db.Uuid
+  order             Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  webhookId         String         @unique @map("webhook_id") @db.Uuid
+  webhook           PaymentWebhook @relation(fields: [webhookId], references: [id], onDelete: Restrict)
+  providerRefundId  String         @map("provider_refund_id")
+  amount            Int
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Refund totals for a locked order and duplicate provider adjustments.
+  @@unique([orderId, providerRefundId])
+  @@map("refunds")
+}
