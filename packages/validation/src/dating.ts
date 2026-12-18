@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { operation } from './profiles';
+import { deliveryQuery } from './media';
+import { pageParameters, paginated } from './pagination';
 
 export const datingSafetyVersion = 1;
 export const datingEnrollment = z.strictObject({
@@ -74,6 +76,24 @@ export const datingPreferencesInput = z
 export type DatingProfileInput = z.infer<typeof datingProfileInput>;
 export type DatingPreferencesInput = z.infer<typeof datingPreferencesInput>;
 
+export const datingUserId = z.uuidv7();
+export const datingPhotoQuery = deliveryQuery.extend({ variant: z.literal('dating-thumbnail') });
+export const datingCard = z.strictObject({
+  id: datingUserId,
+  displayName: z.string(),
+  age: z.int().min(18),
+  region: datingRegion.nullable(),
+  interests: z.array(z.string()),
+  biography: z.string(),
+  prompts: datingProfileInput.shape.prompts,
+  photos: z.array(z.string().startsWith('/api/v1/dating/photos/')),
+  sharedInterests: z.int().min(0),
+  answerSimilarity: z.int().min(0).max(100).nullable(),
+  confidence: z.int().min(0).max(100),
+  illustrative: z.literal(true),
+});
+export const datingDiscovery = paginated(datingCard);
+
 export const datingPaths = {
   '/api/v1/dating/enrollment': {
     get: operation('datingEnrollment', datingEnrollment),
@@ -89,5 +109,30 @@ export const datingPaths = {
   '/api/v1/dating/preferences': {
     get: operation('readDatingPreferences', datingPreferencesInput.nullable()),
     put: operation('saveDatingPreferences', datingPreferencesInput, datingPreferencesInput),
+  },
+  '/api/v1/dating/discover': {
+    get: { ...operation('discoverDatingProfiles', datingDiscovery), parameters: pageParameters },
+  },
+  '/api/v1/dating/photos/{candidateId}/{assetId}': {
+    get: {
+      operationId: 'datingPhoto',
+      parameters: [
+        ...['candidateId', 'assetId'].map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: z.toJSONSchema(datingUserId),
+        })),
+        ...Object.entries(datingPhotoQuery.shape).map(([name, schema]) => ({
+          name,
+          in: 'query',
+          required: true,
+          schema: z.toJSONSchema(schema),
+        })),
+      ],
+      responses: {
+        200: { description: 'Authorized dating thumbnail', content: { 'image/webp': {} } },
+      },
+    },
   },
 };

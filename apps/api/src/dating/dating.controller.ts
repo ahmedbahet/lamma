@@ -1,12 +1,18 @@
 import { Controller, Get, Inject, Post, Put, Req, Res } from '@nestjs/common';
 import {
   datingConsent,
+  datingPhotoQuery,
   datingPreferencesInput,
   datingProfileInput,
+  datingUserId,
   empty,
   mockDatingAssurance,
+  pageQuery,
 } from '@lamma/validation';
+import { mediaLimits } from '@lamma/config/media-limits';
+import { storage } from '@lamma/config/storage';
 import { SessionService } from '../auth/session.service';
+import { issue, verify } from '../media/delivery.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { DatingService } from './dating.service';
 
@@ -78,6 +84,40 @@ export class DatingController {
       this.dating.requireFeature();
       validated(empty, req.query);
       return this.dating.preferences(id, validated(datingPreferencesInput, req.body));
+    });
+  }
+
+  @Get('discover')
+  discover(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      this.dating.requireFeature();
+      return this.dating.discover(id, validated(pageQuery, req.query), (owner, asset) => {
+        const { url } = issue(this.sessions.secret!, id, owner + ':' + asset, 'dating-thumbnail');
+        return '/api/v1/dating/photos/' + owner + '/' + asset + url.slice(url.indexOf('?'));
+      });
+    });
+  }
+
+  @Get('photos/:candidateId/:assetId')
+  photo(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id) => {
+      this.dating.requireFeature();
+      const candidate = validated(datingUserId, req.params.candidateId);
+      const asset = validated(datingUserId, req.params.assetId);
+      const query = validated(datingPhotoQuery, req.query);
+      verify(this.sessions.secret!, id, candidate + ':' + asset, query);
+      await this.dating.authorizePhoto(id, candidate, asset);
+      const body = await storage().get(
+        'media/' + asset + '/thumbnail.webp',
+        undefined,
+        mediaLimits.photo,
+      );
+      verify(this.sessions.secret!, id, candidate + ':' + asset, query);
+      await this.dating.authorizePhoto(id, candidate, asset);
+      res.setHeader('Content-Type', 'image/webp');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      res.end(body);
     });
   }
 }

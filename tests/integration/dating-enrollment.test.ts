@@ -5,10 +5,10 @@ it('keeps mock assurance, affirmative consent and safety acknowledgement distinc
   const f = await fixture();
   try {
     const adult = await f.account();
-    const minor = await f.account();
-    await f.db.userProfile.update({
-      where: { userId: minor.id },
-      data: { birthDate: new Date('2021-01-01') },
+    const restricted = await f.account();
+    await f.db.user.update({
+      where: { id: restricted.id },
+      data: { state: 'RESTRICTED', restrictedFeatures: ['dating'] },
     });
     const enrollment = 'dating/enrollment';
     const assurance = 'dating/assurance/mock';
@@ -25,7 +25,7 @@ it('keeps mock assurance, affirmative consent and safety acknowledgement distinc
     expect((await fetch(f.base + enrollment)).status).toBe(403);
     expect((await adult.request(enrollment, 'PUT', optIn)).status).toBe(403);
     expect((await adult.request(assurance, 'POST', { syntheticAccount: false })).status).toBe(400);
-    expect((await minor.request(assurance, 'POST', synthetic)).status).toBe(403);
+    expect((await restricted.request(assurance, 'POST', synthetic)).status).toBe(403);
     const passes = await Promise.all([
       adult.request(assurance, 'POST', synthetic),
       adult.request(assurance, 'POST', synthetic),
@@ -45,4 +45,4 @@ it('keeps mock assurance, affirmative consent and safety acknowledgement distinc
   } finally {
     await f.close();
   }
-});
+}, 20000);

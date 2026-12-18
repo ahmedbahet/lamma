@@ -138,3 +138,5 @@ export const feedWeights = {
   recency: 15,
   relevance: 10,
 } as const;
+
+export const datingWeights = { interests: 30, values: 30, lifestyle: 25, games: 15 } as const;

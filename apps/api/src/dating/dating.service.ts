@@ -1,15 +1,19 @@
 import { featureEnabled } from '@lamma/config';
 import type { database, Transaction } from '@lamma/database';
+import { allows } from '@lamma/permissions';
 import {
   datingEnrollment,
+  datingDiscovery,
   datingPreferencesInput,
   datingProfileInput,
   type DatingConsent,
   type DatingPreferencesInput,
   type DatingProfileInput,
+  type PageQuery,
 } from '@lamma/validation';
 import type { AgeAssuranceProvider } from './age-assurance';
 import { enrollmentState } from './dating.policy';
+import { datingCandidates } from './discovery.repository';
 import {
   datingAccount,
   eligiblePhotoIds,
@@ -83,6 +87,56 @@ export class DatingService {
     const { account, state } = await this.account(db, id, now);
     if (!state.eligible) throw Error('DENIED');
     return account;
+  }
+
+  async discover(id: string, query: PageQuery, link: (owner: string, asset: string) => string) {
+    const provider = this.requireFeature();
+    const now = new Date();
+    return this.db.$transaction(async (tx) => {
+      const actor = await this.requireEligible(tx, id, now);
+      const rows = await datingCandidates(tx, id, provider.name, now, query);
+      const items = [];
+      for (const row of rows.slice(0, query.limit)) {
+        if (!allows(actor, 'dating', { ownerId: row.id, blocked: false })) continue;
+        const { photoIds, ...card } = row;
+        const photos = await eligiblePhotoIds(tx, row.id, photoIds);
+        items.push({
+          ...card,
+          photos: photos.map((asset) => link(row.id, asset)),
+          answerSimilarity: null,
+          illustrative: true,
+        });
+      }
+      return datingDiscovery.parse({
+        items,
+        nextCursor: rows.length > query.limit ? (items.at(-1)?.id ?? null) : null,
+      });
+    });
+  }
+
+  async requireCandidate(db: Transaction, id: string, candidateId: string, now: Date) {
+    const provider = this.requireFeature();
+    const actor = await this.requireEligible(db, id, now);
+    const [candidate] = await datingCandidates(
+      db,
+      id,
+      provider.name,
+      now,
+      { limit: 1 },
+      candidateId,
+    );
+    if (!candidate || !allows(actor, 'dating', { ownerId: candidateId, blocked: false }))
+      throw Error('NOT_FOUND');
+    return candidate;
+  }
+
+  async authorizePhoto(id: string, owner: string, asset: string) {
+    const candidate = await this.requireCandidate(this.db, id, owner, new Date());
+    if (
+      !candidate.photoIds.includes(asset) ||
+      !(await eligiblePhotoIds(this.db, owner, [asset])).length
+    )
+      throw Error('NOT_FOUND');
   }
 
   async profile(id: string, input?: DatingProfileInput) {
