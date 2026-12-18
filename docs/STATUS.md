@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P16
+Current phase: None
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -24,7 +24,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P13 | Stories, home feed and recommendations | DONE_WITH_ISSUES | [PR #15](https://github.com/ahmedbahet/lamma/pull/15) · Acceptance passed. Production story media remains in review. |
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
-| P16 | XP, wallet, store | IN_PROGRESS | Virtual economy only. |
+| P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | TODO | |
 | P18 | Dating and crushes | TODO | |
 | P19 | Safety, support, settings, privacy | TODO | |
@@ -34,6 +34,10 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
+None.
+
+## P16 completed steps
+
 - [x] 1. Separate earned-coin and purchased-credit wallets, immutable transactions, and atomic ledger updates. PostgreSQL migration and the focused ledger integration test passed, including competing debits, replay, reconciliation and private stream delivery. Focused lint and typecheck passed.
 - [x] 2. XP events and versioned level curve. Added canonical XP source keys and profile progression. Focused curve test, PostgreSQL migration, lint and typecheck passed.
 - [x] 3. Verified outbox rewards with daily caps, replay protection and anti-farming. Narrow PostgreSQL replay and reconciliation test, Cairo day-boundary unit test, migration, lint and typecheck passed. Tournament payouts default to zero pending configuration and dispute finality.
@@ -41,6 +45,16 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 5. Versioned coin catalog, inventory, entitlements and restricted profile cosmetics. PostgreSQL HTTP acceptance passed for parallel overspend, replay, price validation, account-owned equip and reconciliation of every wallet. OpenAPI, lint and typecheck passed.
 - [x] 6. Cosmetic gifts through chat. PostgreSQL HTTP tests passed for replay, accepted direct chat, blocks, outsider denial, insufficient funds and cosmetic delivery. Migration, OpenAPI, lint and typecheck passed.
 - [x] 7. Store, wallet, rewards, missions and inventory screens, with live header balance. Added Arabic and English screens, chat gift controls and profile cosmetics. Two focused UI tests, lint and typecheck passed. Registered the Arabic mobile journey for private CI.
+
+## P16 acceptance
+
+- Node 24 local lint, typecheck, 231 unit tests, five focused PostgreSQL integration tests and all nine uncached app builds passed. Two unit tests were skipped locally.
+- Private CI passed lint, typecheck, unit and Compose integration suites, service health checks, 37 browser journeys and all nine builds on `bacab09`. The first full browser run timed out in the existing Bluff Master journey. All 37 passed on the exact same code in attempt two. [Acceptance run](https://github.com/ahmedbahet/lamma/actions/runs/50251136323/attempts/2)
+- Two simultaneous HTTP purchases competed for a single usable balance. One succeeded and one returned insufficient coins. Replay returned the original inventory entry, while a stale quote and an attempt to equip another account's item were rejected.
+- Three finish events for the same persisted match granted XP and coins once per eligible participant. Tests checked repeated-opponent limits, results without sufficient participation, and first verified onboarding. A reconciliation query found zero balance discrepancies across every wallet.
+- Parallel mission claims produced one payout. Gifts delivered one item to the recipient's inventory and debited the sender once. Tests covered outsiders, pending conversations, non-giftable items, account blocks and insufficient coins.
+- The Arabic mobile journey verified live wallet updates, mission claims, the rewards and store screens, equipping a cosmetic on the profile, gift delivery across two sessions and offline feedback.
+- Tournament winner payouts default to zero while payout configuration and dispute finality are open. Catalog prices are illustrative. [Virtual economy decisions](decisions/0029-virtual-progression.md)
 
 ## P15 completed steps
 
