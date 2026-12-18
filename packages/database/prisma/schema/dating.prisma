@@ -99,3 +99,30 @@ model DatingMatchNotice {
   @@id([matchId, userId])
   @@map("dating_match_notices")
 }
+
+model SecretCrush {
+  actorId   String @map("actor_id") @db.Uuid
+  slot      Int
+  targetId  String @map("target_id") @db.Uuid
+  actor     User @relation("SecretCrushActor", fields: [actorId], references: [id], onDelete: Cascade)
+  target    User @relation("SecretCrushTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@id([actorId, slot])
+  @@unique([actorId, targetId])
+  @@map("secret_crushes")
+}
+
+model SecretCrushIntent {
+  actorId   String @map("actor_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  fingerprint String
+  selection Boolean
+  actor     User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([actorId, requestId])
+  // Enforce a daily selection and replacement budget per account.
+  @@index([actorId, createdAt])
+  @@map("secret_crush_intents")
+}

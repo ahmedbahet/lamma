@@ -33,6 +33,9 @@ model User {
   datingMatchesLow DatingMatch[] @relation("DatingMatchLow")
   datingMatchesHigh DatingMatch[] @relation("DatingMatchHigh")
   datingMatchNotices DatingMatchNotice[]
+  secretCrushes SecretCrush[] @relation("SecretCrushActor")
+  secretCrushesReceived SecretCrush[] @relation("SecretCrushTarget")
+  secretCrushIntents SecretCrushIntent[]
   orders Order[]
   subscription Subscription?
   wallets Wallet[]

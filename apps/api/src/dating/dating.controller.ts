@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Post, Put, Req, Res } from '@nestjs/common';
 import {
   datingConsent,
+  datingCrushInput,
   datingInteractionInput,
   datingMatchAction,
   datingPhotoQuery,
@@ -129,6 +130,28 @@ export class DatingController {
       this.dating.requireFeature();
       validated(empty, req.query);
       return this.dating.interact(id, validated(datingInteractionInput, req.body));
+    });
+  }
+
+  @Get('crushes')
+  crushes(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      this.dating.requireFeature();
+      validated(empty, req.query);
+      return this.dating.crushes(id);
+    });
+  }
+
+  @Put('crushes')
+  updateCrush(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      this.dating.requireFeature();
+      validated(empty, req.query);
+      return this.dating.updateCrush(
+        id,
+        validated(datingCrushInput, req.body),
+        this.sessions.secret!,
+      );
     });
   }
 

@@ -10,7 +10,7 @@ export function datingAccount(db: Transaction, id: string) {
       restrictedFeatures: true,
       profile: { select: { birthDate: true } },
       ageAssurance: { select: { provider: true } },
-      datingEnrollment: { select: { safetyVersion: true } },
+      datingEnrollment: { select: { safetyVersion: true, optedInAt: true } },
     },
   });
 }

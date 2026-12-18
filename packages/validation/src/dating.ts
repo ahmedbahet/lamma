@@ -100,6 +100,14 @@ export const datingInteractionInput = z.strictObject({
 });
 export type DatingInteractionInput = z.infer<typeof datingInteractionInput>;
 export const datingAccepted = z.strictObject({ accepted: z.literal(true) });
+export const datingCrushSlot = z.int().min(1).max(5);
+export const datingCrushSlots = z.strictObject({ occupied: z.array(datingCrushSlot).max(5) });
+const slotIntent = { slot: datingCrushSlot, requestId: z.uuidv7() };
+export const datingCrushInput = z.discriminatedUnion('action', [
+  z.strictObject({ ...slotIntent, action: z.literal('SET'), targetId: datingUserId }),
+  z.strictObject({ ...slotIntent, action: z.literal('REMOVE') }),
+]);
+export type DatingCrushInput = z.infer<typeof datingCrushInput>;
 export const datingMatchAction = z.strictObject({ matchId: datingUserId });
 export const datingMatchList = paginated(
   z.strictObject({
@@ -111,6 +119,10 @@ export const datingMatchList = paginated(
 );
 
 export const datingPaths = {
+  '/api/v1/dating/crushes': {
+    get: operation('readDatingCrushSlots', datingCrushSlots),
+    put: operation('updateDatingCrushSlot', datingAccepted, datingCrushInput),
+  },
   '/api/v1/dating/enrollment': {
     get: operation('datingEnrollment', datingEnrollment),
     put: operation('setDatingConsent', datingEnrollment, datingConsent),

@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { featureEnabled } from '@lamma/config';
 import type { database, Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
@@ -5,10 +6,12 @@ import {
   datingEnrollment,
   datingDiscovery,
   datingAccepted,
+  datingCrushSlots,
   datingMatchList,
   datingPreferencesInput,
   datingProfileInput,
   type DatingConsent,
+  type DatingCrushInput,
   type DatingInteractionInput,
   type DatingPreferencesInput,
   type DatingProfileInput,
@@ -16,6 +19,7 @@ import {
 } from '@lamma/validation';
 import type { AgeAssuranceProvider } from './age-assurance';
 import { enrollmentState } from './dating.policy';
+import { crushSlots, updateCrushSlot } from './crushes.repository';
 import { datingCandidates } from './discovery.repository';
 import {
   datingAccount,
@@ -157,6 +161,54 @@ export class DatingService {
       const ids = await lockDatingPair(tx, id, input.targetId);
       await this.requireCandidate(tx, id, input.targetId, new Date());
       if (await registerInteraction(tx, id, input)) await createDatingMatch(tx, ids);
+      return datingAccepted.parse({ accepted: true });
+    });
+  }
+
+  async crushes(id: string) {
+    this.requireFeature();
+    const actor = await this.requireEligible(this.db, id, new Date());
+    return datingCrushSlots.parse({
+      occupied: await crushSlots(this.db, id, actor.datingEnrollment!.optedInAt),
+    });
+  }
+
+  async updateCrush(id: string, input: DatingCrushInput, secret: string) {
+    this.requireFeature();
+    const fingerprint = createHmac('sha256', secret)
+      .update(
+        JSON.stringify([
+          'dating-crush',
+          id,
+          input.requestId,
+          input.slot,
+          input.action === 'SET' ? input.targetId : null,
+        ]),
+      )
+      .digest('hex');
+    return this.db.$transaction(async (tx) => {
+      const now = new Date();
+      const ids = input.action === 'SET' ? await lockDatingPair(tx, id, input.targetId) : null;
+      if (!ids) await lockDatingAccount(tx, id);
+      const actor = await this.requireEligible(tx, id, now);
+      if (input.action === 'SET') {
+        await this.requireCandidate(tx, id, input.targetId, now);
+        const target = await datingAccount(tx, input.targetId);
+        if (
+          !target ||
+          !allows(actor, 'crushes', { ownerId: target.id, blocked: false }) ||
+          !allows(target, 'crushes', { ownerId: actor.id, blocked: false })
+        )
+          throw Error('NOT_FOUND');
+      }
+      const mutual = await updateCrushSlot(
+        tx,
+        id,
+        input,
+        actor.datingEnrollment!.optedInAt,
+        fingerprint,
+      );
+      if (mutual && ids) await createDatingMatch(tx, ids);
       return datingAccepted.parse({ accepted: true });
     });
   }
