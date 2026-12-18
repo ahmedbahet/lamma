@@ -37,6 +37,7 @@ model PaymentAttempt {
   providerOrderId   String           @map("provider_order_id")
   transactionId     String?          @map("transaction_id")
   webhooks          PaymentWebhook[]
+  mockEvents        MockPaymentEvent[]
 
   @@unique([provider, providerOrderId])
   @@unique([provider, transactionId])
@@ -70,4 +71,15 @@ model Refund {
   // Refund totals for a locked order and duplicate provider adjustments.
   @@unique([orderId, providerRefundId])
   @@map("refunds")
+}
+
+model MockPaymentEvent {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  attemptId    String         @map("attempt_id") @db.Uuid
+  attempt      PaymentAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  eventId      String         @unique @map("event_id")
+  observation  Json
+  reconciledAt DateTime?      @map("reconciled_at") @db.Timestamptz(3)
+
+  @@map("mock_payment_events")
 }

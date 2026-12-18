@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { environment, featureEnabled } from '@lamma/config';
+import type { database } from '@lamma/database';
 import { MockPaymentProvider } from './payment-provider';
+import { markMockReconciled, settlePayment } from './settlement.repository';
 
 @Injectable()
 export class PaymentsService {
@@ -17,5 +19,13 @@ export class PaymentsService {
 
   get webUrl() {
     return this.env.WEB_URL;
+  }
+
+  async webhook(db: ReturnType<typeof database>, body: Buffer | undefined, signature: unknown) {
+    const mock = this.mockProvider();
+    const event = body && mock.verifyWebhook(body, signature);
+    if (!event) throw Error('DENIED');
+    await settlePayment(db, mock.name, event);
+    await markMockReconciled(db, event.eventId);
   }
 }

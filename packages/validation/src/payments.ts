@@ -2,14 +2,20 @@ import { z } from 'zod';
 import { pageParameters, paginated } from './pagination';
 import { operation } from './profiles';
 
-export const paymentObservation = z.strictObject({
-  eventId: z.string().min(1).max(160),
-  providerOrderId: z.string().min(1).max(100),
-  transactionId: z.string().min(1).max(100),
-  amount: z.number().int().positive().max(2_000_000_000),
-  currency: z.literal('EGP'),
-  outcome: z.enum(['pending', 'paid', 'failed', 'canceled', 'refund', 'disputed']),
-});
+export const paymentObservation = z
+  .strictObject({
+    eventId: z.string().min(1).max(160),
+    providerOrderId: z.string().min(1).max(100),
+    transactionId: z.string().min(1).max(100),
+    originalTransactionId: z.string().min(1).max(100).optional(),
+    amount: z.number().int().positive().max(2_000_000_000),
+    currency: z.literal('EGP'),
+    outcome: z.enum(['pending', 'paid', 'failed', 'canceled', 'refund', 'disputed']),
+  })
+  .refine((event) => {
+    const adjustment = event.outcome === 'refund' || event.outcome === 'disputed';
+    return adjustment ? !!event.originalTransactionId : event.originalTransactionId === undefined;
+  });
 export type PaymentObservation = z.infer<typeof paymentObservation>;
 
 const providerId = z.number().int().positive();
@@ -76,6 +82,9 @@ export const checkoutSession = z.strictObject({
   order: paymentOrder,
   checkoutUrl: checkoutUrl.nullable(),
 });
+export const mockPaymentAction = z.strictObject({
+  outcome: z.enum(['paid', 'failed', 'canceled', 'refund', 'disputed']),
+});
 export const paymentPaths = {
   '/api/v1/payments/catalog': { get: operation('paymentCatalog', paymentCatalog) },
   '/api/v1/payments/checkout': { post: operation('startCheckout', checkoutSession, startCheckout) },
@@ -85,6 +94,14 @@ export const paymentPaths = {
   '/api/v1/payments/orders/{id}': {
     get: {
       ...operation('paymentOrder', paymentOrder),
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(paymentOrderId) },
+      ],
+    },
+  },
+  '/api/v1/payments/orders/{id}/mock': {
+    post: {
+      ...operation('simulateDevelopmentPayment', paymentOrder, mockPaymentAction),
       parameters: [
         { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(paymentOrderId) },
       ],

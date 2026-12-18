@@ -9,7 +9,8 @@
     "./calls": "./src/calls/calls.repository.ts",
     "./competition-ratings": "./src/competition/rating.repository.ts",
     "./competition-tournaments": "./src/competition/tournaments.repository.ts",
-    "./economy-rewards": "./src/economy/rewards.repository.ts"
+    "./economy-rewards": "./src/economy/rewards.repository.ts",
+    "./payments": "./src/payments/settlement.repository.ts"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --import tsx src/main.ts",

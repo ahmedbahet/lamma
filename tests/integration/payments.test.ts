@@ -2,6 +2,11 @@ import { randomBytes, randomUUIDv7 } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { createApi } from '../../apps/api/src/main';
 import { digest } from '../../apps/api/src/auth/challenge.service';
+import { PaymentsService } from '../../apps/api/src/payments/payments.service';
+import {
+  reconcileMockPayments,
+  recordMockObservation,
+} from '../../apps/api/src/payments/settlement.repository';
 import { database } from '../../packages/database/src';
 import { checkoutSession, paymentOrder, paymentOrders } from '../../packages/validation/src';
 
@@ -46,12 +51,32 @@ async function paymentFixture() {
   return {
     db,
     account,
+    async webhook(
+      observation: Parameters<ReturnType<PaymentsService['mockProvider']>['sign']>[0],
+      invalid = false,
+    ) {
+      const provider = app.get(PaymentsService).mockProvider();
+      const { body, signature } = provider.sign(observation);
+      return fetch(base + 'webhooks/mock-payments', {
+        method: 'POST',
+        body: body.toString(),
+        headers: {
+          'content-type': 'application/json',
+          'x-mock-signature': invalid ? '0'.repeat(64) : signature,
+        },
+      });
+    },
     async close() {
       await app.close();
       try {
         const userId = { in: users };
+        const attempt = { order: { userId } };
+        await db.refund.deleteMany({ where: { order: { userId } } });
+        await db.mockPaymentEvent.deleteMany({ where: { attempt } });
+        await db.paymentWebhook.deleteMany({ where: { attempt } });
         await db.paymentAttempt.deleteMany({ where: { order: { userId } } });
         await db.order.deleteMany({ where: { userId } });
+        await db.outboxEvent.deleteMany({ where: { aggregateId: userId } });
         await db.user.deleteMany({ where: { id: userId } });
       } finally {
         await db.$disconnect();
@@ -88,6 +113,90 @@ it('prices checkout on the server, deduplicates parallel requests and keeps retu
     const history = await buyer.request('payments/orders');
     expect(paymentOrders.parse((await history.json()).data).items).toEqual([order]);
     expect(await f.db.wallet.count({ where: { userId: buyer.id } })).toBe(0);
+  } finally {
+    await f.close();
+  }
+}, 25_000);
+
+it('applies signed callbacks once, reconciles a lost callback and compensates partial and full refunds', async () => {
+  const f = await paymentFixture();
+  try {
+    const buyer = await f.account();
+    const other = await f.account();
+    async function checkout() {
+      const res = await buyer.request('payments/checkout', 'POST', {
+        product: 'credits_100',
+        requestId: randomUUIDv7(),
+      });
+      return checkoutSession.parse((await res.json()).data).order;
+    }
+    const order = await checkout();
+    const path = 'payments/orders/' + order.id + '/mock';
+    expect((await other.request(path, 'POST', { outcome: 'paid' })).status).toBe(404);
+    const event = {
+      eventId: order.id + ':paid',
+      providerOrderId: order.id,
+      transactionId: order.id,
+      outcome: 'paid',
+      amount: order.amount,
+      currency: order.currency,
+    } as const;
+    expect((await f.webhook(event, true)).status).toBe(403);
+    expect((await f.webhook({ ...event, amount: order.amount - 1 })).status).toBe(400);
+    expect(await recordMockObservation(f.db, buyer.id, order.id, 'paid')).toMatchObject(event);
+    const deliveries = await Promise.all([
+      buyer.request(path, 'POST', { outcome: 'paid' }),
+      f.webhook(event),
+      f.webhook(event),
+    ]);
+    expect(deliveries.map(({ status }) => status)).toEqual([200, 200, 200]);
+    const wallet = () =>
+      f.db.wallet.findUniqueOrThrow({
+        where: { userId_currency: { userId: buyer.id, currency: 'PURCHASED_CREDITS' } },
+      });
+    const ledger = () =>
+      f.db.walletTransaction.findMany({
+        where: { wallet: { userId: buyer.id } },
+        orderBy: { id: 'asc' },
+        select: { amount: true },
+      });
+    expect((await wallet()).balance).toBe(100);
+    expect(await ledger()).toEqual([{ amount: 100 }]);
+    expect(await f.db.paymentWebhook.count({ where: { eventId: event.eventId } })).toBe(1);
+
+    const partial = {
+      ...event,
+      eventId: randomUUIDv7(),
+      transactionId: randomUUIDv7(),
+      outcome: 'refund',
+      originalTransactionId: order.id,
+      amount: 2400,
+    } as const;
+    expect((await f.webhook({ ...partial, originalTransactionId: randomUUIDv7() })).status).toBe(
+      409,
+    );
+    expect((await f.webhook(partial)).status).toBe(200);
+    expect((await f.webhook({ ...partial, eventId: randomUUIDv7() })).status).toBe(200);
+    expect((await wallet()).balance).toBe(52);
+    expect((await f.db.order.findUnique({ where: { id: order.id } }))?.status).toBe(
+      'PARTIALLY_REFUNDED',
+    );
+    const refund = await buyer.request(path, 'POST', { outcome: 'refund' });
+    expect(paymentOrder.parse((await refund.json()).data)).toMatchObject({
+      status: 'REFUNDED',
+      refundedAmount: order.amount,
+    });
+    expect((await f.webhook(event)).status).toBe(200);
+    expect((await wallet()).balance).toBe(0);
+    expect(await ledger()).toEqual([{ amount: 100 }, { amount: -48 }, { amount: -52 }]);
+
+    const lost = await checkout();
+    await recordMockObservation(f.db, buyer.id, lost.id, 'paid');
+    expect((await wallet()).balance).toBe(0);
+    await Promise.all([reconcileMockPayments(f.db), reconcileMockPayments(f.db)]);
+    expect(await reconcileMockPayments(f.db)).toBe(0);
+    expect((await wallet()).balance).toBe(100);
+    expect((await f.db.order.findUnique({ where: { id: lost.id } }))?.status).toBe('PAID');
   } finally {
     await f.close();
   }
