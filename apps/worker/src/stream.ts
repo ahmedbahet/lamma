@@ -30,6 +30,7 @@ export async function publishStream(
           events.callChanged,
           events.walletUpdated,
           events.objectiveClaimed,
+          events.inventoryChanged,
         ],
       },
       aggregateId: recipient,

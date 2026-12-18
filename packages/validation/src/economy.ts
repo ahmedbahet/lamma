@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { pageParameters, paginated } from './pagination';
 import { operation } from './profiles';
+import { cosmeticCode, cosmeticKind } from './cosmetics';
 
 export const walletCurrency = z.enum(['EARNED_COINS', 'PURCHASED_CREDITS']);
 export const walletBalances = z.strictObject({
@@ -38,6 +39,47 @@ export const rewardsView = objectiveList.extend({
     nextLevelXp: z.int().positive().nullable(),
   }),
 });
+export const coinPurchase = z.strictObject({
+  productId: z.uuidv7(),
+  priceVersion: z.int().positive(),
+  requestId: z.uuidv7(),
+});
+export type CoinPurchase = z.infer<typeof coinPurchase>;
+export const catalogView = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      id: z.uuidv7(),
+      code: cosmeticCode,
+      kind: cosmeticKind,
+      giftable: z.boolean(),
+      availableAt: z.iso.datetime(),
+      expiresAt: z.iso.datetime().nullable(),
+      ownership: z.literal('PERMANENT_SINGLE'),
+      refundPolicy: z.literal('COMPENSATION_ONLY'),
+      priceVersion: z.int().positive(),
+      amount: z.int().positive(),
+      currency: z.literal('EARNED_COINS'),
+    }),
+  ),
+});
+export const purchaseReceipt = z.strictObject({ inventoryId: z.uuidv7(), productId: z.uuidv7() });
+export const inventoryView = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      id: z.uuidv7(),
+      productId: z.uuidv7(),
+      code: cosmeticCode,
+      kind: cosmeticKind,
+      acquiredAt: z.iso.datetime(),
+      equipped: z.boolean(),
+    }),
+  ),
+});
+export const equipCosmetic = z.strictObject({
+  kind: cosmeticKind,
+  inventoryId: z.uuidv7().nullable(),
+});
+export type EquipCosmetic = z.infer<typeof equipCosmetic>;
 export const economyPaths = {
   '/api/v1/economy/wallet/balances': { get: operation('walletBalances', walletBalances) },
   '/api/v1/economy/wallet/history': {
@@ -46,4 +88,12 @@ export const economyPaths = {
   '/api/v1/economy/rewards': { get: operation('readRewards', rewardsView) },
   '/api/v1/economy/missions': { get: operation('listMissions', objectiveList) },
   '/api/v1/economy/claims': { post: operation('claimObjective', objective, objectiveClaim) },
+  '/api/v1/economy/catalog': { get: operation('listCosmetics', catalogView) },
+  '/api/v1/economy/purchases': {
+    post: operation('purchaseCosmetic', purchaseReceipt, coinPurchase),
+  },
+  '/api/v1/economy/inventory': { get: operation('readInventory', inventoryView) },
+  '/api/v1/economy/inventory/equip': {
+    post: operation('equipCosmetic', inventoryView, equipCosmetic),
+  },
 };

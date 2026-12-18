@@ -8,6 +8,11 @@ import {
   rewardsView,
   walletBalances,
   walletHistory,
+  catalogView,
+  coinPurchase,
+  purchaseReceipt,
+  inventoryView,
+  equipCosmetic,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
@@ -16,10 +21,52 @@ import { economyAccess } from './economy.policy';
 import { claimObjective, readObjectives } from './objectives.repository';
 import { readBalances, readWalletHistory } from './wallet.repository';
 import { experience } from './xp.repository';
+import { acquireCosmetic, readCatalog, readInventory, setCosmetic } from './store.repository';
 
 @Controller('economy')
 class EconomyController {
   constructor(@Inject(SessionService) private readonly sessions: SessionService) {}
+
+  @Get('catalog')
+  catalog(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      validated(empty, req.query);
+      const db = this.sessions.repo.db;
+      await economyAccess(db, viewer, 'store');
+      return catalogView.parse(await readCatalog(db));
+    });
+  }
+
+  @Post('purchases')
+  purchase(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      const input = validated(coinPurchase, req.body);
+      return this.sessions.repo.db.$transaction(async (tx) => {
+        const { id, productId } = await acquireCosmetic(tx, viewer, input);
+        return purchaseReceipt.parse({ inventoryId: id, productId });
+      });
+    });
+  }
+
+  @Get('inventory')
+  inventory(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      validated(empty, req.query);
+      const db = this.sessions.repo.db;
+      await economyAccess(db, viewer, 'store');
+      return inventoryView.parse(await readInventory(db, viewer));
+    });
+  }
+
+  @Post('inventory/equip')
+  equip(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (viewer) => {
+      const input = validated(equipCosmetic, req.body);
+      return this.sessions.repo.db.$transaction(async (tx) =>
+        inventoryView.parse(await setCosmetic(tx, viewer, input)),
+      );
+    });
+  }
 
   @Get('wallet/balances')
   balances(@Req() req: Request, @Res() res: Response) {

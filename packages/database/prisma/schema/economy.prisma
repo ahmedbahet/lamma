@@ -75,6 +75,77 @@ model UserMission {
   @@map("user_missions")
 }
 
+enum CosmeticKind {
+  FRAME
+  THEME
+  BADGE
+  STICKERS
+}
+
+model CatalogProduct {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  code         String          @unique
+  kind         CosmeticKind
+  giftable     Boolean         @default(false)
+  availableAt  DateTime        @map("available_at") @db.Timestamptz(3)
+  expiresAt    DateTime?       @map("expires_at") @db.Timestamptz(3)
+  prices       CatalogPrice[]
+  items        InventoryItem[]
+
+  @@unique([id, kind])
+  @@map("catalog_products")
+}
+
+model CatalogPrice {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  productId   String          @map("product_id") @db.Uuid
+  product     CatalogProduct  @relation(fields: [productId], references: [id])
+  version     Int
+  currency    WalletCurrency
+  amount      Int
+  availableAt DateTime        @map("available_at") @db.Timestamptz(3)
+  expiresAt   DateTime?       @map("expires_at") @db.Timestamptz(3)
+  items       InventoryItem[]
+
+  @@unique([productId, version])
+  @@unique([id, productId])
+  @@map("catalog_prices")
+}
+
+model InventoryItem {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  ownerId       String         @map("owner_id") @db.Uuid
+  owner         User           @relation("InventoryOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  buyerId       String?        @map("buyer_id") @db.Uuid
+  buyer         User?          @relation("InventoryBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  productId     String         @map("product_id") @db.Uuid
+  kind          CosmeticKind
+  product       CatalogProduct @relation(fields: [productId, kind], references: [id, kind])
+  priceId       String         @map("price_id") @db.Uuid
+  price         CatalogPrice   @relation(fields: [priceId, productId], references: [id, productId])
+  requestId     String         @map("request_id") @db.Uuid
+  acquiredAt    DateTime       @default(now()) @map("acquired_at") @db.Timestamptz(3)
+  entitlement   Entitlement?
+
+  @@unique([ownerId, productId])
+  @@unique([buyerId, requestId])
+  @@unique([id, ownerId, kind])
+  @@map("inventory_items")
+}
+
+model Entitlement {
+  inventoryId String        @id @map("inventory_id") @db.Uuid
+  ownerId     String        @map("owner_id") @db.Uuid
+  kind        CosmeticKind
+  item        InventoryItem @relation(fields: [inventoryId, ownerId, kind], references: [id, ownerId, kind], onDelete: Cascade)
+  equippedAt  DateTime?     @map("equipped_at") @db.Timestamptz(3)
+
+  // Profile cosmetics and slot updates for a single owner.
+  @@unique([inventoryId, ownerId, kind])
+  @@index([ownerId, kind])
+  @@map("entitlements")
+}
+
 enum WalletReason {
   REWARD
   PURCHASE

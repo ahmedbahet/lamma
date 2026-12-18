@@ -38,7 +38,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 2. XP events and versioned level curve. Added canonical XP source keys and profile progression. Focused curve test, PostgreSQL migration, lint and typecheck passed.
 - [x] 3. Verified outbox rewards with daily caps, replay protection and anti-farming. Narrow PostgreSQL replay and reconciliation test, Cairo day-boundary unit test, migration, lint and typecheck passed. Tournament payouts default to zero pending configuration and dispute finality.
 - [x] 4. Achievement and mission definitions, progress and claims. Verified signed-in HTTP progress, competing claims, history pagination and account isolation in PostgreSQL. Migration, OpenAPI generation, lint and typecheck passed.
-- [ ] 5. Versioned coin catalog, inventory, entitlements and restricted profile cosmetics.
+- [x] 5. Versioned coin catalog, inventory, entitlements and restricted profile cosmetics. PostgreSQL HTTP acceptance passed for parallel overspend, replay, price validation, account-owned equip and reconciliation of every wallet. OpenAPI, lint and typecheck passed.
 - [ ] 6. Cosmetic gifts through chat.
 - [ ] 7. Store, wallet, rewards, missions and inventory screens, with live header balance.
 

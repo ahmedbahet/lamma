@@ -4,6 +4,7 @@ import type { Transaction } from '@lamma/database';
 import { actor, areFriends, readProfile, updateProfile } from './profiles.repository';
 import { access } from './profiles.policy';
 import { experience } from '../economy/xp.repository';
+import { equippedCosmetics } from '../economy/store.repository';
 export function age(birth: Date, now = new Date()) {
   return (
     now.getUTCFullYear() -
@@ -32,7 +33,10 @@ export async function profile(
   if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const self = p.userId === id;
   const { bio, city, gender, interests, title } = p;
-  const progression = await experience(db, p.userId, p.statistics?.xp ?? 0);
+  const [progression, cosmetics] = await Promise.all([
+    experience(db, p.userId, p.statistics?.xp ?? 0),
+    equippedCosmetics(db, p.userId),
+  ]);
   const values = {
     bio,
     city,
@@ -55,6 +59,7 @@ export async function profile(
     self,
     username: p.username,
     displayName: p.displayName,
+    ...(cosmetics.length ? { cosmetics } : {}),
     ...visible,
     ...(self
       ? {

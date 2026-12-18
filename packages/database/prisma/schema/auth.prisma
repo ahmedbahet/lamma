@@ -28,6 +28,8 @@ model User {
   xpEvents XpEvent[]
   rewardClaims RewardClaim[]
   userMissions UserMission[]
+  inventory InventoryItem[] @relation("InventoryOwner")
+  acquiredItems InventoryItem[] @relation("InventoryBuyer")
   playerRatings PlayerRating[]
   ownedTeams Team[] @relation("CompetitiveTeamOwner")
   teamMemberships TeamMember[]

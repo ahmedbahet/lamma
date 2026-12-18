@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cosmeticCode } from './cosmetics';
 export const audience = z.enum(['PUBLIC', 'PRIVATE', 'FRIENDS']);
 export const fieldNames = [
   'age',
@@ -49,6 +50,7 @@ export const profileView = editable.partial().extend({
   joined: z.iso.datetime().optional(),
   lastSeen: z.iso.datetime().optional(),
   verified: z.array(z.enum(['phone', 'email'])).optional(),
+  cosmetics: z.array(cosmeticCode).max(4).optional(),
 });
 export type ProfileView = z.infer<typeof profileView>;
 export const handle = z.string().min(1).max(24);

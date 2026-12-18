@@ -55,6 +55,7 @@ import { callPaths } from './calls';
 export * from './calls';
 import { economyPaths } from './economy';
 export * from './economy';
+export * from './cosmetics';
 export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
