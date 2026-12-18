@@ -15,3 +15,32 @@ model DatingEnrollment {
 
   @@map("dating_enrollments")
 }
+
+model DatingProfile {
+  userId       String   @id @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biography    String   @default("")
+  gender       String
+  region       String
+  showRegion   Boolean  @default(false) @map("show_region")
+  language     String
+  interests    String[] @default([])
+  games        String[] @default([])
+  prompts      Json     @default("[]")
+  photoIds     String[] @default([]) @map("photo_ids") @db.Uuid
+  preferences  DatingPreference?
+
+  @@map("dating_profiles")
+}
+
+model DatingPreference {
+  userId       String        @id @map("user_id") @db.Uuid
+  profile      DatingProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  minAge       Int           @map("min_age")
+  maxAge       Int           @map("max_age")
+  genders      String[]
+  regions      String[]
+  discoverable Boolean      @default(false)
+
+  @@map("dating_preferences")
+}

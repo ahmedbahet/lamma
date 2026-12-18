@@ -15,6 +15,65 @@ export const datingConsent = z.discriminatedUnion('optedIn', [
 ]);
 export type DatingConsent = z.infer<typeof datingConsent>;
 
+export const datingGender = z.enum(['woman', 'man', 'another']);
+export const datingRegion = z.enum([
+  'cairo',
+  'giza',
+  'alexandria',
+  'dakahlia',
+  'red_sea',
+  'beheira',
+  'fayoum',
+  'gharbia',
+  'ismailia',
+  'menofia',
+  'minya',
+  'qalyubia',
+  'new_valley',
+  'suez',
+  'aswan',
+  'assiut',
+  'beni_suef',
+  'port_said',
+  'damietta',
+  'sharqia',
+  'south_sinai',
+  'kafr_el_sheikh',
+  'matrouh',
+  'luxor',
+  'qena',
+  'north_sinai',
+  'sohag',
+]);
+export const datingPrompt = z.enum(['ideal_day', 'favorite_game', 'small_joy']);
+const distinct = <T>(items: T[]) => new Set(items).size === items.length;
+const tags = z.array(z.string().trim().min(1).max(40)).max(12).refine(distinct);
+export const datingProfileInput = z.strictObject({
+  biography: z.string().trim().max(500),
+  gender: datingGender,
+  region: datingRegion,
+  showRegion: z.boolean(),
+  language: z.enum(['ar-EG', 'en']),
+  interests: tags,
+  games: tags,
+  prompts: z
+    .array(z.strictObject({ key: datingPrompt, answer: z.string().trim().min(1).max(160) }))
+    .max(3)
+    .refine((prompts) => distinct(prompts.map(({ key }) => key))),
+  photoIds: z.array(z.uuidv7()).max(6).refine(distinct),
+});
+export const datingPreferencesInput = z
+  .strictObject({
+    minAge: z.int().min(18).max(120),
+    maxAge: z.int().min(18).max(120),
+    genders: z.array(datingGender).min(1).max(3).refine(distinct),
+    regions: z.array(datingRegion).max(27).refine(distinct),
+    discoverable: z.boolean(),
+  })
+  .refine(({ minAge, maxAge }) => minAge <= maxAge);
+export type DatingProfileInput = z.infer<typeof datingProfileInput>;
+export type DatingPreferencesInput = z.infer<typeof datingPreferencesInput>;
+
 export const datingPaths = {
   '/api/v1/dating/enrollment': {
     get: operation('datingEnrollment', datingEnrollment),
@@ -22,5 +81,13 @@ export const datingPaths = {
   },
   '/api/v1/dating/assurance/mock': {
     post: operation('verifySyntheticDatingAccount', datingEnrollment, mockDatingAssurance),
+  },
+  '/api/v1/dating/profile': {
+    get: operation('readDatingProfile', datingProfileInput.nullable()),
+    put: operation('saveDatingProfile', datingProfileInput, datingProfileInput),
+  },
+  '/api/v1/dating/preferences': {
+    get: operation('readDatingPreferences', datingPreferencesInput.nullable()),
+    put: operation('saveDatingPreferences', datingPreferencesInput, datingPreferencesInput),
   },
 };

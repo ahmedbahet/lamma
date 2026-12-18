@@ -1,9 +1,26 @@
 import { featureEnabled } from '@lamma/config';
 import type { database, Transaction } from '@lamma/database';
-import { datingEnrollment, type DatingConsent } from '@lamma/validation';
+import {
+  datingEnrollment,
+  datingPreferencesInput,
+  datingProfileInput,
+  type DatingConsent,
+  type DatingPreferencesInput,
+  type DatingProfileInput,
+} from '@lamma/validation';
 import type { AgeAssuranceProvider } from './age-assurance';
 import { enrollmentState } from './dating.policy';
-import { datingAccount, recordAssurance, setEnrollment } from './dating.repository';
+import {
+  datingAccount,
+  eligiblePhotoIds,
+  lockDatingAccount,
+  readDatingPreferences,
+  readDatingProfile,
+  recordAssurance,
+  saveDatingPreferences,
+  saveDatingProfile,
+  setEnrollment,
+} from './dating.repository';
 
 export class DatingService {
   constructor(
@@ -31,6 +48,7 @@ export class DatingService {
   async assure(id: string) {
     const provider = this.requireFeature();
     return this.db.$transaction(async (tx) => {
+      await lockDatingAccount(tx, id);
       const now = new Date();
       const { account, state } = await this.account(tx, id, now);
       if (
@@ -47,6 +65,7 @@ export class DatingService {
   async consent(id: string, input: DatingConsent) {
     this.requireFeature();
     return this.db.$transaction(async (tx) => {
+      await lockDatingAccount(tx, id);
       const now = new Date();
       const { state } = await this.account(tx, id, now);
       if (input.optedIn && (!state.allowed || !state.assurancePassed)) throw Error('DENIED');
@@ -57,6 +76,43 @@ export class DatingService {
         safetyAcknowledged: input.optedIn,
         eligible: input.optedIn,
       });
+    });
+  }
+
+  async requireEligible(db: Transaction, id: string, now: Date) {
+    const { account, state } = await this.account(db, id, now);
+    if (!state.eligible) throw Error('DENIED');
+    return account;
+  }
+
+  async profile(id: string, input?: DatingProfileInput) {
+    this.requireFeature();
+    return this.db.$transaction(async (tx) => {
+      if (input) await lockDatingAccount(tx, id);
+      await this.requireEligible(tx, id, new Date());
+      if (input) {
+        if ((await eligiblePhotoIds(tx, id, input.photoIds)).length !== input.photoIds.length)
+          throw Error('INVALID_INPUT');
+        return datingProfileInput.parse(await saveDatingProfile(tx, id, input));
+      }
+      const profile = await readDatingProfile(tx, id);
+      if (!profile) return null;
+      return datingProfileInput.parse({
+        ...profile,
+        photoIds: await eligiblePhotoIds(tx, id, profile.photoIds),
+      });
+    });
+  }
+
+  async preferences(id: string, input?: DatingPreferencesInput) {
+    this.requireFeature();
+    return this.db.$transaction(async (tx) => {
+      if (input) await lockDatingAccount(tx, id);
+      await this.requireEligible(tx, id, new Date());
+      if (!input)
+        return datingPreferencesInput.nullable().parse(await readDatingPreferences(tx, id));
+      if (!(await readDatingProfile(tx, id))) throw Error('CONFLICT');
+      return datingPreferencesInput.parse(await saveDatingPreferences(tx, id, input));
     });
   }
 

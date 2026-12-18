@@ -26,6 +26,7 @@ enum IdentityKind {
 model User {
   ageAssurance AgeAssuranceRecord?
   datingEnrollment DatingEnrollment?
+  datingProfile DatingProfile?
   orders Order[]
   subscription Subscription?
   wallets Wallet[]

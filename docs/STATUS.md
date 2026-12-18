@@ -37,7 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 P18 — Dating, matches and secret crushes
 
 - [x] 1. Age-assurance provider and records. Require opt-in, safety acknowledgement and passed assurance. — Seven unit checks, the PostgreSQL HTTP enrollment test, lint and typecheck passed.
-- [ ] 2. Dating profiles and preferences, gallery photos and approximate location.
+- [x] 2. Dating profiles and preferences, gallery photos and approximate location. — Validated private profile and preference writes, gallery ownership, deletion and public-profile isolation. Three focused checks, lint and typecheck passed.
 - [ ] 3. Eligible discovery and compatibility ranking with confidence for missing answers.
 - [ ] 4. Private likes and passes, canonical mutual matching and unmatch.
 - [ ] 5. Private secret crushes, five-slot limit and mutual matching.
