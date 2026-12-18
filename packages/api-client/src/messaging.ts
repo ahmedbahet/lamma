@@ -15,6 +15,8 @@ import {
   messagePageQuery,
   messageRequestIntent,
   messageSend,
+  coinPurchase,
+  type CoinPurchase,
   invitationRoom,
   forwardMessage,
   chatSearchPage,
@@ -51,6 +53,8 @@ export const chats = {
     call(path(id) + '/messages?' + query(messagePageQuery.parse(input)), messagePage),
   send: (id: string, input: MessageSend) =>
     call(path(id) + '/messages', messageAck, messageSend.parse(input)),
+  sendGift: (id: string, input: CoinPurchase) =>
+    call(path(id) + '/gifts', messageAck, coinPurchase.parse(input)),
   joinInvitation: (id: string, messageId: string) =>
     call(path(id) + '/messages/' + chatId.parse(messageId) + '/join', invitationRoom, {}),
   report: (id: string, messageId: string, input: MessageReportInput) =>

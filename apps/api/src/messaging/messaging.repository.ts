@@ -20,7 +20,7 @@ export async function commitMessage(
   input: MessageSend,
   { member, conversation, blocked }: ChatContext,
   forwarded = false,
-  storyId?: string,
+  interaction?: { kind: 'storyReply'; id: string } | { kind: 'virtualGift' },
 ) {
   const conversationId = conversation.id;
   const identity = { conversationId, senderId, clientId: input.clientId };
@@ -39,7 +39,7 @@ export async function commitMessage(
       input.attachmentId ||
       input.inviteRoomId ||
       forwarded ||
-      storyId ||
+      interaction ||
       input.replyToId)
   )
     throw Error('DENIED');
@@ -94,8 +94,9 @@ export async function commitMessage(
       sequence: conversation.nextSequence,
       ciphertext: encryptText(messageKey(), identity, input.text ?? ''),
       attachment: input.attachmentId ? { create: { assetId: input.attachmentId } } : undefined,
-      interactiveKind: invitationId ? 'gameInvitation' : storyId ? 'storyReply' : undefined,
-      interactiveTargetId: invitationId ?? storyId,
+      interactiveKind: invitationId ? 'gameInvitation' : interaction?.kind,
+      interactiveTargetId:
+        invitationId ?? (interaction?.kind === 'storyReply' ? interaction.id : undefined),
       forwarded,
       replyToId: input.replyToId,
     },

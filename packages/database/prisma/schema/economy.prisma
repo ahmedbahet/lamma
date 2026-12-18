@@ -91,6 +91,7 @@ model CatalogProduct {
   expiresAt    DateTime?       @map("expires_at") @db.Timestamptz(3)
   prices       CatalogPrice[]
   items        InventoryItem[]
+  gifts        Gift[]
 
   @@unique([id, kind])
   @@map("catalog_products")
@@ -126,6 +127,7 @@ model InventoryItem {
   requestId     String         @map("request_id") @db.Uuid
   acquiredAt    DateTime       @default(now()) @map("acquired_at") @db.Timestamptz(3)
   entitlement   Entitlement?
+  gift           Gift?
 
   @@unique([ownerId, productId])
   @@unique([buyerId, requestId])
@@ -144,6 +146,19 @@ model Entitlement {
   @@unique([inventoryId, ownerId, kind])
   @@index([ownerId, kind])
   @@map("entitlements")
+}
+
+model Gift {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  messageId   String         @unique @map("message_id") @db.Uuid
+  message     Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  inventoryId String?        @unique @map("inventory_id") @db.Uuid
+  inventory   InventoryItem? @relation(fields: [inventoryId], references: [id], onDelete: SetNull)
+  productId   String         @map("product_id") @db.Uuid
+  product     CatalogProduct @relation(fields: [productId], references: [id])
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("gifts")
 }
 
 enum WalletReason {

@@ -159,3 +159,11 @@ export async function setCosmetic(tx: Transaction, ownerId: string, input: Equip
   if (removed.count || applied?.count) await inventoryEvent(tx, ownerId, inventoryId ?? ownerId);
   return readInventory(tx, ownerId);
 }
+
+export function recordGift(
+  tx: Transaction,
+  messageId: string,
+  item: { id: string; productId: string },
+) {
+  return tx.gift.create({ data: { messageId, inventoryId: item.id, productId: item.productId } });
+}

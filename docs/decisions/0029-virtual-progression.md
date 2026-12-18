@@ -8,3 +8,4 @@
 - Onboarding completes at first email verification. Tournament payout defaults to zero until tournament amounts and dispute finality are approved.
 - The catalog starts with four original cosmetic designs and versioned earned-coin prices. Ownership is permanent and limited to one copy per product. Corrections post a compensating ledger entry.
 - Cosmetics occupy one profile slot per category. The hibiscus cosmetic is distinct from staff and verified identity presentation.
+- Gifts are available in accepted direct conversations. A gift spends the sender's coins and grants the recipient an item in the transaction that records the chat message.

@@ -47,7 +47,12 @@ export async function changeMessage(
     throw Error('NOT_FOUND');
   }
   if (input.action === 'edit') {
-    if (!authored || +now - +message.createdAt >= editWindow) throw Error('DENIED');
+    if (
+      !authored ||
+      message.interactiveKind === 'virtualGift' ||
+      +now - +message.createdAt >= editWindow
+    )
+      throw Error('DENIED');
     await tx.message.update({
       where: { id: messageId },
       data: { ciphertext: encryptText(messageKey(), message, input.text), editedAt: now },

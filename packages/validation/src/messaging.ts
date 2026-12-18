@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { cosmeticCode } from './cosmetics';
+import { coinPurchase } from './economy';
 import { operation } from './profiles';
 import { paginated, pageParameters, pageQuery } from './pagination';
 
@@ -54,6 +56,7 @@ export const messageView = z.strictObject({
   clientId: chatId.nullable(),
   text: z.string().nullable(),
   interactive: interactiveMessage.optional(),
+  gift: z.strictObject({ code: cosmeticCode }).optional(),
   forwarded: z.literal(true).optional(),
   attachment: z
     .strictObject({
@@ -165,6 +168,9 @@ export type GroupChatIntent = z.infer<typeof groupChatIntent>;
 const id = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(chatId) };
 const messageId = { ...id, name: 'messageId' };
 export const messagingPaths = {
+  '/api/v1/chats/{id}/gifts': {
+    post: { ...operation('sendCosmeticGift', messageAck, coinPurchase), parameters: [id] },
+  },
   '/api/v1/chats/{id}/messages/{messageId}/report': {
     post: {
       ...operation('reportChatMessage', chatDone, messageReport),
