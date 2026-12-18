@@ -44,3 +44,58 @@ model DatingPreference {
 
   @@map("dating_preferences")
 }
+
+enum DatingInteractionKind {
+  LIKE
+  PASS
+}
+
+model DatingInteraction {
+  actorId   String @map("actor_id") @db.Uuid
+  targetId  String @map("target_id") @db.Uuid
+  actor     User   @relation("DatingInteractionActor", fields: [actorId], references: [id], onDelete: Cascade)
+  target    User   @relation("DatingInteractionTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  kind      DatingInteractionKind
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@id([actorId, targetId])
+  @@map("dating_interactions")
+}
+
+model DatingInteractionIntent {
+  actorId   String @map("actor_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  targetId  String @map("target_id") @db.Uuid
+  actor     User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  kind      DatingInteractionKind
+
+  @@id([actorId, requestId])
+  @@map("dating_interaction_intents")
+}
+
+model DatingMatch {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  lowId    String   @map("low_id") @db.Uuid
+  highId   String   @map("high_id") @db.Uuid
+  low      User     @relation("DatingMatchLow", fields: [lowId], references: [id], onDelete: Cascade)
+  high     User     @relation("DatingMatchHigh", fields: [highId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt DateTime? @map("closed_at") @db.Timestamptz(3)
+  notices DatingMatchNotice[]
+
+  @@unique([lowId, highId])
+  // List matches by the second member.
+  @@index([highId, id])
+  @@map("dating_matches")
+}
+
+model DatingMatchNotice {
+  matchId String @map("match_id") @db.Uuid
+  userId  String @map("user_id") @db.Uuid
+  match   DatingMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt  DateTime? @map("read_at") @db.Timestamptz(3)
+
+  @@id([matchId, userId])
+  @@map("dating_match_notices")
+}

@@ -1,7 +1,9 @@
 import { materialize } from './notifications';
+import { featureEnabled } from '@lamma/config';
 import { Redis } from 'ioredis';
 import {
   chatChangeSource,
+  datingMatchNoticeSource,
   durableEvent,
   events,
   streamChannel,
@@ -26,6 +28,7 @@ export async function publishStream(
           events.newLogin,
           events.notificationCreated,
           events.notificationRequested,
+          events.datingMatchNoticeRequested,
           events.chatChanged,
           events.callChanged,
           events.walletUpdated,
@@ -84,6 +87,28 @@ export async function publishStream(
           data: { publishedAt: new Date() },
         });
         if (claim.count) await materialize(tx, row);
+        return null;
+      }
+      if (row.eventType === events.datingMatchNoticeRequested) {
+        const claim = await tx.outboxEvent.updateMany({
+          where: { id: row.id, publishedAt: null },
+          data: { publishedAt: new Date() },
+        });
+        if (!claim.count || !featureEnabled('dating')) return null;
+        const { matchId } = datingMatchNoticeSource.parse(row.payload);
+        const match = await tx.datingMatch.findFirst({
+          where: {
+            id: matchId,
+            closedAt: null,
+            OR: [{ lowId: userId }, { highId: userId }],
+          },
+          select: { id: true },
+        });
+        if (match)
+          await tx.datingMatchNotice.createMany({
+            data: [{ matchId, userId }],
+            skipDuplicates: true,
+          });
         return null;
       }
       const chat = row.eventType === events.chatChanged;

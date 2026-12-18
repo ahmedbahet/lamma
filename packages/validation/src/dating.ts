@@ -93,6 +93,22 @@ export const datingCard = z.strictObject({
   illustrative: z.literal(true),
 });
 export const datingDiscovery = paginated(datingCard);
+export const datingInteractionInput = z.strictObject({
+  targetId: datingUserId,
+  action: z.enum(['LIKE', 'PASS']),
+  requestId: z.uuidv7(),
+});
+export type DatingInteractionInput = z.infer<typeof datingInteractionInput>;
+export const datingAccepted = z.strictObject({ accepted: z.literal(true) });
+export const datingMatchAction = z.strictObject({ matchId: datingUserId });
+export const datingMatchList = paginated(
+  z.strictObject({
+    id: datingUserId,
+    partner: z.strictObject({ id: datingUserId, displayName: z.string() }),
+    matchedAt: z.iso.datetime(),
+    unread: z.boolean(),
+  }),
+);
 
 export const datingPaths = {
   '/api/v1/dating/enrollment': {
@@ -112,6 +128,21 @@ export const datingPaths = {
   },
   '/api/v1/dating/discover': {
     get: { ...operation('discoverDatingProfiles', datingDiscovery), parameters: pageParameters },
+  },
+  '/api/v1/dating/interactions': {
+    post: operation('submitDatingInteraction', datingAccepted, datingInteractionInput),
+  },
+  '/api/v1/dating/matches': {
+    get: { ...operation('readDatingMatches', datingMatchList), parameters: pageParameters },
+  },
+  '/api/v1/dating/likes': {
+    get: { ...operation('readMutualDatingLikes', datingMatchList), parameters: pageParameters },
+  },
+  '/api/v1/dating/matches/unmatch': {
+    post: operation('unmatchDatingPartner', datingAccepted, datingMatchAction),
+  },
+  '/api/v1/dating/matches/read': {
+    post: operation('readDatingMatchNotice', datingAccepted, datingMatchAction),
   },
   '/api/v1/dating/photos/{candidateId}/{assetId}': {
     get: {

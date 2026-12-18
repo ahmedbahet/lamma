@@ -1,6 +1,8 @@
 import { Controller, Get, Inject, Post, Put, Req, Res } from '@nestjs/common';
 import {
   datingConsent,
+  datingInteractionInput,
+  datingMatchAction,
   datingPhotoQuery,
   datingPreferencesInput,
   datingProfileInput,
@@ -118,6 +120,50 @@ export class DatingController {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
       res.end(body);
+    });
+  }
+
+  @Post('interactions')
+  interact(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, (id) => {
+      this.dating.requireFeature();
+      validated(empty, req.query);
+      return this.dating.interact(id, validated(datingInteractionInput, req.body));
+    });
+  }
+
+  @Get('matches')
+  matches(@Req() req: Request, @Res() res: Response) {
+    return this.matchList(req, res, false);
+  }
+
+  @Get('likes')
+  likes(@Req() req: Request, @Res() res: Response) {
+    return this.matchList(req, res, true);
+  }
+
+  private matchList(req: Request, res: Response, likesOnly: boolean) {
+    return respond(this.sessions, req, res, (id) => {
+      this.dating.requireFeature();
+      return this.dating.matches(id, validated(pageQuery, req.query), likesOnly);
+    });
+  }
+
+  @Post('matches/unmatch')
+  unmatch(@Req() req: Request, @Res() res: Response) {
+    return this.updateMatch(req, res, true);
+  }
+
+  @Post('matches/read')
+  readNotice(@Req() req: Request, @Res() res: Response) {
+    return this.updateMatch(req, res, false);
+  }
+
+  private updateMatch(req: Request, res: Response, close: boolean) {
+    return respond(this.sessions, req, res, (id) => {
+      this.dating.requireFeature();
+      validated(empty, req.query);
+      return this.dating.updateMatch(id, validated(datingMatchAction, req.body).matchId, close);
     });
   }
 }

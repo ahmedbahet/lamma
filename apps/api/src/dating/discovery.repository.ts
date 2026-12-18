@@ -26,7 +26,7 @@ export function datingCandidates(
   const date = now.toISOString().slice(0, 10);
   return db.$queryRaw<DatingCandidate[]>`
     WITH enrolled AS NOT MATERIALIZED (
-      SELECT d.*, p.display_name,
+      SELECT d.*, p.display_name, e.opted_in_at,
         extract(year FROM age(${date}::date, p.birth_date))::int AS age,
         pref.min_age, pref.max_age, pref.genders, pref.regions
       FROM dating_profiles d
@@ -51,6 +51,12 @@ export function datingCandidates(
         AND (cardinality(c.regions) = 0 OR me.region = ANY(c.regions))
         AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE owner_id = me.user_id AND target_id = c.user_id)
         AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE owner_id = c.user_id AND target_id = me.user_id)
+        AND (${targetId ?? null}::uuid IS NOT NULL OR (
+          NOT EXISTS (SELECT 1 FROM dating_interactions i WHERE i.actor_id = me.user_id
+            AND i.target_id = c.user_id AND i.updated_at >= greatest(me.opted_in_at, c.opted_in_at))
+          AND NOT EXISTS (SELECT 1 FROM dating_matches m WHERE m.low_id = least(me.user_id,c.user_id)
+            AND m.high_id = greatest(me.user_id,c.user_id))
+        ))
     ), signals AS (
       SELECT e.*,
         (SELECT count(DISTINCT lower(x))::int FROM unnest(e.interests) x

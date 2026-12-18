@@ -4,9 +4,12 @@ import { allows } from '@lamma/permissions';
 import {
   datingEnrollment,
   datingDiscovery,
+  datingAccepted,
+  datingMatchList,
   datingPreferencesInput,
   datingProfileInput,
   type DatingConsent,
+  type DatingInteractionInput,
   type DatingPreferencesInput,
   type DatingProfileInput,
   type PageQuery,
@@ -25,6 +28,15 @@ import {
   saveDatingProfile,
   setEnrollment,
 } from './dating.repository';
+import {
+  closeDatingMatch,
+  createDatingMatch,
+  datingMatches,
+  lockDatingPair,
+  ownDatingMatch,
+  readDatingNotice,
+  registerInteraction,
+} from './matches.repository';
 
 export class DatingService {
   constructor(
@@ -137,6 +149,64 @@ export class DatingService {
       !(await eligiblePhotoIds(this.db, owner, [asset])).length
     )
       throw Error('NOT_FOUND');
+  }
+
+  async interact(id: string, input: DatingInteractionInput) {
+    this.requireFeature();
+    return this.db.$transaction(async (tx) => {
+      const ids = await lockDatingPair(tx, id, input.targetId);
+      await this.requireCandidate(tx, id, input.targetId, new Date());
+      if (await registerInteraction(tx, id, input)) await createDatingMatch(tx, ids);
+      return datingAccepted.parse({ accepted: true });
+    });
+  }
+
+  async matches(id: string, query: PageQuery, likesOnly = false) {
+    const provider = this.requireFeature();
+    const now = new Date();
+    return this.db.$transaction(async (tx) => {
+      const actor = await this.requireEligible(tx, id, now);
+      const rows = await datingMatches(tx, id, query, likesOnly);
+      const page = rows.slice(0, query.limit);
+      const items = [];
+      for (const match of page) {
+        const [partner] = await datingCandidates(
+          tx,
+          id,
+          provider.name,
+          now,
+          { limit: 1 },
+          match.partnerId,
+        );
+        if (!partner || !allows(actor, 'dating', { ownerId: partner.id, blocked: false })) continue;
+        items.push({
+          id: match.id,
+          partner: { id: partner.id, displayName: partner.displayName },
+          matchedAt: match.createdAt.toISOString(),
+          unread: match.unread,
+        });
+      }
+      return datingMatchList.parse({
+        items,
+        nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
+      });
+    });
+  }
+
+  async updateMatch(id: string, matchId: string, close: boolean) {
+    this.requireFeature();
+    return this.db.$transaction(async (tx) => {
+      const match = await ownDatingMatch(tx, matchId, id);
+      if (!match) throw Error('NOT_FOUND');
+      const partner = match.lowId === id ? match.highId : match.lowId;
+      await lockDatingPair(tx, id, partner);
+      if (close) await closeDatingMatch(tx, matchId);
+      else {
+        await this.requireCandidate(tx, id, partner, new Date());
+        await readDatingNotice(tx, matchId, id);
+      }
+      return datingAccepted.parse({ accepted: true });
+    });
   }
 
   async profile(id: string, input?: DatingProfileInput) {
