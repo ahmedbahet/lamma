@@ -3,6 +3,10 @@ import { featureEnabled } from '@lamma/config';
 import type { database, Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import {
+  lockSpeedDatingMembership,
+  retireSpeedDatingAccess,
+} from '../social-rooms/social-rooms.repository';
+import {
   datingEnrollment,
   datingCard,
   datingDiscovery,
@@ -86,11 +90,13 @@ export class DatingService {
   async consent(id: string, input: DatingConsent) {
     this.requireFeature();
     return this.db.$transaction(async (tx) => {
+      if (!input.optedIn) await lockSpeedDatingMembership(tx);
       await lockDatingAccount(tx, id);
       const now = new Date();
       const { state } = await this.account(tx, id, now);
       if (input.optedIn && (!state.allowed || !state.assurancePassed)) throw Error('DENIED');
       await setEnrollment(tx, id, now, input.optedIn ? input.safetyVersion : undefined);
+      if (!input.optedIn) await retireSpeedDatingAccess(tx, id);
       return this.view({
         ...state,
         optedIn: input.optedIn,

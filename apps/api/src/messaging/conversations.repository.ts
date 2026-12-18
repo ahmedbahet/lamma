@@ -124,6 +124,25 @@ export async function openDirect(
   return { id: conversation.id };
 }
 
+export function datingConversation(tx: Transaction, datingMatchId: string) {
+  return tx.conversation.findUnique({ where: { datingMatchId }, select: { id: true } });
+}
+
+export function createDatingConversation(
+  tx: Transaction,
+  match: { id: string; lowId: string; highId: string },
+) {
+  return tx.conversation.create({
+    data: {
+      kind: 'DATING',
+      creatorId: match.lowId,
+      datingMatchId: match.id,
+      members: { create: [{ userId: match.lowId }, { userId: match.highId }] },
+    },
+    select: { id: true },
+  });
+}
+
 export async function createGroup(tx: Transaction, userId: string, input: CreateGroupChat) {
   const actor = await activeActor(tx, userId);
   const key = `chat-group:${userId}:${input.clientId}`;

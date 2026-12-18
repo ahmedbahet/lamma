@@ -1,6 +1,7 @@
 enum ConversationKind {
   DIRECT
   GROUP
+  DATING
 }
 
 enum ConversationAccess {
@@ -17,6 +18,8 @@ enum MessageRequestStatus {
 }
 
 model Conversation {
+  datingMatchId String? @unique @map("dating_match_id") @db.Uuid
+  datingMatch DatingMatch? @relation(fields: [datingMatchId], references: [id], onDelete: Cascade)
   uploads MediaAsset[] @relation("ChatUploads")
   id String @id @default(uuid(7)) @db.Uuid
   kind ConversationKind

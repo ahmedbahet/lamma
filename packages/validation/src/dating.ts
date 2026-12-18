@@ -2,6 +2,16 @@ import { z } from 'zod';
 import { operation } from './profiles';
 import { deliveryQuery } from './media';
 import { pageParameters, paginated } from './pagination';
+import { chatText, messageAck, messagePage, messageReport } from './messaging';
+import {
+  mediaCredentials,
+  socialRoomAction,
+  socialRoomDetail,
+  socialRoomIdParam,
+  socialRoomKey,
+  socialRoomPage,
+  socialRoomReport,
+} from './social-rooms';
 
 export const datingSafetyVersion = 1;
 export const datingEnrollment = z.strictObject({
@@ -193,6 +203,28 @@ export const blindDateGameView = z.object({
   }),
 });
 export const datingMatchAction = z.strictObject({ matchId: datingUserId });
+export const datingChatConsent = z.strictObject({ enabled: z.boolean() });
+export const datingChatInput = z.strictObject({ clientId: z.uuidv7(), text: chatText });
+export type DatingChatInput = z.infer<typeof datingChatInput>;
+export const datingChatView = z.strictObject({
+  consented: z.boolean(),
+  messages: messagePage.nullable(),
+});
+export const datingChatReport = messageReport.extend({ messageId: z.uuidv7() });
+export type DatingChatReport = z.infer<typeof datingChatReport>;
+const matchParameter = {
+  name: 'matchId',
+  in: 'path',
+  required: true,
+  schema: z.toJSONSchema(datingUserId),
+};
+export const datingRoomCreate = z.strictObject({
+  clientId: z.uuidv7(),
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500),
+  language: z.enum(['ar-EG', 'en']),
+});
+export const datingRoomAction = socialRoomAction.refine(({ op }) => op !== 'game' && op !== 'chat');
 export const datingMatchList = paginated(
   z.strictObject({
     id: datingUserId,
@@ -203,6 +235,57 @@ export const datingMatchList = paginated(
 );
 
 export const datingPaths = {
+  '/api/v1/dating/rooms': {
+    get: { ...operation('listSpeedDatingRooms', socialRoomPage), parameters: pageParameters },
+    post: operation('createSpeedDatingRoom', socialRoomKey, datingRoomCreate),
+  },
+  '/api/v1/dating/rooms/{id}': {
+    get: { ...operation('readSpeedDatingRoom', socialRoomDetail), parameters: socialRoomIdParam },
+  },
+  '/api/v1/dating/rooms/{id}/join': {
+    post: { ...operation('joinSpeedDatingRoom', mediaCredentials), parameters: socialRoomIdParam },
+  },
+  '/api/v1/dating/rooms/{id}/actions': {
+    post: {
+      ...operation('manageSpeedDatingRoom', datingAccepted, datingRoomAction),
+      parameters: socialRoomIdParam,
+    },
+  },
+  '/api/v1/dating/rooms/{id}/report': {
+    post: {
+      ...operation('reportSpeedDatingRoom', datingAccepted, socialRoomReport),
+      parameters: socialRoomIdParam,
+    },
+  },
+  '/api/v1/dating/matches/{matchId}/chat': {
+    get: {
+      ...operation('readDatingChat', datingChatView),
+      parameters: [
+        matchParameter,
+        ...['after', 'before', 'limit'].map((name) => ({
+          name,
+          in: 'query',
+          schema: { type: 'integer' },
+        })),
+      ],
+    },
+    post: {
+      ...operation('sendDatingMessage', messageAck, datingChatInput),
+      parameters: [matchParameter],
+    },
+  },
+  '/api/v1/dating/matches/{matchId}/chat/consent': {
+    put: {
+      ...operation('updateDatingChatConsent', datingAccepted, datingChatConsent),
+      parameters: [matchParameter],
+    },
+  },
+  '/api/v1/dating/matches/{matchId}/chat/report': {
+    post: {
+      ...operation('reportDatingMessage', datingAccepted, datingChatReport),
+      parameters: [matchParameter],
+    },
+  },
   '/api/v1/dating/compatibility': {
     get: operation('readDatingCompatibility', compatibilityQuestionnaire),
     put: operation(

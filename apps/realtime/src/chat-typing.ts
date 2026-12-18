@@ -31,6 +31,7 @@ export function chatTypingListeners(io: Server, db: ReturnType<typeof database>,
     if (
       !session ||
       !member ||
+      member.conversation.kind === 'DATING' ||
       !canAccessConversation(member.user, member) ||
       (member.conversation.request && member.conversation.request.status !== 'ACCEPTED')
     )

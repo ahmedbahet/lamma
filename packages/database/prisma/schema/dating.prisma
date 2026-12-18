@@ -81,6 +81,9 @@ model DatingMatch {
   high     User     @relation("DatingMatchHigh", fields: [highId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   closedAt DateTime? @map("closed_at") @db.Timestamptz(3)
+  lowChatAt DateTime? @map("low_chat_at") @db.Timestamptz(3)
+  highChatAt DateTime? @map("high_chat_at") @db.Timestamptz(3)
+  conversation Conversation?
   notices DatingMatchNotice[]
 
   @@unique([lowId, highId])

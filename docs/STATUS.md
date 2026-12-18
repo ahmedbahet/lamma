@@ -42,7 +42,7 @@ P18 — Dating, matches and secret crushes
 - [x] 4. Private likes and passes, canonical mutual matching and unmatch. — Simultaneous likes and retries yielded one match and two private notices. Unmatch preserved the friendship. Focused PostgreSQL checks, lint and typecheck passed.
 - [x] 5. Private secret crushes, five-slot limit and mutual matching. — HTTP fuzzing compared free and Plus visibility across Dating, profiles, search, home, notifications and realtime. Slot, replay, replacement and mutual concurrency checks, lint and typecheck passed.
 - [x] 6. Compatibility questionnaire and anonymous, consent-gated blind dates. — Verified questionnaire confidence, three anonymous Compatibility rounds, scoped conversation and reporting, and reveal after two final approvals. Six unit checks, two PostgreSQL integration checks, lint and typecheck passed.
-- [ ] 7. Dating conversations and speed-dating rooms.
+- [x] 7. Dating conversations and speed-dating rooms. — Tested mutual chat consent, encrypted storage, report and unmatch, scoped audio grants, and revocation after block or opt-out. Four PostgreSQL HTTP checks, lint and typecheck passed.
 - [ ] 8. Feature-gated dating routes and localized journeys.
 
 ## P17 completed steps

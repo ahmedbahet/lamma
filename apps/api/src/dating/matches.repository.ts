@@ -110,6 +110,18 @@ export function datingPairMatch(db: Transaction, ids: ReturnType<typeof pair>) {
   });
 }
 
+export function setDatingChatConsent(
+  db: Transaction,
+  matchId: string,
+  low: boolean,
+  at: Date | null,
+) {
+  return db.datingMatch.update({
+    where: { id: matchId },
+    data: low ? { lowChatAt: at } : { highChatAt: at },
+  });
+}
+
 export function closeDatingMatch(db: Transaction, id: string) {
   return db.datingMatch.updateMany({
     where: { id, closedAt: null },

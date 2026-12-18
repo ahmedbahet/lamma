@@ -7,6 +7,10 @@ import { actor, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { allows } from '@lamma/permissions';
+import {
+  lockSpeedDatingMembership,
+  retireSpeedDatingAccess,
+} from '../social-rooms/social-rooms.repository';
 async function authorize(tx: Transaction, id: string) {
   if (!allows(await actor(tx, id), 'friends', { ownerId: 'friendships', blocked: false }))
     throw Error('DENIED');
@@ -72,7 +76,12 @@ export class FriendshipsService {
     });
   }
   block(id: string, targetId: string) {
-    return this.sessions.repo.db.$transaction((tx) => repo.block(tx, id, targetId));
+    return this.sessions.repo.db.$transaction(async (tx) => {
+      await lockSpeedDatingMembership(tx);
+      const blocked = await repo.block(tx, id, targetId);
+      await retireSpeedDatingAccess(tx, id, targetId);
+      return blocked;
+    });
   }
   unblock(id: string, targetId: string) {
     return this.sessions.repo.db.$transaction(async (tx) => {

@@ -6,10 +6,12 @@ import { MockAgeAssuranceProvider } from './age-assurance';
 import { DatingController } from './dating.controller';
 import { DatingService } from './dating.service';
 import { BlindDateService } from './blind-date.service';
+import { DatingChatController } from './dating-chat.controller';
+import { DatingRoomsController } from './dating-rooms.controller';
 
 @Module({
   imports: [AuthModule],
-  controllers: [DatingController],
+  controllers: [DatingController, DatingChatController, DatingRoomsController],
   providers: [
     BlindDateService,
     {
