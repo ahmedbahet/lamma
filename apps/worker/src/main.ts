@@ -9,6 +9,7 @@ import { LiveKit } from '@lamma/livekit';
 import { publishMediaControls } from '@lamma/livekit/control';
 import { log } from '@lamma/observability';
 import { maintainCalls } from '@lamma/api/calls';
+import { startPaymentReconciliation } from './payment-queue';
 const env = environment('worker');
 if (!env.REDIS_QUEUE_URL || !env.DATABASE_URL) throw Error('Queue and database URLs are required');
 const db = database(env.DATABASE_URL);
@@ -17,6 +18,9 @@ const games = gameStream(db, env.REDIS_URL);
 const stream = startStream(db, env.REDIS_URL);
 const notifications = startNotifications(db, env.REDIS_QUEUE_URL);
 const service = startWorker(db, env.REDIS_QUEUE_URL);
+const payments = featureEnabled('payments', env)
+  ? await startPaymentReconciliation(db, env.REDIS_QUEUE_URL)
+  : null;
 const server = serve('worker');
 const mediaConfig = liveKitConfig(env);
 const media = mediaConfig ? new LiveKit(mediaConfig) : null;
@@ -39,6 +43,7 @@ async function shutdown() {
     stream.close(),
     service.close(),
     notifications.close(),
+    payments?.close(),
     mediaPoll,
   ]);
   await db.$disconnect();

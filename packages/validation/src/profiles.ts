@@ -51,6 +51,7 @@ export const profileView = editable.partial().extend({
   lastSeen: z.iso.datetime().optional(),
   verified: z.array(z.enum(['phone', 'email'])).optional(),
   cosmetics: z.array(cosmeticCode).max(4).optional(),
+  plusAppearance: z.literal(true).optional(),
 });
 export type ProfileView = z.infer<typeof profileView>;
 export const handle = z.string().min(1).max(24);

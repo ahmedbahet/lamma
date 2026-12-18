@@ -26,17 +26,30 @@ it('defaults local media on and gates calls and rooms independently', () => {
 });
 
 it('keeps all four production gates off despite enabled development overrides', () => {
-  const prod = environment('api', {
+  const input = {
     NODE_ENV: 'production',
     CALLS_ENABLED: 'true',
     VOICE_ROOMS_ENABLED: 'true',
+    PAYMENTS_ENABLED: 'true',
     VERIFICATION_PROVIDER: 'disabled',
     PAYMENT_PROVIDER: 'disabled',
     AGE_ASSURANCE_PROVIDER: 'disabled',
     EMAIL_PROVIDER: 'disabled',
-  });
+  };
+  const prod = environment('api', input);
   for (const feature of ['calls', 'voice_rooms', 'dating', 'payments'] as const) {
     expect(featureEnabled(feature, prod)).toBe(false);
   }
   expect(liveKitConfig(prod)).toBeNull();
+  expect(() => environment('api', { ...input, PAYMENT_PROVIDER: 'mock' })).toThrow();
+});
+
+it('enables development payments only for the mock provider with the flag on', () => {
+  const input = { NODE_ENV: 'development' };
+  const dev = environment('api', input);
+  expect(featureEnabled('payments', dev)).toBe(true);
+  expect(featureEnabled('payments', { ...dev, PAYMENTS_ENABLED: 'false' })).toBe(false);
+  expect(featureEnabled('payments', { ...dev, PAYMENT_PROVIDER: 'disabled' })).toBe(false);
+  expect(() => environment('api', { ...input, PAYMENT_PROVIDER: 'paymob' })).toThrow();
+  expect(() => environment('api', { ...input, PAYMENTS_ENABLED: '1' })).toThrow();
 });

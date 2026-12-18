@@ -1,4 +1,5 @@
 import { competitionPaths } from './competition';
+import { paymentPaths } from './payments';
 export * from './competition';
 import { battlePaths } from './battles';
 export * from './battles';
@@ -55,6 +56,7 @@ import { callPaths } from './calls';
 export * from './calls';
 import { economyPaths } from './economy';
 export * from './economy';
+export * from './payments';
 export * from './cosmetics';
 export const openApi = {
   openapi: '3.1.0',
@@ -81,6 +83,7 @@ export const openApi = {
     ...socialRoomPaths,
     ...callPaths,
     ...economyPaths,
+    ...paymentPaths,
     '/health': {
       get: {
         operationId: 'health',

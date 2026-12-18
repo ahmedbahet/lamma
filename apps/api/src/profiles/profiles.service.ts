@@ -5,6 +5,7 @@ import { actor, areFriends, readProfile, updateProfile } from './profiles.reposi
 import { access } from './profiles.policy';
 import { experience } from '../economy/xp.repository';
 import { equippedCosmetics } from '../economy/store.repository';
+import { visiblePlusAppearance } from '../payments/subscriptions.repository';
 export function age(birth: Date, now = new Date()) {
   return (
     now.getUTCFullYear() -
@@ -33,9 +34,10 @@ export async function profile(
   if (!access(a, p, undefined, friends)) throw Error('NOT_FOUND');
   const self = p.userId === id;
   const { bio, city, gender, interests, title } = p;
-  const [progression, cosmetics] = await Promise.all([
+  const [progression, cosmetics, plusAppearance] = await Promise.all([
     experience(db, p.userId, p.statistics?.xp ?? 0),
     equippedCosmetics(db, p.userId),
+    visiblePlusAppearance(db, p.userId),
   ]);
   const values = {
     bio,
@@ -60,6 +62,7 @@ export async function profile(
     username: p.username,
     displayName: p.displayName,
     ...(cosmetics.length ? { cosmetics } : {}),
+    ...(plusAppearance ? { plusAppearance: true } : {}),
     ...visible,
     ...(self
       ? {

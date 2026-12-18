@@ -1,6 +1,7 @@
 import type { Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import type { DiscoveryPreferences, DiscoveryQuery } from '@lamma/validation';
+import { hasPlusBenefit } from '../payments/subscriptions.repository';
 export async function preferences(tx: Transaction, id: string, input?: DiscoveryPreferences) {
   const a = await tx.user.findUniqueOrThrow({
     where: { id },
@@ -39,11 +40,15 @@ export async function discover(tx: Transaction, id: string, q: DiscoveryQuery) {
     select: { id: true, state: true, restrictedFeatures: true },
   });
   if (!allows(actor, 'discovery', { ownerId: 'discovery', blocked: false })) throw Error('DENIED');
+  if (q.minMutualFriends && !(await hasPlusBenefit(tx, id, 'advanced_discovery_filters'))) {
+    throw Error('DENIED');
+  }
   const interest = q.interest ?? null,
     language = q.language ?? null,
     governorate = q.governorate ?? null,
     game = q.game ?? null,
-    cursor = q.cursor ?? null;
+    cursor = q.cursor ?? null,
+    minMutualFriends = q.minMutualFriends ?? null;
   const rows = await tx.$queryRaw<Candidate[]>`
     WITH my_friends AS (
       SELECT CASE WHEN f.low_id = ${id}::uuid THEN f.high_id ELSE f.low_id END AS friend_id
@@ -71,6 +76,7 @@ export async function discover(tx: Transaction, id: string, q: DiscoveryQuery) {
       FROM eligible e
     ), ranked AS (
       SELECT *, COALESCE(mutual,0)*3+shared*2+recent::int AS score FROM signals
+      WHERE ${minMutualFriends}::int IS NULL OR mutual >= ${minMutualFriends}::int
     )
     SELECT user_id AS "userId", username, display_name AS "displayName", interests, mutual AS "mutualFriends", recent AS "recentPlayer", score
     FROM ranked r WHERE ${cursor}::uuid IS NULL OR (r.score < (SELECT score FROM ranked WHERE user_id=${cursor}::uuid) OR (r.score=(SELECT score FROM ranked WHERE user_id=${cursor}::uuid) AND r.user_id>${cursor}::uuid))

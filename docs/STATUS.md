@@ -25,7 +25,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P14 | Social rooms and calls | DONE_WITH_ISSUES | Acceptance passed. Production LiveKit/TURN and telecom review remain open. [PR #16](https://github.com/ahmedbahet/lamma/pull/16) |
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
-| P17 | Payments and Lamma Plus | TODO | |
+| P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | TODO | |
 | P19 | Safety, support, settings, privacy | TODO | |
 | P20 | Admin control center | TODO | |
@@ -35,6 +35,23 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 None.
+
+## P17 completed steps
+
+- [x] 1. Payment provider interface, development mock and fixture-only Paymob hosted-checkout adapter. Two focused tests passed for signing, tampering, the hosted checkout contract and production mock refusal. Live Paymob wiring remains blocked on merchant approval.
+- [x] 2. Persisted priced orders, attempts, webhook receipts and refunds. Fresh PostgreSQL migration and authenticated HTTP tests passed for concurrent idempotency, account isolation and read-only forged returns. OpenAPI, focused lint and typecheck passed.
+- [x] 3. Signed mock settlement, atomic credit grants and proportional reversals, deduplicated receipts, and scheduled BullMQ reconciliation. PostgreSQL tests passed for invalid signatures and amounts, replays, partial and full refunds, and concurrent recovery after a missed callback. Migration, provider tests, lint and typecheck passed.
+- [x] 4. Monthly and annual Plus terms, renewal controls, grace and revocation. PostgreSQL tests passed for stacking terms, cancel replay, refunded coverage, benefit denial and continued access to basic discovery. UTC calendar fixtures, migration, OpenAPI, lint and typecheck passed.
+- [x] 5. Localized Plus, checkout, orders and billing routes, with a bilingual mock receipt outbox. Four PostgreSQL integration tests and the Arabic mobile Edge checkout and refund journey passed. OpenAPI, focused UI and backend tests, lint and typecheck passed.
+- [x] 6. Mock payments default on in development and fail closed when disabled or in production. Config unit tests, five focused PostgreSQL tests, lint and typecheck passed. The private workflow uses its disposable Compose settings for the payment fixtures.
+
+## P17 acceptance
+
+- A forged browser return left the order pending. Competing signed callbacks credited the wallet once. Reconciliation settled a missed callback and repeated reconciliation left the balance unchanged.
+- Partial and full refunds created compensating wallet entries. A full Plus refund revoked the refunded term and its benefits. Verified monthly and annual terms, early renewal, cancellation, three-day grace, and one bilingual mock receipt for a verified address.
+- Local lint, typecheck, 236 unit tests, five focused PostgreSQL integration tests, all nine uncached builds and the Arabic mobile Edge journey passed. Two unit tests were skipped locally.
+- Private CI on `919658d` passed lint, typecheck, 238 unit tests, 83 Compose integration tests, service health checks and 37 browser journeys, including P17 and scheduled receipt delivery. The existing Stories viewer case timed out waiting for a caption. [Code checkpoint workflow](https://github.com/ahmedbahet/lamma/actions/runs/50297612843)
+- Production payments are off. Paymob was tested with fixtures. Merchant approval, commercial and refund terms, live provider verification and production email delivery remain open. Mock prices are illustrative. [Development payment policy](decisions/0030-mock-payments.md)
 
 ## P16 completed steps
 

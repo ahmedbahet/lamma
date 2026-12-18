@@ -46,6 +46,14 @@
     var(--surface)
   );
 }
+.portrait .identity.cosmetic-theme-plus {
+  border-color: var(--accent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 18%, var(--surface)),
+    var(--surface) 70%
+  );
+}
 .cosmetic-frame-nile > :first-child {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
