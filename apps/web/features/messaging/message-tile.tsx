@@ -1,6 +1,9 @@
 'use client';
 
-import { Pin } from 'lucide-react';
+import { Gift, Pin } from 'lucide-react';
+import { useContext } from 'react';
+import { economyCopy } from '@lamma/localization';
+import { LocaleContext } from '../shell';
 import { Button } from '@lamma/ui';
 import { chatEmoji, type MessageIntent, type MessageView } from '@lamma/validation';
 import { useChatCopy } from './common';
@@ -35,6 +38,7 @@ export function MessageTile({
   forward: () => void;
 }) {
   const c = useChatCopy();
+  const economy = economyCopy[useContext(LocaleContext)];
   return (
     <li id={'message-' + item.id} className={'chat-message' + (own ? ' chat-mine' : '')}>
       <div className="chat-meta">
@@ -51,7 +55,7 @@ export function MessageTile({
           {c.reply}
         </a>
       )}
-      <p dir="auto">{item.deleted ? c.deleted : item.text}</p>
+      {(item.deleted || item.text) && <p dir="auto">{item.deleted ? c.deleted : item.text}</p>}
       {item.forwarded && <small>{c.forwarded}</small>}
       {item.attachment && <Attachment attachment={item.attachment} disabled={disabled} />}
       {item.interactive === 'gameInvitation' && (
@@ -59,7 +63,13 @@ export function MessageTile({
           {c.gameInvitation}
         </Button>
       )}
-      {item.interactive && item.interactive !== 'gameInvitation' && <p>{c[item.interactive]}</p>}
+      {item.interactive === 'virtualGift' && (
+        <p className="chat-gift-label">
+          <Gift size={18} aria-hidden="true" />
+          {item.gift ? economy.products[item.gift.code].name : c.virtualGift}
+        </p>
+      )}
+      {item.interactive === 'storyReply' && <p>{c.storyReply}</p>}
       <div className="chat-meta">
         {item.editedAt && !item.deleted && <small>{c.edited}</small>}
         {own && !!item.deliveredTo && <small>{item.readBy ? c.read : c.delivered}</small>}
@@ -89,11 +99,13 @@ export function MessageTile({
                 <Button disabled={disabled} onClick={reply}>
                   {c.reply}
                 </Button>
-                {own && Date.now() - +new Date(item.createdAt) < 15 * 60000 && (
-                  <Button disabled={disabled} onClick={edit}>
-                    {c.edit}
-                  </Button>
-                )}
+                {own &&
+                  item.interactive !== 'virtualGift' &&
+                  Date.now() - +new Date(item.createdAt) < 15 * 60000 && (
+                    <Button disabled={disabled} onClick={edit}>
+                      {c.edit}
+                    </Button>
+                  )}
                 {own && item.text && !item.interactive && !item.attachment && (
                   <Button disabled={disabled} onClick={forward}>
                     {c.forward}

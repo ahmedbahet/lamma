@@ -31,6 +31,7 @@ export const objective = z.strictObject({
   coins: z.int().nonnegative(),
 });
 export const objectiveList = z.strictObject({ items: z.array(objective) });
+export type ObjectiveView = z.infer<typeof objective>;
 export const rewardsView = objectiveList.extend({
   experience: z.strictObject({
     xp: z.int().nonnegative(),

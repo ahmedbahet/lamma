@@ -14,3 +14,4 @@ export { stories } from './stories';
 export { home } from './home';
 export { calls, liveRooms } from './live';
 export { competition } from './competition';
+export { economy } from './economy';

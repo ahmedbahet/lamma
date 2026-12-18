@@ -39,6 +39,35 @@
   );
   padding: clamp(var(--gap), 4vw, calc(8 * var(--unit)));
 }
+.portrait .identity.cosmetic-theme-night {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--primary) 34%, var(--background)),
+    var(--surface)
+  );
+}
+.cosmetic-frame-nile > :first-child {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+.profile-decoration,
+.profile-stickers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: calc(var(--unit) * 2);
+  color: var(--accent);
+  font-weight: 700;
+}
+.profile-decoration::before {
+  content: '';
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  align-self: center;
+  border-radius: 55% 48% 25% 50%;
+  background: var(--primary);
+  rotate: 35deg;
+}
 .identityRow,
 .choices,
 .facts,

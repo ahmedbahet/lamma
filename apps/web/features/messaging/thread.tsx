@@ -23,6 +23,7 @@ import {
   useOnline,
 } from './common';
 import { MessageTile } from './message-tile';
+import { GiftPicker } from './gift-picker';
 import { ChatSettings, type Detail } from './settings';
 import { refreshTimeline } from './timeline';
 import { uploadImage } from '../profile/upload-image';
@@ -305,6 +306,9 @@ function Conversation({
         </div>
       </ChatState>
       {!!typingUntil && !locked && <small role="status">{c.typing}</small>}
+      {!locked && chat.kind === 'DIRECT' && (
+        <GiftPicker chatId={id} disabled={disabled} onSent={refresh} />
+      )}
       {!locked && (
         <RecordVoice
           disabled={disabled || send.isPending || send.isError || timeline.isError}

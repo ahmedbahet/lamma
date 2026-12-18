@@ -1,4 +1,4 @@
-import { Placeholder } from '../../../features/shell';
+import { EconomyPage } from '../../../features/economy/page';
 export default function Page() {
-  return <Placeholder page="wallet" />;
+  return <EconomyPage screen="wallet" />;
 }

@@ -17,7 +17,7 @@ import {
   type ProfileView,
   type GalleryView,
 } from '@lamma/validation';
-import { load } from '@lamma/localization';
+import { economyCopy, load } from '@lamma/localization';
 import { Button, Input, Card, Toast, EmptyState, ErrorState, Skeleton } from '@lamma/ui';
 import { LocaleContext } from '../shell';
 import dynamic from 'next/dynamic';
@@ -68,6 +68,8 @@ function Content({ screen, username }: Props) {
   const items = photos.data ?? [],
     avatar = items.find((x) => !x.slot),
     gallery = items.filter((x) => x.slot);
+  const cosmetics = new Set(p.cosmetics);
+  const cosmeticsCopy = economyCopy[locale];
   const back = <Link href="/profile/me">{t('p.back')}</Link>;
   return (
     <div className="portrait" data-profile-theme={p.theme}>
@@ -84,8 +86,14 @@ function Content({ screen, username }: Props) {
         </>
       ) : (
         <>
-          <Card className="identity">
-            <div className="identityRow">
+          <Card
+            className={cosmetics.has('cairo_night') ? 'identity cosmetic-theme-night' : 'identity'}
+          >
+            <div
+              className={
+                cosmetics.has('nile_frame') ? 'identityRow cosmetic-frame-nile' : 'identityRow'
+              }
+            >
               {avatar ? (
                 <Photo row={avatar} />
               ) : (
@@ -96,8 +104,22 @@ function Content({ screen, username }: Props) {
                   <bdi>{p.displayName}</bdi>
                 </h1>
                 <bdi dir="ltr">@{p.username}</bdi>
+                {cosmetics.has('hibiscus_badge') && (
+                  <p className="profile-decoration">{cosmeticsCopy.products.hibiscus_badge.name}</p>
+                )}
               </div>
             </div>
+            {cosmetics.has('gathering_stickers') && (
+              <div
+                className="profile-stickers"
+                role="img"
+                aria-label={cosmeticsCopy.products.gathering_stickers.name}
+              >
+                <span aria-hidden="true">☕</span>
+                <span aria-hidden="true">🌙</span>
+                <span aria-hidden="true">🎲</span>
+              </div>
+            )}
             {p.bio && <p dir="auto">{p.bio}</p>}
             <div className="facts">
               {(
@@ -138,6 +160,7 @@ function Content({ screen, username }: Props) {
                   {t('p.edit')}
                 </Link>
                 <Link href="/profile/gallery">{t('p.manage')}</Link>
+                <Link href="/inventory">{cosmeticsCopy.titles.inventory}</Link>
                 <Link href="/settings/sessions">{t('auth.sessions')}</Link>
               </div>
             )}

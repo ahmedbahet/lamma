@@ -40,7 +40,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 - [x] 4. Achievement and mission definitions, progress and claims. Verified signed-in HTTP progress, competing claims, history pagination and account isolation in PostgreSQL. Migration, OpenAPI generation, lint and typecheck passed.
 - [x] 5. Versioned coin catalog, inventory, entitlements and restricted profile cosmetics. PostgreSQL HTTP acceptance passed for parallel overspend, replay, price validation, account-owned equip and reconciliation of every wallet. OpenAPI, lint and typecheck passed.
 - [x] 6. Cosmetic gifts through chat. PostgreSQL HTTP tests passed for replay, accepted direct chat, blocks, outsider denial, insufficient funds and cosmetic delivery. Migration, OpenAPI, lint and typecheck passed.
-- [ ] 7. Store, wallet, rewards, missions and inventory screens, with live header balance.
+- [x] 7. Store, wallet, rewards, missions and inventory screens, with live header balance. Added Arabic and English screens, chat gift controls and profile cosmetics. Two focused UI tests, lint and typecheck passed. Registered the Arabic mobile journey for private CI.
 
 ## P15 completed steps
 
