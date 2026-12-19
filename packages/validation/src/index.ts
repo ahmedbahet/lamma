@@ -1,4 +1,5 @@
 import { competitionPaths } from './competition';
+export * from './reporting';
 import { paymentPaths } from './payments';
 import { datingPaths } from './dating';
 export * from './dating';

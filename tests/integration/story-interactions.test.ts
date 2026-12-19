@@ -27,7 +27,7 @@ it('records private insights, accepts one vote and enforces chat permissions for
     expect((await action({ op: 'react', emoji: '🔥' })).status).toBe(200);
     expect((await action({ op: 'vote', choice: 0 })).status).toBe(200);
     expect((await action({ op: 'vote', choice: 1 })).status).toBe(200);
-    expect((await action({ op: 'report', reason: 'spam' })).status).toBe(200);
+    expect((await action({ op: 'report', reason: 'privacy_violation' })).status).toBe(200);
     expect((await action({ op: 'report', reason: 'other' })).status).toBe(200);
     const { data } = await (await action(reply)).json();
     expect(data.chatId).toBeTruthy();
@@ -47,6 +47,9 @@ it('records private insights, accepts one vote and enforces chat permissions for
       ],
     });
     expect(await f.db.storyReport.count({ where: { storyId: story.id } })).toBe(1);
+    expect((await f.db.storyReport.findFirstOrThrow({ where: { storyId: story.id } })).reason).toBe(
+      'privacy_violation',
+    );
     await f.db.userBlock.create({ data: { ownerId: owner.id, targetId: viewer.id } });
     expect((await action(reply)).status).toBe(404);
     const { data: blockedInsights } = await (await owner.request(path + '/insights')).json();

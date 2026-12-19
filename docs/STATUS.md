@@ -37,6 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and 6 are deferred to session 2.
 
 - [ ] 1. Reports from every surface with categories, reports and report evidence.
+  Partial checkpoint: shared categories and Arabic/English labels for existing message, story and room reports. Remaining surfaces and evidence are not implemented. Focused validation tests, lint and typecheck passed; story HTTP integration could not reach local PostgreSQL. Next: add durable, access-controlled report ingestion and evidence without disrupting existing report records.
 - [ ] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
 - [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)

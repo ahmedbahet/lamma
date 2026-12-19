@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reportReason } from './reporting';
 import { pageParameters, paginated } from './pagination';
 import { empty, operation } from './profiles';
 import { newRoom } from './games';
@@ -75,7 +76,7 @@ export const mediaCredentials = z.strictObject({
 });
 export const socialRoomInvite = z.strictObject({ userId: socialRoomId });
 export const socialRoomReport = z.strictObject({
-  reason: z.enum(['spam', 'harassment', 'unsafe', 'other']),
+  reason: reportReason,
 });
 export const socialRoomAction = z.discriminatedUnion('op', [
   z.strictObject({ op: z.enum(['requestSpeaker', 'cancelSpeaker', 'leave', 'end']) }),
