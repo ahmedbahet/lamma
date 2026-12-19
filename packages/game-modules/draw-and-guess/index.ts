@@ -14,7 +14,14 @@ const action = z.discriminatedUnion('kind', [
     segments: z.array(segment).min(1).max(24),
   }),
   z.strictObject({ kind: z.literal('guess'), text: z.string().trim().min(1).max(80) }),
-  z.strictObject({ kind: z.literal('report') }),
+  z.strictObject({
+    kind: z.literal('report'),
+    reason: z.enum([
+      'harassment', 'threats', 'impersonation', 'scam', 'spam', 'sexual_harassment',
+      'suspected_underage', 'prohibited_media', 'dangerous_behavior', 'privacy_violation',
+      'hate_or_abuse', 'cheating', 'unsafe', 'other',
+    ]).optional(),
+  }),
 ]);
 type State = {
   players: string[];

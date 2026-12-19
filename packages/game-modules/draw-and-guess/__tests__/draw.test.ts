@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { initialize, submit, tick } from '@lamma/game-engine';
 import { createDrawAndGuess } from '..';
 import { wordFixtures } from '../../party-words';
+import { reportReason } from '../../../validation/src/reporting';
 
 const game = createDrawAndGuess(wordFixtures);
 const roster = (size: number) => Array.from({ length: size }, (_, i) => ({ id: String(i + 1) }));
@@ -89,6 +90,11 @@ test('rejects invalid and rate-limited drawing actions', () => {
   const guess = { kind: 'guess', text: 'incorrect' };
   frame = send(guess, { playerId: guesser });
   expect(() => send(guess, { playerId: guesser })).toThrow('RATE_LIMIT');
-  frame = send({ kind: 'report' }, { playerId: guesser });
+  for (const reason of reportReason.options)
+    expect(game.validateAction(frame.state, guesser, { kind: 'report', reason }, {
+      now: 3000, phase: frame.phase, round: frame.round, random: () => 0,
+    })).toEqual({ valid: true });
+  expect(() => send({ kind: 'report', reason: 'unknown' }, { playerId: guesser })).toThrow('INVALID');
+  frame = send({ kind: 'report', reason: 'privacy_violation' }, { playerId: guesser });
   expect(() => send({ kind: 'report' }, { playerId: guesser })).toThrow('INVALID');
 });

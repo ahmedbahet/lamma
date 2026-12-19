@@ -109,6 +109,7 @@ model GameMatch {
 }
 
 model GameRound {
+ submissionReports GameSubmissionReport[]
  id String @id @default(uuid(7)) @db.Uuid
  matchId String @db.Uuid @map("match_id")
  number Int
@@ -119,6 +120,7 @@ model GameRound {
 }
 
 model GameAction {
+ submissionReport GameSubmissionReport?
  id String @id @default(uuid(7)) @db.Uuid
  matchId String @db.Uuid @map("match_id")
  stateVersion Int @map("state_version")
@@ -127,6 +129,17 @@ model GameAction {
  occurredAt DateTime @db.Timestamptz(3) @map("occurred_at")
  @@unique([matchId, stateVersion])
  @@map("game_actions")
+}
+
+model GameSubmissionReport {
+ actionId String @id @map("action_id") @db.Uuid
+ action GameAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+ roundId String @map("round_id") @db.Uuid
+ round GameRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+ reporterId String @map("reporter_id") @db.Uuid
+ reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+ reason String @default("other") @db.VarChar(24)
+ @@map("game_submission_reports")
 }
 
 model GameSnapshot {

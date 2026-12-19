@@ -3,6 +3,20 @@ import { expect, it, vi } from 'vitest';
 import type { Transaction } from '@lamma/database';
 import { projectSafetyReport } from './safety-report';
 
+it('requires the game report to match its reporter and round', async () => {
+  const reporterId = randomUUIDv7(), subjectId = randomUUIDv7(), sourceKey = randomUUIDv7();
+  const find = vi.fn().mockResolvedValue(null);
+  const create = vi.fn();
+  const tx = {
+    user: { findUnique: vi.fn().mockResolvedValue({ id: reporterId }) },
+    gameSubmissionReport: { findFirst: find },
+    safetyReport: { createMany: create },
+  } as unknown as Transaction;
+  await projectSafetyReport(tx, { source: 'game_submission', sourceKey, reporterId, subjectId });
+  expect(find).toHaveBeenCalledWith({ where: { actionId: sourceKey, reporterId, roundId: subjectId } });
+  expect(create).not.toHaveBeenCalled();
+});
+
 it('projects a verified report and uses deduplicated reference-only evidence', async () => {
   const reporterId = randomUUIDv7();
   const subjectId = randomUUIDv7();

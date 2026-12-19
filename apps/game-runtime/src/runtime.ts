@@ -13,6 +13,7 @@ import {
   type Intent,
 } from '@lamma/game-engine';
 import { resolveGame, gameWithQuestions, needsQuestions, type Module } from '@lamma/game-modules';
+import { recordDrawingReport } from './report';
 type DB = ReturnType<typeof database>;
 type State = Frame<unknown>;
 export type Match = Awaited<ReturnType<DB['gameMatch']['findUniqueOrThrow']>>;
@@ -204,10 +205,12 @@ export class Runtime {
         throw Error('LEASE_LOST');
       const { game } = await loadGame(tx, match.roomId);
       const frame = await recover(tx, match, game);
+      let reporterId: string | null = null;
       if (sessionId && intent) {
         const member = await seat(tx, match.roomId, sessionId);
         if (!member) throw Error('DENIED');
         intent = { ...intent, playerId: member.id };
+        reporterId = member.userId;
       }
       const now = this.clock();
       const seen = new Set<string>();
@@ -228,6 +231,10 @@ export class Runtime {
           playerId: intent?.playerId,
           payload: json(intent?.action ?? {}),
         },
+      });
+      if (intent) await recordDrawingReport(tx, {
+        gameId: game.id, action: intent.action, actionId: intent.actionId,
+        matchId, round: frame.round, reporterId,
       });
       if (next.phase === 'ROUND_ACTIVE' && frame.phase === 'COUNTDOWN')
         await tx.gameRound.create({ data: { matchId, number: next.round, startedAt: occurredAt } });
