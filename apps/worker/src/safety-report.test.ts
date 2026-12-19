@@ -2,6 +2,27 @@ import { randomUUIDv7 } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import type { Transaction } from '@lamma/database';
 import { projectSafetyReport } from './safety-report';
+import { safetyReportSource } from '@lamma/event-contracts';
+
+it('rejects mixed identities and guest references for non-game reports', () => {
+  const reporterId = randomUUIDv7(), guestSeatId = randomUUIDv7(), subjectId = randomUUIDv7();
+  expect(safetyReportSource.safeParse({ source: 'game_submission', sourceKey: 'x', reporterId, guestSeatId, subjectId }).success).toBe(false);
+  expect(safetyReportSource.safeParse({ source: 'story', sourceKey: 'x', guestSeatId, subjectId }).success).toBe(false);
+});
+
+it('projects a guest report using only the guest seat reference', async () => {
+  const guestSeatId = randomUUIDv7(), subjectId = randomUUIDv7(), sourceKey = randomUUIDv7();
+  const find = vi.fn().mockResolvedValue({ reason: 'spam' });
+  const create = vi.fn();
+  const tx = {
+    gameSubmissionReport: { findFirst: find },
+    safetyReport: { createMany: create, findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'report' }) },
+    reportEvidence: { createMany: vi.fn() },
+  } as unknown as Transaction;
+  await projectSafetyReport(tx, { source: 'game_submission', sourceKey, guestSeatId, subjectId });
+  expect(find).toHaveBeenCalledWith({ where: { actionId: sourceKey, reporterId: null, guestSeatId, roundId: subjectId } });
+  expect(create).toHaveBeenCalledWith({ data: [{ source: 'game_submission', sourceKey, reporterId: null, guestSeatId, reason: 'spam' }], skipDuplicates: true });
+});
 
 it('requires the game report to match its reporter and round', async () => {
   const reporterId = randomUUIDv7(), subjectId = randomUUIDv7(), sourceKey = randomUUIDv7();
@@ -13,7 +34,7 @@ it('requires the game report to match its reporter and round', async () => {
     safetyReport: { createMany: create },
   } as unknown as Transaction;
   await projectSafetyReport(tx, { source: 'game_submission', sourceKey, reporterId, subjectId });
-  expect(find).toHaveBeenCalledWith({ where: { actionId: sourceKey, reporterId, roundId: subjectId } });
+  expect(find).toHaveBeenCalledWith({ where: { actionId: sourceKey, reporterId, guestSeatId: null, roundId: subjectId } });
   expect(create).not.toHaveBeenCalled();
 });
 
@@ -31,7 +52,7 @@ it('projects a verified report and uses deduplicated reference-only evidence', a
   } as unknown as Transaction;
   await projectSafetyReport(tx, { source: 'story', sourceKey, reporterId, subjectId });
   expect(createReport).toHaveBeenCalledWith({
-    data: [{ source: 'story', sourceKey, reporterId, reason: 'harassment' }], skipDuplicates: true,
+    data: [{ source: 'story', sourceKey, reporterId, guestSeatId: null, reason: 'harassment' }], skipDuplicates: true,
   });
   expect(createEvidence).toHaveBeenCalledWith({
     data: [{ reportId: 'report', subjectId }], skipDuplicates: true,

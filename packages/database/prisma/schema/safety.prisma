@@ -1,7 +1,9 @@
 model SafetyReport {
   id String @id @default(uuid(7)) @db.Uuid
-  reporterId String @map("reporter_id") @db.Uuid
-  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reporterId String? @map("reporter_id") @db.Uuid
+  reporter User? @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  guestSeatId String? @map("guest_seat_id") @db.Uuid
+  guestSeat GameRoomMember? @relation(fields: [guestSeatId], references: [id], onDelete: Cascade)
   source String @db.VarChar(24)
   sourceKey String @map("source_key") @db.VarChar(100)
   reason String @db.VarChar(500)

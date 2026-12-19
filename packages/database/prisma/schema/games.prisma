@@ -60,6 +60,8 @@ model GameGuest {
 }
 
 model GameRoomMember {
+ safetyGuestReports SafetyReport[]
+ gameGuestReports GameSubmissionReport[]
  battleSeat BattleSeat?
  nickname String? @db.VarChar(24)
  warmupAnswer String? @map("warmup_answer")
@@ -136,8 +138,10 @@ model GameSubmissionReport {
  action GameAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
  roundId String @map("round_id") @db.Uuid
  round GameRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
- reporterId String @map("reporter_id") @db.Uuid
- reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+ reporterId String? @map("reporter_id") @db.Uuid
+ reporter User? @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+ guestSeatId String? @map("guest_seat_id") @db.Uuid
+ guestSeat GameRoomMember? @relation(fields: [guestSeatId], references: [id], onDelete: Cascade)
  reason String @default("other") @db.VarChar(24)
  @@map("game_submission_reports")
 }

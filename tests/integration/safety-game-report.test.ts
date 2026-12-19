@@ -39,3 +39,42 @@ it('persists and projects a synthetic accepted drawing report once', async () =>
     await f.close();
   }
 }, 20000);
+
+it('projects a guest drawing report without using the guest session as its identity', async () => {
+  const f = await matchFixture();
+  const guestId = randomUUIDv7(), actionId = randomUUIDv7();
+  let seatId: string | undefined;
+  try {
+    await f.db.gameGuest.create({ data: { id: guestId } });
+    const seat = await f.db.gameRoomMember.create({ data: { roomId: f.room.id, guestId } });
+    seatId = seat.id;
+    const round = await f.db.gameRound.create({ data: { matchId: f.match.id, number: 1, startedAt: new Date() } });
+    await f.db.gameAction.create({ data: {
+      id: actionId, matchId: f.match.id, stateVersion: 1, playerId: seat.id,
+      payload: { kind: 'report', reason: 'spam' }, occurredAt: new Date(),
+    } });
+    await f.db.$transaction((tx) => recordDrawingReport(tx, {
+      gameId: 'draw-and-guess', action: { kind: 'report', reason: 'spam' }, actionId,
+      matchId: f.match.id, round: 1, reporterId: null, guestSeatId: seat.id,
+    }));
+    const event = await f.db.outboxEvent.findFirstOrThrow({
+      where: { eventType: events.safetyReportSubmitted, aggregateId: seat.id },
+    });
+    expect(JSON.stringify(event.payload)).not.toContain(guestId);
+    await f.db.$transaction((tx) => projectSafetyReport(tx, event.payload));
+    const report = await f.db.safetyReport.findUniqueOrThrow({
+      where: { source_sourceKey: { source: 'game_submission', sourceKey: actionId } },
+      include: { evidence: true },
+    });
+    expect(report).toMatchObject({ reporterId: null, guestSeatId: seat.id, reason: 'spam' });
+    expect(report.evidence[0]?.subjectId).toBe(round.id);
+  } finally {
+    if (seatId) await f.db.outboxEvent.deleteMany({ where: { eventType: events.safetyReportSubmitted, aggregateId: seatId } });
+    await f.db.gameSubmissionReport.deleteMany({ where: { actionId } });
+    await f.db.gameAction.deleteMany({ where: { matchId: f.match.id } });
+    await f.db.gameRound.deleteMany({ where: { matchId: f.match.id } });
+    if (seatId) await f.db.gameRoomMember.deleteMany({ where: { id: seatId } });
+    await f.db.gameGuest.deleteMany({ where: { id: guestId } });
+    await f.close();
+  }
+}, 20000);

@@ -9,7 +9,7 @@ export async function enqueueReport(tx: Transaction, input: {
   const payload = safetyReportSource.parse(input);
   await tx.outboxEvent.create({ data: {
     eventType: events.safetyReportSubmitted, schemaVersion: 1,
-    aggregateId: payload.reporterId, correlationId: payload.subjectId, payload,
+    aggregateId: input.reporterId, correlationId: payload.subjectId, payload,
   } });
 }
 

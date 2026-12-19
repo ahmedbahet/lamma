@@ -206,11 +206,13 @@ export class Runtime {
       const { game } = await loadGame(tx, match.roomId);
       const frame = await recover(tx, match, game);
       let reporterId: string | null = null;
+      let guestSeatId: string | null = null;
       if (sessionId && intent) {
         const member = await seat(tx, match.roomId, sessionId);
         if (!member) throw Error('DENIED');
         intent = { ...intent, playerId: member.id };
-        reporterId = member.userId;
+        if (member.guestId === sessionId) guestSeatId = member.id;
+        else reporterId = member.userId;
       }
       const now = this.clock();
       const seen = new Set<string>();
@@ -234,7 +236,7 @@ export class Runtime {
       });
       if (intent) await recordDrawingReport(tx, {
         gameId: game.id, action: intent.action, actionId: intent.actionId,
-        matchId, round: frame.round, reporterId,
+        matchId, round: frame.round, reporterId, guestSeatId,
       });
       if (next.phase === 'ROUND_ACTIVE' && frame.phase === 'COUNTDOWN')
         await tx.gameRound.create({ data: { matchId, number: next.round, startedAt: occurredAt } });
