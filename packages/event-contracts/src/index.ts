@@ -105,6 +105,8 @@ export const gameEvents = {
   ended: 'game.round.ended',
   finished: 'game.finished',
   reconnect: 'game.reconnect',
+  reportStatusRequest: 'game.report.status.request',
+  reportStatus: 'game.report.status',
 } as const;
 export const outgoingGameTypes = [
   gameEvents.joined,

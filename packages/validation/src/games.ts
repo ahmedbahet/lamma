@@ -12,6 +12,7 @@ export const visibleSubmissionReport = z.strictObject({
     z.strictObject({ kind: z.literal('bluff'), optionId: z.string().min(1).max(128) }),
   ]),
 });
+export type VisibleSubmission = z.infer<typeof visibleSubmissionReport>['submission'];
 export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);
@@ -73,6 +74,14 @@ const parameters = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSc
 import { eventEnvelope, gameEvents, gameNotice } from '@lamma/event-contracts';
 const version = z.int().min(0).max(2147483647);
 const base = eventEnvelope.extend({ schemaVersion: z.literal(1), sequence: z.never().optional() });
+export const gameReportStatusRequest = base.extend({
+  eventType: z.literal(gameEvents.reportStatusRequest),
+  payload: z.strictObject({ reportId: gameId, round: z.int().min(1).max(100) }),
+});
+export const gameReportStatus = base.extend({
+  eventType: z.literal(gameEvents.reportStatus),
+  payload: z.strictObject({ reportId: gameId, status: z.enum(['pending', 'recorded', 'not_recorded']) }),
+});
 export const gameSubmit = base.extend({
   eventType: z.literal(gameEvents.submit),
   payload: z.strictObject({
@@ -210,6 +219,7 @@ export const impostorView = z.strictObject({
   scores: matchResults.shape.scores,
   impostor: z.strictObject({
     stage: z.enum(['clue', 'discussion', 'vote', 'guess', 'reveal']),
+    ownSeat: z.int().positive().optional(),
     role: z.enum(['impostor', 'crew']),
     word: bilingual.optional(),
     category: bilingual,

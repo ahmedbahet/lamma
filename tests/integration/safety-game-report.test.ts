@@ -6,6 +6,7 @@ import { projectSafetyReport } from '../../apps/worker/src/safety-report';
 import { events } from '../../packages/event-contracts/src';
 import type { Frame } from '../../packages/game-engine/src';
 import type { Module } from '../../packages/game-modules/registry';
+import { gameReportStatusForSeat } from '../../apps/realtime/src/game-report-status';
 
 it('persists and projects a synthetic accepted drawing report once', async () => {
   const f = await matchFixture();
@@ -58,6 +59,10 @@ it('persists an authorized visible clue and projects its reference once', async 
       intent: { actionId, playerId, stateVersion: 1, action: { kind: 'report_submission', reason: 'spam', submission: { kind: 'clue', seat: 2 } } } };
     await f.db.$transaction((tx) => recordVisibleSubmissionReport(tx, input));
     await f.db.$transaction((tx) => recordVisibleSubmissionReport(tx, input));
+    expect(await gameReportStatusForSeat(f.db, { matchId: f.match.id, round: 1, reportId: actionId, reporterId, guestSeatId: null })).toBe('pending');
+    await f.db.gameRound.update({ where: { id: round.id }, data: { endedAt: new Date() } });
+    expect(await gameReportStatusForSeat(f.db, { matchId: f.match.id, round: 1, reportId: actionId, reporterId, guestSeatId: null })).toBe('recorded');
+    expect(await gameReportStatusForSeat(f.db, { matchId: f.match.id, round: 1, reportId: actionId, reporterId: f.users[1]!.id, guestSeatId: null })).toBe('not_recorded');
     const eventsFound = await f.db.outboxEvent.findMany({ where: { eventType: events.safetyReportSubmitted, aggregateId: reporterId } });
     expect(eventsFound).toHaveLength(1);
     await f.db.$transaction((tx) => projectSafetyReport(tx, eventsFound[0]!.payload));
