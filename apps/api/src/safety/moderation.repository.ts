@@ -1,12 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
+import { randomUUIDv7 } from 'node:crypto';
 import type { Transaction } from '@lamma/database';
-import type { ModerationMutation } from '@lamma/validation';
+import { reportReason, type ModerationAppealInput, type ModerationMutation } from '@lamma/validation';
 import { actor } from '../profiles/profiles.repository';
 import { nextModerationState, requireModerationAccess } from './moderation-policy';
 
-export async function mutateModerationCase(
-  tx: Transaction, userId: string, sessionId: string, caseId: string, input: ModerationMutation,
-) {
+async function staffAccess(tx: Transaction, userId: string, sessionId: string, resourceId: string) {
   const now = new Date();
   const [subject, session] = await Promise.all([
     actor(tx, userId),
@@ -21,9 +20,124 @@ export async function mutateModerationCase(
     subject,
     grant && (role === 'admin' || role === 'moderator') ? { role, mfaAt: grant.mfaAt } : null,
     !!session,
-    caseId,
+    resourceId,
     now,
   );
+  return now;
+}
+
+export async function moderationQueue(
+  tx: Transaction, userId: string, sessionId: string, cursor?: string,
+) {
+  await staffAccess(tx, userId, sessionId, userId);
+  const rows = await tx.moderationCase.findMany({
+    where: {
+      state: { not: 'RESOLVED' },
+      OR: [{ assignment: null }, { assignment: { moderatorId: userId } }, { state: 'APPEALED' }],
+      ...(cursor ? { id: { gt: cursor } } : {}),
+    },
+    orderBy: { id: 'asc' },
+    take: 26,
+    select: { id: true, state: true, priority: true, createdAt: true, report: { select: { source: true } } },
+  });
+  return {
+    items: rows.slice(0, 25).map(({ report, createdAt, ...row }) =>
+      ({ ...row, source: report.source, createdAt: createdAt.toISOString() })),
+    nextCursor: rows.length > 25 ? rows[24]!.id : null,
+  };
+}
+
+export async function moderationEvidence(tx: Transaction, userId: string, sessionId: string, caseId: string) {
+  await staffAccess(tx, userId, sessionId, caseId);
+  await tx.$queryRaw`SELECT id FROM moderation_cases WHERE id = ${caseId}::uuid FOR UPDATE`;
+  const current = await tx.moderationCase.findFirst({
+    where: { id: caseId, state: 'UNDER_REVIEW', assignment: { moderatorId: userId } },
+    select: { report: { select: { source: true, reason: true, evidence: { select: { subjectId: true } } } } },
+  });
+  if (!current) throw Error('NOT_FOUND');
+  await tx.moderationAuditLog.create({
+    data: { caseId, actorId: userId, requestId: randomUUIDv7(), operation: 'evidence_read', request: {} },
+  });
+  const { source, reason, evidence } = current.report;
+  const category = reportReason.safeParse(reason);
+  return { source, category: category.success ? category.data : 'other', evidence };
+}
+
+async function affectedAccount(tx: Transaction, reportId: string) {
+  const report = await tx.safetyReport.findUniqueOrThrow({
+    where: { id: reportId }, select: { source: true, evidence: { select: { subjectId: true } } },
+  });
+  const id = report.evidence[0]?.subjectId;
+  if (!id) return null;
+  switch (report.source) {
+    case 'profile':
+    case 'account':
+      return (await tx.user.findUnique({ where: { id }, select: { id: true } }))?.id ?? null;
+    case 'message':
+      return (await tx.message.findUnique({ where: { id }, select: { senderId: true } }))?.senderId ?? null;
+    case 'story':
+      return (await tx.story.findUnique({ where: { id }, select: { ownerId: true } }))?.ownerId ?? null;
+    case 'photo':
+      return (await tx.userPhoto.findUnique({ where: { assetId: id }, select: { ownerId: true } }))?.ownerId ?? null;
+    case 'post':
+      return (await tx.communityPost.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
+    case 'room':
+      return (await tx.socialRoom.findUnique({ where: { id }, select: { ownerId: true } }))?.ownerId ?? null;
+    default:
+      return null;
+  }
+}
+
+export async function myModerationDecisions(tx: Transaction, userId: string, cursor?: string) {
+  const rows = await tx.moderationDecision.findMany({
+    where: { subjectUserId: userId, enforcement: { isNot: null }, ...(cursor ? { id: { lt: cursor } } : {}) },
+    orderBy: { id: 'desc' },
+    take: 26,
+    select: { id: true, outcome: true, policyCode: true, appeal: { select: { id: true } },
+      audit: { select: { createdAt: true } } },
+  });
+  return {
+    items: rows.slice(0, 25).map(({ audit, appeal, ...row }) => ({
+      ...row, createdAt: audit.createdAt.toISOString(), appealed: !!appeal,
+    })),
+    nextCursor: rows.length > 25 ? rows[24]!.id : null,
+  };
+}
+
+export async function appealModerationDecision(
+  tx: Transaction, userId: string, decisionId: string, input: ModerationAppealInput,
+) {
+  const decision = await tx.moderationDecision.findFirst({
+    where: { id: decisionId, subjectUserId: userId, enforcement: { isNot: null } },
+    select: { audit: { select: { caseId: true } } },
+  });
+  if (!decision) throw Error('NOT_FOUND');
+  const { caseId } = decision.audit;
+  await tx.$queryRaw`SELECT id FROM moderation_cases WHERE id = ${caseId}::uuid FOR UPDATE`;
+  const existing = await tx.appeal.findUnique({ where: { decisionId } });
+  if (existing) {
+    if (existing.requestId !== input.requestId || existing.reason !== input.reason ||
+      existing.appellantId !== userId) throw Error('CONFLICT');
+    return { ok: true } as const;
+  }
+  const current = await tx.moderationCase.findUniqueOrThrow({ where: { id: caseId } });
+  const latest = await tx.moderationAuditLog.findFirst({
+    where: { caseId, decision: { isNot: null } }, orderBy: { id: 'desc' }, select: { id: true },
+  });
+  if (latest?.id !== decisionId) throw Error('CONFLICT');
+  const state = nextModerationState(current.state, 'appeal');
+  await tx.appeal.create({ data: { decisionId, appellantId: userId, ...input } });
+  await tx.moderationAuditLog.create({
+    data: { caseId, actorId: userId, requestId: input.requestId, operation: 'appeal', request: { decisionId } },
+  });
+  await tx.moderationCase.update({ where: { id: caseId }, data: { state, priority: 'APPEAL' } });
+  return { ok: true } as const;
+}
+
+export async function mutateModerationCase(
+  tx: Transaction, userId: string, sessionId: string, caseId: string, input: ModerationMutation,
+) {
+  const now = await staffAccess(tx, userId, sessionId, caseId);
   await tx.$queryRaw`SELECT id FROM moderation_cases WHERE id = ${caseId}::uuid FOR UPDATE`;
   const current = await tx.moderationCase.findUnique({
     where: { id: caseId },
@@ -44,6 +158,7 @@ export async function mutateModerationCase(
     data: { caseId, actorId: userId, requestId: input.requestId, operation: input.op, request: input },
   });
   if (input.op === 'assign') {
+    if (current.state === 'APPEALED' && current.assignment?.moderatorId === userId) throw Error('DENIED');
     await tx.moderatorAssignment.upsert({
       where: { caseId },
       create: { caseId, moderatorId: userId, assignedAt: now },
@@ -51,8 +166,9 @@ export async function mutateModerationCase(
     });
   }
   if (input.op === 'resolve') {
+    const subjectUserId = input.outcome === 'DISMISS' ? null : await affectedAccount(tx, current.reportId);
     await tx.moderationDecision.create({
-      data: { id: audit.id, outcome: input.outcome, policyCode: input.policyCode },
+      data: { id: audit.id, outcome: input.outcome, policyCode: input.policyCode, subjectUserId },
     });
     if (input.outcome !== 'DISMISS') {
       await tx.enforcementAction.create({ data: { id: audit.id, action: input.outcome } });

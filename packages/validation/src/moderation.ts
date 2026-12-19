@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { operation } from './profiles';
+import { reportReason } from './reporting';
 
 const id = z.uuidv7();
 export const moderationMutation = z.discriminatedUnion('op', [
@@ -16,11 +17,53 @@ export const moderationMutation = z.discriminatedUnion('op', [
 ]);
 export type ModerationMutation = z.infer<typeof moderationMutation>;
 export const moderationDone = z.strictObject({ ok: z.literal(true) });
+export const moderationQueueQuery = z.strictObject({ cursor: id.optional() });
+export const moderationQueueView = z.strictObject({
+  items: z.array(z.strictObject({
+    id, source: z.string(), createdAt: z.iso.datetime(),
+    state: z.enum(['SUBMITTED', 'TRIAGED', 'UNDER_REVIEW', 'RESOLVED', 'APPEALED']),
+    priority: z.enum(['IMMEDIATE', 'SPECIALIST', 'LIVE', 'STANDARD', 'LOW', 'APPEAL']),
+  })).max(25),
+  nextCursor: id.nullable(),
+});
+export const moderationEvidenceView = z.strictObject({
+  source: z.string(), category: reportReason,
+  evidence: z.array(z.strictObject({ subjectId: id })),
+});
+export const moderationAppealInput = z.strictObject({
+  requestId: id, reason: z.string().trim().min(1).max(1000),
+});
+export type ModerationAppealInput = z.infer<typeof moderationAppealInput>;
+export const myModerationDecisionsView = z.strictObject({
+  items: z.array(z.strictObject({
+    id, outcome: z.string(), policyCode: z.string(), appealed: z.boolean(), createdAt: z.iso.datetime(),
+  })).max(25),
+  nextCursor: id.nullable(),
+});
+const caseParameter = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(id) }];
 export const moderationPaths = {
+  '/api/v1/moderation/decisions': {
+    get: {
+      ...operation('myModerationDecisions', myModerationDecisionsView),
+      parameters: [{ name: 'cursor', in: 'query', schema: z.toJSONSchema(id) }],
+    },
+  },
+  '/api/v1/moderation/decisions/{id}/appeal': {
+    post: { ...operation('appealModerationDecision', moderationDone, moderationAppealInput), parameters: caseParameter },
+  },
+  '/api/v1/moderation/cases': {
+    get: {
+      ...operation('moderationQueue', moderationQueueView),
+      parameters: [{ name: 'cursor', in: 'query', schema: z.toJSONSchema(id) }],
+    },
+  },
+  '/api/v1/moderation/cases/{id}/evidence': {
+    get: { ...operation('moderationEvidence', moderationEvidenceView), parameters: caseParameter },
+  },
   '/api/v1/moderation/cases/{id}': {
     post: {
       ...operation('mutateModerationCase', moderationDone, moderationMutation),
-      parameters: [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(id) }],
+      parameters: caseParameter,
     },
   },
 };

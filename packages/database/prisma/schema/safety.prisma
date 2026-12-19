@@ -82,8 +82,25 @@ model ModerationDecision {
   audit ModerationAuditLog @relation(fields: [id], references: [id], onDelete: Cascade)
   policyCode String @map("policy_code") @db.VarChar(80)
   outcome String @db.VarChar(16)
+  subjectUserId String? @map("subject_user_id") @db.Uuid
+  subjectUser User? @relation(fields: [subjectUserId], references: [id], onDelete: SetNull)
   enforcement EnforcementAction?
+  appeal Appeal?
+  // List appealable decisions for the affected account.
+  @@index([subjectUserId, id])
   @@map("moderation_decisions")
+}
+
+model Appeal {
+  id String @id @default(uuid(7)) @db.Uuid
+  decisionId String @unique @map("decision_id") @db.Uuid
+  decision ModerationDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  appellantId String @map("appellant_id") @db.Uuid
+  appellant User @relation(fields: [appellantId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  reason String @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@map("appeals")
 }
 
 model EnforcementAction {
