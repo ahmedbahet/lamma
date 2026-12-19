@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P19 — IN_PROGRESS
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -27,14 +27,22 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
-| P19 | Safety, support, settings, privacy | TODO | |
+| P19 | Safety, support, settings, privacy | IN_PROGRESS | Session 1: steps 1, 2, 5 and 7. |
 | P20 | Admin control center | TODO | |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
 
-None.
+P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and 6 are deferred to session 2.
+
+- [ ] 1. Reports from every surface with categories, reports and report evidence.
+- [ ] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
+- [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
+- [ ] 4. Risk signals and AI-assist interface. (Session 2.)
+- [ ] 5. Settings categories and blocked-accounts management.
+- [ ] 6. Privacy rights workflows and policy acceptances. (Session 2.)
+- [ ] 7. Support articles, tickets, attachments, status, appeals and payment disputes.
 
 ## P18 completed steps
 
