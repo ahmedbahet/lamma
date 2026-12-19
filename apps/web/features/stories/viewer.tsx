@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { profiles, stories } from '@lamma/api-client';
@@ -12,6 +12,7 @@ import { Button, ErrorState, Input, Toast } from '@lamma/ui';
 import { StoryDrawingCanvas } from './drawing';
 import { clientId } from '../messaging/common';
 import { StoryProvider, StoryOffline, StoryState, useStoryCopy } from './common';
+import { ShellPreferences } from '../shell';
 
 export function StoryViewer({ id }: { id: string }) {
   return (
@@ -101,7 +102,8 @@ function Playback({
   const video = useRef<HTMLVideoElement>(null);
   const swipeStart = useRef<number | undefined>(undefined);
   const logged = useRef(false);
-  const [paused, setPaused] = useState(false);
+  const dataSaver = useContext(ShellPreferences)?.dataSaver ?? false;
+  const [paused, setPaused] = useState(() => dataSaver && card.media?.variant === 'video');
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(7500);
   const [mediaFailed, setMediaFailed] = useState(false);
@@ -186,7 +188,8 @@ function Playback({
                   ref={video}
                   src={link.data.url}
                   aria-label={c.media}
-                  autoPlay
+                  autoPlay={!dataSaver}
+                  preload={dataSaver ? 'none' : undefined}
                   muted
                   playsInline
                   controls

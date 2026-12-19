@@ -11,6 +11,11 @@ export default async function Layout({ children }: { children: ReactNode }) {
       locale={jar.get('locale')?.value === 'en' ? 'en' : 'ar-EG'}
       theme={jar.get('theme')?.value ?? 'dark'}
       dating={featureEnabled('dating')}
+      devicePreferences={{
+        reduceMotion: jar.get('reduceMotion')?.value === 'true',
+        largeText: jar.get('largeText')?.value === 'true',
+        dataSaver: jar.get('dataSaver')?.value === 'true',
+      }}
     >
       <LiveFeaturesProvider
         flags={{ calls: featureEnabled('calls'), voice_rooms: featureEnabled('voice_rooms') }}

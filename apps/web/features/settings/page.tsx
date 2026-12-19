@@ -37,9 +37,9 @@ export function SettingsPage({ section, dating = false, calls = false, rooms = f
   const links = enabled && (section !== 'calls' || calls) && (section !== 'rooms' || rooms) && section
     ? destinations[section] : undefined;
   if (!section) return <Card><h1>{c.title}</h1>
-    <nav aria-label={c.title}>
+    <div role="navigation" aria-label={c.title}>
       {sections.map((key) => <Link key={key} className={controlStyle} href={'/settings/' + key}>{c[key]}</Link>)}
-    </nav>
+    </div>
   </Card>;
 
   return <>
@@ -59,9 +59,23 @@ export function SettingsPage({ section, dating = false, calls = false, rooms = f
           <option value="ar-EG">{c.arabic}</option><option value="en">{c.english}</option>
         </select>
       </label>}
+      {section === 'accessibility' && prefs && <>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={prefs.reduceMotion} onChange={(event) => prefs.setReduceMotion(event.target.checked)} />
+          {c.reduceMotion}
+        </label>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={prefs.largeText} onChange={(event) => prefs.setLargeText(event.target.checked)} />
+          {c.largeText}
+        </label>
+      </>}
+      {section === 'data-saver' && prefs && <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" checked={prefs.dataSaver} onChange={(event) => prefs.setDataSaver(event.target.checked)} />
+        {c.saveData}
+      </label>}
       {section === 'legal' && <p>{c.legalPending}</p>}
       {section === 'privacy-rights' && <p>{c.privacyPending}</p>}
-      {!links && !['appearance', 'language', 'legal', 'privacy-rights'].includes(section) && <p>{c.unavailable}</p>}
+      {!links && !['appearance', 'language', 'accessibility', 'data-saver', 'legal', 'privacy-rights'].includes(section) && <p>{c.unavailable}</p>}
     </Card>}
   </>;
 }

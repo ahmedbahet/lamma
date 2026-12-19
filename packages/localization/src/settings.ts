@@ -12,6 +12,8 @@ const en = {
   unavailable: 'These controls are not available yet.', privacyPending: 'Data export and account deletion are not available yet.',
   legalPending: 'Terms, privacy policy and community guidelines are pending review.',
   arabic: 'العربية', english: 'English',
+  reduceMotion: 'Reduce motion', largeText: 'Larger text',
+  saveData: 'Use smaller gallery images and play story videos only on request',
 };
 const ar: Record<keyof typeof en, string> = {
   title: 'الإعدادات', account: 'الحساب', security: 'الأمان', profile: 'الملف الشخصي', gallery: 'الصور',
@@ -27,5 +29,7 @@ const ar: Record<keyof typeof en, string> = {
   unavailable: 'الإعدادات دي مش متاحة لسه.', privacyPending: 'تصدير البيانات وحذف الحساب مش متاحين لسه.',
   legalPending: 'الشروط وسياسة الخصوصية وقواعد المجتمع مستنية المراجعة.',
   arabic: 'العربية', english: 'English',
+  reduceMotion: 'تقليل الحركة', largeText: 'تكبير الخط',
+  saveData: 'استخدم صور أصغر وشغّل فيديوهات الحالات عند الطلب بس',
 };
 export const settingsCopy = { 'ar-EG': ar, en };

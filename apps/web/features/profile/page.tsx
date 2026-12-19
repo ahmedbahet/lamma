@@ -20,7 +20,7 @@ import {
 } from '@lamma/validation';
 import { chatCopy, economyCopy, load, paymentCopy } from '@lamma/localization';
 import { Button, Input, Card, Toast, EmptyState, ErrorState, Skeleton } from '@lamma/ui';
-import { LocaleContext } from '../shell';
+import { LocaleContext, ShellPreferences } from '../shell';
 import { ChatFeedback, clientId, useOnline } from '../messaging/common';
 import dynamic from 'next/dynamic';
 import './profile.css';
@@ -223,9 +223,11 @@ export function Report({ username, source, photoId }: {
 export function Photo({ row }: { row: GalleryView[number] }) {
   const t = useText(),
     [failed, setFailed] = useState(false);
+  const compact = useContext(ShellPreferences)?.dataSaver ?? false;
+  const variant = row.slot === 0 ? 'profile' : compact ? 'thumbnail' : 'display';
   const link = useQuery({
-    queryKey: ['profile', 'photo', row.assetId, row.slot === 0],
-    queryFn: () => profiles.link(row.assetId, row.slot ? 'display' : 'profile'),
+    queryKey: ['profile', 'photo', row.assetId, variant],
+    queryFn: () => profiles.link(row.assetId, variant),
     refetchInterval: 90000,
   });
   if (link.error || failed)

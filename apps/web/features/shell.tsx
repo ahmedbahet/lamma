@@ -37,9 +37,15 @@ export const ShellPreferences = createContext<{
   mode: string;
   setTheme: (value: string) => void;
   setLocale: (value: Locale) => void;
+  reduceMotion: boolean;
+  largeText: boolean;
+  dataSaver: boolean;
+  setReduceMotion: (value: boolean) => void;
+  setLargeText: (value: boolean) => void;
+  setDataSaver: (value: boolean) => void;
 } | null>(null);
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
-function save(key: 'theme' | 'locale', value: string) {
+function save(key: 'theme' | 'locale' | 'reduceMotion' | 'largeText' | 'dataSaver', value: string) {
   document.cookie =
     key +
     '=' +
@@ -52,15 +58,20 @@ export function Shell({
   locale,
   theme,
   dating = true,
+  devicePreferences,
 }: {
   children: ReactNode;
   locale: Locale;
   theme: string;
   dating?: boolean;
+  devicePreferences?: { reduceMotion: boolean; largeText: boolean; dataSaver: boolean };
 }) {
   const path = usePathname();
   const [language, setLanguage] = useState(locale);
   const [mode, setMode] = useState(theme);
+  const [reduceMotion, setReduceMotion] = useState(devicePreferences?.reduceMotion ?? false);
+  const [largeText, setLargeText] = useState(devicePreferences?.largeText ?? false);
+  const [dataSaver, setDataSaver] = useState(devicePreferences?.dataSaver ?? false);
   const [offline, setOffline] = useState(false);
   const { t } = load(language);
   const Theme = mode === 'light' ? Sun : mode === 'system' ? Monitor : Moon;
@@ -89,7 +100,23 @@ export function Shell({
   }
   return (
     <LocaleContext.Provider value={language}>
-      <ShellPreferences.Provider value={{ mode, setTheme: changeTheme, setLocale: changeLocale }}>
+      <ShellPreferences.Provider value={{
+        mode, setTheme: changeTheme, setLocale: changeLocale, reduceMotion, largeText, dataSaver,
+        setReduceMotion(value) {
+          document.documentElement.dataset.reduceMotion = String(value);
+          save('reduceMotion', String(value));
+          setReduceMotion(value);
+        },
+        setLargeText(value) {
+          document.documentElement.dataset.largeText = String(value);
+          save('largeText', String(value));
+          setLargeText(value);
+        },
+        setDataSaver(value) {
+          save('dataSaver', String(value));
+          setDataSaver(value);
+        },
+      }}>
       <RealtimeProvider>
         <header>
           <Link className="brand" href="/home">
