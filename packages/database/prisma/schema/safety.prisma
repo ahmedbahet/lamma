@@ -9,9 +9,38 @@ model SafetyReport {
   reason String @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   evidence ReportEvidence[]
+  moderationCase ModerationCase?
 
   @@unique([source, sourceKey])
   @@map("safety_reports")
+}
+
+enum ModerationCaseState {
+  SUBMITTED
+  TRIAGED
+  UNDER_REVIEW
+  RESOLVED
+  APPEALED
+}
+
+enum ModerationPriority {
+  IMMEDIATE
+  SPECIALIST
+  LIVE
+  STANDARD
+  LOW
+  APPEAL
+}
+
+model ModerationCase {
+  id String @id @default(uuid(7)) @db.Uuid
+  reportId String @unique @map("report_id") @db.Uuid
+  report SafetyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  state ModerationCaseState @default(SUBMITTED)
+  priority ModerationPriority
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("moderation_cases")
 }
 
 model ReportEvidence {

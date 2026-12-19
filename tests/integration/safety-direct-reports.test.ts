@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { events } from '../../packages/event-contracts/src';
 import { projectSafetyReport } from '../../apps/worker/src/safety-report';
 import { backfillSafetyReports } from '../../apps/worker/src/safety-backfill';
+import { intakeModerationCases } from '../../apps/worker/src/moderation-intake';
 import { fixture } from './profile-fixture';
 
 it('authorizes profile reports and preserves idempotency and block privacy', async () => {
@@ -49,6 +50,10 @@ it('backfills an existing story report without deleting or duplicating it', asyn
     });
     expect(report.evidence).toHaveLength(1);
     expect(report.evidence[0]?.subjectId).toBe(story.id);
+    await Promise.all([intakeModerationCases(f.db, report.id), intakeModerationCases(f.db, report.id)]);
+    expect(await f.db.moderationCase.findMany({ where: { reportId: report.id } })).toEqual([
+      expect.objectContaining({ state: 'SUBMITTED', priority: 'LOW', createdAt: report.createdAt }),
+    ]);
   } finally {
     await f.db.story.deleteMany({ where: { ownerId: owner.id } });
     await f.close();

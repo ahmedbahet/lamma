@@ -39,6 +39,7 @@ P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and
 - [ ] 1. Reports from every surface with categories, reports and report evidence. **BLOCKED on live verification.**
   Report surfaces use identifier-only projection and reference-only evidence. Community posts now offer the shared categories and game confirmation ignores late pending replies. Added a socket regression for post-round confirmation and reporter isolation. Seventeen focused tests passed. No PostgreSQL service or Compose executable was available locally to verify migrations, runtime persistence, socket delivery, backfill, worker processing, HTTP authorization or browser journeys. Staff case access is tracked under step 2.
 - [ ] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
+  Partial checkpoint: worker intake creates one submitted case per report with initial priority. Immediate escalation and appeal priority require a staff or appeal decision. Staff access, transitions, assignments, decisions, enforcement records and appeal handling are pending. The concurrent PostgreSQL intake test is authored and unrun.
 - [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)
 - [ ] 5. Settings categories and blocked-accounts management.

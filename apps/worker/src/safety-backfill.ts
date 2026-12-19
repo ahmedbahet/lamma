@@ -1,6 +1,7 @@
 import type { database } from '@lamma/database';
 import { log } from '@lamma/observability';
 import { projectSafetyReport } from './safety-report';
+import { intakeModerationCases } from './moderation-intake';
 
 type DB = ReturnType<typeof database>;
 type Candidate = {
@@ -55,7 +56,9 @@ export async function backfillSafetyReports(db: DB, reporterId: string | null = 
 export function startSafetyBackfill(db: DB) {
   let running: Promise<unknown> | undefined;
   const tick = () => {
-    running ??= backfillSafetyReports(db).catch(() => log('worker_failed')).finally(() => {
+    running ??= backfillSafetyReports(db)
+      .then(() => intakeModerationCases(db))
+      .catch(() => log('worker_failed')).finally(() => {
       running = undefined;
     });
   };
