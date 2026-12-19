@@ -48,7 +48,7 @@ export const eventEnvelope = z.strictObject({
 });
 export const datingMatchNoticeSource = z.strictObject({ matchId: z.uuidv7() });
 export const safetyReportSource = z.strictObject({
-  source: z.enum(['message', 'story', 'room', 'post']),
+  source: z.enum(['message', 'story', 'room', 'post', 'profile', 'account', 'photo']),
   sourceKey: z.string().min(1).max(100),
   reporterId: z.uuidv7(),
   subjectId: z.uuidv7(),

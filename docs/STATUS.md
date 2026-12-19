@@ -37,7 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and 6 are deferred to session 2.
 
 - [ ] 1. Reports from every surface with categories, reports and report evidence.
-  Partial checkpoint: categories and Arabic/English labels for existing message, story and room reports; existing message, story, room and community-post reports enqueue identifier-only events for worker projection into safety reports and reference-only evidence. Other surfaces, historical backfill and staff access remain unfinished. Synthetic unit tests, lint, typecheck and Prisma validation passed; migration, worker processing and HTTP integration remain unverified against PostgreSQL. Next: verify the migration and worker against PostgreSQL, then add authorized profile, photo, game-submission and account reporting.
+  Partial checkpoint: existing message, story, room and community-post reports enqueue identifier-only events for worker projection into safety reports and reference-only evidence. Profile, account and photo report endpoints and localized forms reuse profile and gallery visibility checks. Game submissions, historical backfill and staff access remain unfinished. Focused synthetic tests, lint and typecheck passed; migrations, worker processing and HTTP authorization tests remain unverified against PostgreSQL. Next: implement game-submission reporting with checks against the player's actual visible game state, then backfill existing reports.
 - [ ] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
 - [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)

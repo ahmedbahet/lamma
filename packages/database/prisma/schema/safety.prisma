@@ -21,3 +21,17 @@ model ReportEvidence {
 
   @@map("report_evidence")
 }
+
+model DirectSafetyReport {
+  id String @id @default(uuid(7)) @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  source String @db.VarChar(24)
+  subjectId String @map("subject_id") @db.Uuid
+  reason String @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([reporterId, requestId])
+  @@map("direct_safety_reports")
+}

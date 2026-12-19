@@ -47,6 +47,9 @@ export const arProfile = {
   'p.theme': 'المظهر',
   'p.personal': 'معلوماتك',
   'p.confirm': 'تأكيد الحذف',
+  'p.reportProfile': 'الإبلاغ عن الملف',
+  'p.reportAccount': 'الإبلاغ عن الحساب',
+  'p.reportPhoto': 'الإبلاغ عن الصورة',
 } as const;
 export const enProfile = {
   'p.edit': 'Edit profile',
@@ -97,4 +100,7 @@ export const enProfile = {
   'p.theme': 'Theme',
   'p.personal': 'Your details',
   'p.confirm': 'Confirm deletion',
+  'p.reportProfile': 'Report profile',
+  'p.reportAccount': 'Report account',
+  'p.reportPhoto': 'Report photo',
 } as const;

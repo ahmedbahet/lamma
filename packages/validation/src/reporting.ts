@@ -17,3 +17,14 @@ export const reportReason = z.enum([
   'unsafe',
   'other',
 ]);
+
+export const directReportInput = z.strictObject({
+  requestId: z.uuidv7(),
+  reason: reportReason,
+});
+export const profileReportInput = directReportInput.extend({
+  source: z.enum(['profile', 'account']),
+});
+export const directReportDone = z.strictObject({ ok: z.literal(true) });
+export type DirectReportInput = z.input<typeof directReportInput>;
+export type ProfileReportInput = z.input<typeof profileReportInput>;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assetId } from './media';
 import { audience, operation, handle } from './profiles';
+import { directReportInput } from './reporting';
 const details = { caption: z.string().trim().max(240), audience };
 export const galleryIntent = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('add'), assetId, primary: z.boolean(), ...details }),
@@ -28,6 +29,15 @@ export const galleryView = z
   .max(11);
 export type GalleryView = z.infer<typeof galleryView>;
 export const galleryPaths = {
+  '/api/v1/gallery/{username}/{assetId}/report': {
+    post: {
+      ...operation('reportPhoto', z.strictObject({ ok: z.literal(true) }), directReportInput),
+      parameters: [
+        { name: 'username', in: 'path', required: true, schema: z.toJSONSchema(handle) },
+        { name: 'assetId', in: 'path', required: true, schema: z.toJSONSchema(assetId) },
+      ],
+    },
+  },
   '/api/v1/gallery': { post: operation('manageGallery', galleryView, galleryIntent) },
   '/api/v1/gallery/{username}': {
     get: {

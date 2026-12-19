@@ -78,6 +78,7 @@ model User {
   messages Message[]
   messageReports MessageReport[]
   safetyReports SafetyReport[]
+  directSafetyReports DirectSafetyReport[]
   friendsLow Friendship[] @relation("FriendLow")
   friendsHigh Friendship[] @relation("FriendHigh")
   sentFriendRequests FriendRequest[] @relation("RequestSender")

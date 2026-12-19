@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cosmeticCode } from './cosmetics';
+import { profileReportInput } from './reporting';
 export const audience = z.enum(['PUBLIC', 'PRIVATE', 'FRIENDS']);
 export const fieldNames = [
   'age',
@@ -72,6 +73,12 @@ export function operation(id: string, response: z.ZodType, body?: z.ZodType) {
   };
 }
 export const profilePaths = {
+  '/api/v1/profiles/{username}/report': {
+    post: {
+      ...operation('reportProfile', z.strictObject({ ok: z.literal(true) }), profileReportInput),
+      parameters: [{ name: 'username', in: 'path', required: true, schema: z.toJSONSchema(handle) }],
+    },
+  },
   '/api/v1/profiles/me': {
     get: operation('myProfile', profileView),
     patch: operation('editProfile', profileView, profilePatch),
