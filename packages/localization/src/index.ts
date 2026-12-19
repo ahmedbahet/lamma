@@ -228,3 +228,4 @@ export { liveCopy } from './live';
 export { economyCopy } from './economy';
 export { paymentCopy, paymentAmount } from './payments';
 export { settingsCopy } from './settings';
+export { supportCopy } from './support';

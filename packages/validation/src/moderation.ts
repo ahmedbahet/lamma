@@ -3,6 +3,7 @@ import { operation } from './profiles';
 import { reportReason } from './reporting';
 
 const id = z.uuidv7();
+const outcome = z.enum(['DISMISS', 'WARN', 'REMOVE_CONTENT', 'RESTRICT', 'SUSPEND', 'REMOVE_ACCOUNT', 'ESCALATE']);
 export const moderationMutation = z.discriminatedUnion('op', [
   z.strictObject({
     op: z.literal('triage'), requestId: id,
@@ -12,7 +13,7 @@ export const moderationMutation = z.discriminatedUnion('op', [
   z.strictObject({
     op: z.literal('resolve'), requestId: id,
     policyCode: z.string().regex(/^[A-Z][A-Z0-9_]{0,79}$/),
-    outcome: z.enum(['DISMISS', 'WARN', 'REMOVE_CONTENT', 'RESTRICT', 'SUSPEND', 'REMOVE_ACCOUNT', 'ESCALATE']),
+    outcome,
   }),
 ]);
 export type ModerationMutation = z.infer<typeof moderationMutation>;
@@ -36,7 +37,7 @@ export const moderationAppealInput = z.strictObject({
 export type ModerationAppealInput = z.infer<typeof moderationAppealInput>;
 export const myModerationDecisionsView = z.strictObject({
   items: z.array(z.strictObject({
-    id, outcome: z.string(), policyCode: z.string(), appealed: z.boolean(), createdAt: z.iso.datetime(),
+    id, outcome, policyCode: z.string(), appealed: z.boolean(), createdAt: z.iso.datetime(),
   })).max(25),
   nextCursor: id.nullable(),
 });

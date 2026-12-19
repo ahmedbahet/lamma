@@ -2,6 +2,8 @@ import { competitionPaths } from './competition';
 export * from './reporting';
 import { moderationPaths } from './moderation';
 export * from './moderation';
+import { supportPaths } from './support';
+export * from './support';
 import { paymentPaths } from './payments';
 import { datingPaths } from './dating';
 export * from './dating';
@@ -68,6 +70,7 @@ export const openApi = {
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
     ...moderationPaths,
+    ...supportPaths,
     ...friendPaths,
     ...discoveryPaths,
     ...communityPaths,

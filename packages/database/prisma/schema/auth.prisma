@@ -85,6 +85,8 @@ model User {
   moderationAuditLogs ModerationAuditLog[]
   moderationDecisions ModerationDecision[]
   moderationAppeals Appeal[]
+  supportTickets SupportTicket[]
+  supportMessages SupportTicketMessage[]
   friendsLow Friendship[] @relation("FriendLow")
   friendsHigh Friendship[] @relation("FriendHigh")
   sentFriendRequests FriendRequest[] @relation("RequestSender")
@@ -160,6 +162,7 @@ model UserProfile {
 
 model Session {
   moderationGrant ModerationReviewGrant?
+  supportAssignments SupportTicketAssignment[]
   id            String                  @id @default(uuid(7)) @db.Uuid
   userId        String?                 @map("user_id") @db.Uuid
   user          User?                   @relation(fields: [userId], references: [id])

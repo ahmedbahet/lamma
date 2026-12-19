@@ -1,0 +1,44 @@
+model SupportTicket {
+  id String @id @default(uuid(7)) @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  category String @db.VarChar(24)
+  subject String @db.VarChar(120)
+  orderId String? @map("order_id") @db.Uuid
+  status String @default("OPEN") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  messages SupportTicketMessage[]
+  assignments SupportTicketAssignment[]
+  @@unique([ownerId, requestId])
+  // Page the owner's tickets.
+  @@index([ownerId, id])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id String @id @default(uuid(7)) @db.Uuid
+  ticketId String @map("ticket_id") @db.Uuid
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId String? @map("author_id") @db.Uuid
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  requestId String @map("request_id") @db.Uuid
+  body String @db.VarChar(3000)
+  nextStatus String? @map("next_status") @db.VarChar(20)
+  attachmentIds String[] @default([]) @map("attachment_ids") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ticketId, requestId])
+  // Page ticket replies.
+  @@index([ticketId, id])
+  @@map("support_ticket_messages")
+}
+
+model SupportTicketAssignment {
+  ticketId String @map("ticket_id") @db.Uuid
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sessionId String @map("session_id") @db.Uuid
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  mfaAt DateTime @map("mfa_at") @db.Timestamptz(3)
+  @@id([ticketId, sessionId])
+  @@map("support_ticket_assignments")
+}

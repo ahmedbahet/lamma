@@ -46,6 +46,7 @@ P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and
   Partial checkpoint: /settings and its category routes consolidate existing profile, gallery, security, stories, social, notifications, billing, appearance and language controls. The dedicated blocked-accounts view reuses owner-scoped list and unblock. Account contact changes, some interaction preferences, accessibility, data saver, approved legal copy and workflows owned by steps 6 and 7 are pending. Focused UI tests, lint and typecheck passed.
 - [ ] 6. Privacy rights workflows and policy acceptances. (Session 2.)
 - [ ] 7. Support articles, tickets, attachments, status, appeals and payment disputes.
+  Partial checkpoint: /settings/support has searchable Arabic and English articles, owner-scoped tickets, status and replies, image attachments with short-lived access, payment disputes tied to owned orders, and account appeals. The API accepts audited responses from staff with fresh, ticket-scoped MFA assignments. Operational staff provisioning, game-decision appeals and live PostgreSQL, browser and object-storage verification remain pending.
 
 ## P18 completed steps
 
