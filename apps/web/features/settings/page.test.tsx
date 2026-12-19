@@ -20,6 +20,25 @@ it('links to dating preferences only when the feature is enabled', () => {
   expect(renderToStaticMarkup(<SettingsPage section="dating" dating />)).toContain('/dating/preferences');
 });
 
+it('offers username changes with a password and only shows test contact controls when enabled', () => {
+  const normal = renderToStaticMarkup(<SettingsPage section="account" />);
+  const mocked = renderToStaticMarkup(<SettingsPage section="account" mockPhone mockEmail />);
+  const copy = settingsCopy['ar-EG'];
+  expect(normal).toContain(copy.changeUsername);
+  expect(normal.toLowerCase()).toContain('autocomplete="current-password"');
+  expect(normal).not.toContain(copy.changeTestPhone);
+  expect(normal).not.toContain(copy.testEmail);
+  expect(mocked).toContain(copy.changeTestPhone);
+  expect(mocked).toContain(copy.testEmail);
+});
+
+it('locates existing conversation and presence controls under message settings', () => {
+  const markup = renderToStaticMarkup(<SettingsPage section="messages" />);
+  expect(markup).toContain(settingsCopy['ar-EG'].messageReceipts);
+  expect(markup).toContain('/profile/edit#profile-visibility');
+  expect(markup).toContain('/chats/requests');
+});
+
 it('reflects the saved data and accessibility settings', () => {
   const render = (section: 'data-saver' | 'accessibility') => renderToStaticMarkup(
     <ShellPreferences.Provider value={{

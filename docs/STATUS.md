@@ -43,10 +43,12 @@ P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and
 - [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)
 - [ ] 5. Settings categories and blocked-accounts management.
-  Partial checkpoint: /settings and its category routes consolidate existing controls, blocked-account management and the support center. Device preferences include reduced motion, larger text and a data saver that uses smaller gallery images and stops story video autoplay. Six focused UI tests, lint and typecheck passed. Account contact changes, some interaction preferences, approved legal copy and step 6 workflows are pending.
+  Partial checkpoint: /settings consolidates blocked accounts, support, password-confirmed username changes, development-only phone changes and existing email verification, profile visibility, and conversation-level read receipts. Device preferences cover reduced motion, text size and data saver. Focused Arabic and English UI tests, lint and typecheck passed. Email address changes, production contact flows, account-wide friend, message, call and room policies, legal copy and step 6 workflows remain pending.
 - [ ] 6. Privacy rights workflows and policy acceptances. (Session 2.)
 - [ ] 7. Support articles, tickets, attachments, status, appeals and payment disputes.
   Partial checkpoint: /settings/support has searchable Arabic and English articles, owner-scoped tickets, status and replies, image attachments with short-lived access, payment disputes tied to owned orders, and account appeals. The API accepts audited responses from staff with fresh, ticket-scoped MFA assignments. Five focused tests, lint, typecheck and Prisma generation passed. Operational staff provisioning and live PostgreSQL, browser and object-storage verification remain pending.
+
+P19 verification requires the isolated Compose environment in [Architecture](ARCHITECTURE.md), migrated synthetic PostgreSQL, Redis for socket tests, and local object storage for attachment delivery. The repository's environment setup script only creates a local env file. There is no alternate database runner documented for these tests. The migrations and live moderation, reporting, contact, conversation settings and support journeys were not rerun against unavailable services. Staff MFA grants and support assignments require approved operational provisioning.
 
 ## P18 completed steps
 

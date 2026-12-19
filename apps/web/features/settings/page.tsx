@@ -7,6 +7,8 @@ import { Card } from '@lamma/ui';
 import { LocaleContext, ShellPreferences } from '../shell';
 import { SocialPage } from '../social/page';
 import { sections, type SettingsSection as Section } from './sections';
+import { AccountControls } from './account-controls';
+import { MessageControls } from './message-controls';
 type CopyKey = keyof typeof settingsCopy.en;
 const destinations: Partial<Record<Section, readonly (readonly [string, CopyKey])[]>> = {
   account: [['/profile/edit', 'editProfile']],
@@ -14,8 +16,8 @@ const destinations: Partial<Record<Section, readonly (readonly [string, CopyKey]
   profile: [['/profile/edit', 'editProfile']],
   gallery: [['/profile/gallery', 'gallery']],
   stories: [['/stories/archive', 'archive'], ['/stories/create', 'createStory']],
-  friends: [['/friends/requests', 'requests'], ['/settings/blocked-accounts', 'blocked-accounts']],
-  messages: [['/chats/requests', 'messageRequests']],
+  friends: [['/friends/requests', 'requests'], ['/profile/edit#profile-visibility', 'friendsVisibility'], ['/settings/blocked-accounts', 'blocked-accounts']],
+  messages: [['/chats/requests', 'messageRequests'], ['/profile/edit#profile-visibility', 'lastSeen']],
   calls: [['/calls/history', 'history']],
   dating: [['/dating/preferences', 'datingSettings'], ['/dating/profile', 'profile']],
   rooms: [['/rooms/history', 'myRooms']],
@@ -26,8 +28,8 @@ const destinations: Partial<Record<Section, readonly (readonly [string, CopyKey]
 
 const controlStyle = 'flex min-h-11 items-center underline';
 
-export function SettingsPage({ section, dating = false, calls = false, rooms = false }: {
-  section?: Section; dating?: boolean; calls?: boolean; rooms?: boolean;
+export function SettingsPage({ section, dating = false, calls = false, rooms = false, mockPhone = false, mockEmail = false }: {
+  section?: Section; dating?: boolean; calls?: boolean; rooms?: boolean; mockPhone?: boolean; mockEmail?: boolean;
 }) {
   const locale = useContext(LocaleContext);
   const prefs = useContext(ShellPreferences);
@@ -47,6 +49,8 @@ export function SettingsPage({ section, dating = false, calls = false, rooms = f
     {section === 'blocked-accounts' ? <SocialPage screen="blocked" /> : <Card>
       <h1>{c[section]}</h1>
       {links?.map(([href, key]) => <Link key={href} className={controlStyle} href={href}>{c[key]}</Link>)}
+      {section === 'account' && <AccountControls mockPhone={mockPhone} mockEmail={mockEmail} />}
+      {section === 'messages' && <MessageControls />}
       {section === 'appearance' && prefs && <label>
         {c.appearance}
         <select className="min-h-11" value={prefs.mode} onChange={(event) => prefs.setTheme(event.target.value)}>

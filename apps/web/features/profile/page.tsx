@@ -334,7 +334,7 @@ function Edit({ p }: { p: ProfileView }) {
         </label>
       </Card>
       <Card>
-        <h2>{t('p.visibility')}</h2>
+        <h2 id="profile-visibility">{t('p.visibility')}</h2>
         <label>
           {t('p.audience')}
           <select {...register('audience')}>
@@ -352,6 +352,7 @@ function Edit({ p }: { p: ProfileView }) {
             'gallery',
             'joined',
             'friends',
+            'friendsList',
             'games',
             'wins',
             'title',

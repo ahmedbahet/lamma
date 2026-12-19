@@ -6,6 +6,9 @@ import { isSettingsSection } from '../../../../features/settings/sections';
 export default async function Page({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   if (!isSettingsSection(section)) notFound();
+  const development = process.env.NODE_ENV !== 'production';
   return <SettingsPage section={section} dating={featureEnabled('dating')}
-    calls={featureEnabled('calls')} rooms={featureEnabled('voice_rooms')} />;
+    calls={featureEnabled('calls')} rooms={featureEnabled('voice_rooms')}
+    mockPhone={development && (process.env.VERIFICATION_PROVIDER ?? 'mock') === 'mock'}
+    mockEmail={development && process.env.EMAIL_PROVIDER !== 'disabled'} />;
 }

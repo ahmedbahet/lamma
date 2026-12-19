@@ -14,6 +14,11 @@ const en = {
   arabic: 'العربية', english: 'English',
   reduceMotion: 'Reduce motion', largeText: 'Larger text',
   saveData: 'Use smaller gallery images and play story videos only on request',
+  changeUsername: 'Change username', changeTestPhone: 'Change test phone number',
+  startTestPhone: 'Start test verification', confirmTestPhone: 'Verify and save test number',
+  testEmail: 'Verify existing test email',
+  messageReceipts: 'Read receipts by conversation', moreChats: 'More conversations',
+  friendsVisibility: 'Friends list visibility', lastSeen: 'Last seen visibility',
 };
 const ar: Record<keyof typeof en, string> = {
   title: 'الإعدادات', account: 'الحساب', security: 'الأمان', profile: 'الملف الشخصي', gallery: 'الصور',
@@ -31,5 +36,10 @@ const ar: Record<keyof typeof en, string> = {
   arabic: 'العربية', english: 'English',
   reduceMotion: 'تقليل الحركة', largeText: 'تكبير الخط',
   saveData: 'استخدم صور أصغر وشغّل فيديوهات الحالات عند الطلب بس',
+  changeUsername: 'تغيير اسم المستخدم', changeTestPhone: 'تغيير رقم الموبايل التجريبي',
+  startTestPhone: 'ابدأ التأكيد التجريبي', confirmTestPhone: 'أكد واحفظ الرقم التجريبي',
+  testEmail: 'تأكيد البريد التجريبي الحالي',
+  messageReceipts: 'إشعارات القراءة لكل محادثة', moreChats: 'محادثات أكتر',
+  friendsVisibility: 'مين يشوف قائمة الأصدقاء', lastSeen: 'مين يشوف آخر ظهور',
 };
 export const settingsCopy = { 'ar-EG': ar, en };
