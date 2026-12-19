@@ -18,6 +18,7 @@ export const events = {
   paymentReceiptRequested: 'payment.receipt.requested',
   objectiveClaimed: 'reward.objective.claimed',
   inventoryChanged: 'inventory.changed',
+  safetyReportSubmitted: 'safety.report.submitted',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
@@ -46,6 +47,12 @@ export const eventEnvelope = z.strictObject({
   payload: z.json(),
 });
 export const datingMatchNoticeSource = z.strictObject({ matchId: z.uuidv7() });
+export const safetyReportSource = z.strictObject({
+  source: z.enum(['message', 'story', 'room', 'post']),
+  sourceKey: z.string().min(1).max(100),
+  reporterId: z.uuidv7(),
+  subjectId: z.uuidv7(),
+});
 export const onboardingCompleted = eventEnvelope.extend({
   eventType: z.literal(events.onboardingCompleted),
   schemaVersion: z.literal(1),

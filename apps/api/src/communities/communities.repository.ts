@@ -11,6 +11,7 @@ import { pair } from '../friendships/friendships.repository';
 import { actor as profileActor, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
 import { visiblePage, type PageQuery } from '../social-pagination';
+import { enqueueReport } from '../safety/reports.repository';
 
 async function pairLock(tx: Transaction, a: string, b: string) {
   const { lowId, highId } = pair(a, b);
@@ -417,10 +418,16 @@ export async function interact(
     });
     if (old) {
       if (old.postId !== postId || old.reason !== input.reason) throw Error('CONFLICT');
+      await enqueueReport(tx, {
+        source: 'post', sourceKey: old.id, reporterId: actorId, subjectId: postId,
+      });
       return { ok: true as const, id: old.id };
     }
     const report = await tx.communityReport.create({
       data: { postId, reporterId: actorId, requestId: input.requestId, reason: input.reason },
+    });
+    await enqueueReport(tx, {
+      source: 'post', sourceKey: report.id, reporterId: actorId, subjectId: postId,
     });
     return { ok: true as const, id: report.id };
   }

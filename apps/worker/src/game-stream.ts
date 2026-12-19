@@ -12,6 +12,7 @@ import { gameEvents } from '@lamma/event-contracts';
 import { applyRankedResult } from '@lamma/api/competition-ratings';
 import { applyTournamentResult } from '@lamma/api/competition-tournaments';
 import { projectVerifiedReward } from '@lamma/api/economy-rewards';
+import { projectSafetyReport } from './safety-report';
 export function gameStream(db: ReturnType<typeof database>, url: string, aggregateId?: string) {
   const redis = new Redis(url, { maxRetriesPerRequest: 1 });
   async function publish() {
@@ -24,6 +25,7 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
             events.gameMetric,
             events.publicGameRoomOpened,
             events.onboardingCompleted,
+            events.safetyReportSubmitted,
           ],
         },
         aggregateId,
@@ -33,6 +35,15 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
     });
     for (const { id, occurredAt, publishedAt, ...fields } of rows) {
       if (publishedAt) continue;
+      if (fields.eventType === events.safetyReportSubmitted) {
+        await db.$transaction(async (tx) => {
+          await projectSafetyReport(tx, fields.payload);
+          await tx.outboxEvent.updateMany({
+            where: { id, publishedAt: null }, data: { publishedAt: new Date() },
+          });
+        });
+        continue;
+      }
       if (fields.eventType === events.onboardingCompleted) {
         await db.$transaction(async (tx) => {
           await projectVerifiedReward(tx, {

@@ -7,6 +7,7 @@ import { roomAction } from '../games/games.repository';
 import { actor, areFriends } from '../profiles/profiles.repository';
 import { readStory } from './stories.repository';
 import type { StoryAction } from '@lamma/validation';
+import { enqueueReport } from '../safety/reports.repository';
 
 export async function interactWithStory(
   tx: Transaction,
@@ -48,6 +49,10 @@ export async function interactWithStory(
         where: { storyId_reporterId: key },
         create: { ...key, reason: input.reason },
         update: {},
+      });
+      await enqueueReport(tx, {
+        source: 'story', sourceKey: id + ':' + viewer, reporterId: viewer,
+        subjectId: id,
       });
       break;
     }

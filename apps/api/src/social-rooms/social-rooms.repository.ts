@@ -10,6 +10,7 @@ import { enrollmentState } from '../dating/dating.policy';
 import { canQueueBlindDate } from '../dating/blind-date.repository';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { eligibleRoomAdult, isRoomStaff } from './social-rooms.policy';
+import { enqueueReport } from '../safety/reports.repository';
 
 export const maxRoomListeners = 100;
 export const maxRoomSpeakers = 12;
@@ -381,6 +382,10 @@ export async function reportRoom(
   await tx.socialRoomReport.createMany({
     data: [{ roomId: id, reporterId: userId, reason }],
     skipDuplicates: true,
+  });
+  await enqueueReport(tx, {
+    source: 'room', sourceKey: id + ':' + userId, reporterId: userId,
+    subjectId: id,
   });
 }
 

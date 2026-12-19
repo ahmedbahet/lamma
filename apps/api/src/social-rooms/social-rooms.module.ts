@@ -130,11 +130,9 @@ class SocialRoomsController {
       if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
       const { reason } = validated(socialRoomReport, req.body);
-      await reportRoom(
-        this.sessions.repo.db,
-        actor,
-        validated(socialRoomId, req.params.id),
-        reason,
+      const room = validated(socialRoomId, req.params.id);
+      await this.sessions.repo.db.$transaction((tx) =>
+        reportRoom(tx, actor, room, reason),
       );
       return socialRoomDone.parse({ ok: true });
     });

@@ -1,0 +1,23 @@
+model SafetyReport {
+  id String @id @default(uuid(7)) @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  source String @db.VarChar(24)
+  sourceKey String @map("source_key") @db.VarChar(100)
+  reason String @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  evidence ReportEvidence[]
+
+  @@unique([source, sourceKey])
+  @@map("safety_reports")
+}
+
+model ReportEvidence {
+  id String @id @default(uuid(7)) @db.Uuid
+  reportId String @unique @map("report_id") @db.Uuid
+  report SafetyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  subjectId String @map("subject_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("report_evidence")
+}
