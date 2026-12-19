@@ -1,9 +1,11 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { matchFixture } from './game-fixture';
-import { recordDrawingReport } from '../../apps/game-runtime/src/report';
+import { recordDrawingReport, recordVisibleSubmissionReport } from '../../apps/game-runtime/src/report';
 import { projectSafetyReport } from '../../apps/worker/src/safety-report';
 import { events } from '../../packages/event-contracts/src';
+import type { Frame } from '../../packages/game-engine/src';
+import type { Module } from '../../packages/game-modules/registry';
 
 it('persists and projects a synthetic accepted drawing report once', async () => {
   const f = await matchFixture();
@@ -35,6 +37,37 @@ it('persists and projects a synthetic accepted drawing report once', async () =>
     await f.db.outboxEvent.deleteMany({ where: { eventType: events.safetyReportSubmitted, aggregateId: reporterId } });
     await f.db.gameSubmissionReport.deleteMany({ where: { actionId } });
     await f.db.gameAction.deleteMany({ where: { matchId: f.match.id } });
+    await f.db.gameRound.deleteMany({ where: { matchId: f.match.id } });
+    await f.close();
+  }
+}, 20000);
+
+it('persists an authorized visible clue and projects its reference once', async () => {
+  const f = await matchFixture();
+  const reporterId = f.users[0]!.id, playerId = f.players[0]!.id, otherId = f.players[1]!.id;
+  const actionId = randomUUIDv7();
+  try {
+    const round = await f.db.gameRound.create({ data: { matchId: f.match.id, number: 1, startedAt: new Date() } });
+    const frame = { players: [{ id: playerId }, { id: otherId }], phase: 'ROUND_ACTIVE', round: 1,
+      stateVersion: 1, deadline: 100, state: {} } as Frame<unknown>;
+    const game = { id: 'secret-impostor', getPlayerView: () => ({ scores: { [playerId]: 0 }, impostor: {
+      stage: 'discussion', role: 'crew', category: { ar: 'صنف', en: 'category' },
+      clues: [{ seat: 2, text: 'synthetic' }], remarks: [], candidates: [], answered: false,
+    } }) } as unknown as Module;
+    const input = { matchId: f.match.id, game, frame, reporterId, guestSeatId: null, now: 1,
+      intent: { actionId, playerId, stateVersion: 1, action: { kind: 'report_submission', reason: 'spam', submission: { kind: 'clue', seat: 2 } } } };
+    await f.db.$transaction((tx) => recordVisibleSubmissionReport(tx, input));
+    await f.db.$transaction((tx) => recordVisibleSubmissionReport(tx, input));
+    const eventsFound = await f.db.outboxEvent.findMany({ where: { eventType: events.safetyReportSubmitted, aggregateId: reporterId } });
+    expect(eventsFound).toHaveLength(1);
+    await f.db.$transaction((tx) => projectSafetyReport(tx, eventsFound[0]!.payload));
+    const report = await f.db.safetyReport.findUniqueOrThrow({
+      where: { source_sourceKey: { source: 'game_visible', sourceKey: actionId } }, include: { evidence: true },
+    });
+    expect(report.evidence[0]?.subjectId).toBe(round.id);
+  } finally {
+    await f.db.outboxEvent.deleteMany({ where: { eventType: events.safetyReportSubmitted, aggregateId: reporterId } });
+    await f.db.visibleGameReport.deleteMany({ where: { id: actionId } });
     await f.db.gameRound.deleteMany({ where: { matchId: f.match.id } });
     await f.close();
   }

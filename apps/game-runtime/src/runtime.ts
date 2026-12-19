@@ -13,7 +13,7 @@ import {
   type Intent,
 } from '@lamma/game-engine';
 import { resolveGame, gameWithQuestions, needsQuestions, type Module } from '@lamma/game-modules';
-import { recordDrawingReport } from './report';
+import { recordDrawingReport, recordVisibleSubmissionReport } from './report';
 type DB = ReturnType<typeof database>;
 type State = Frame<unknown>;
 export type Match = Awaited<ReturnType<DB['gameMatch']['findUniqueOrThrow']>>;
@@ -215,8 +215,15 @@ export class Runtime {
         else reporterId = member.userId;
       }
       const now = this.clock();
+      if (intent && intent.action && typeof intent.action === 'object' &&
+        'kind' in intent.action && intent.action.kind === 'report_submission') {
+        if (!sessionId) throw Error('DENIED');
+        await recordVisibleSubmissionReport(tx, { matchId: id, game, frame, intent, reporterId, guestSeatId, now });
+        return frame;
+      }
       const seen = new Set<string>();
-      if (intent && (await tx.gameAction.findUnique({ where: { id: intent.actionId } })))
+      if (intent && ((await tx.gameAction.findUnique({ where: { id: intent.actionId } })) ||
+        (await tx.visibleGameReport.findUnique({ where: { id: intent.actionId } }))))
         seen.add(intent.actionId);
       const next = intent
         ? submit(game, frame, intent, seen, () => now)

@@ -4,6 +4,18 @@ import type { Transaction } from '@lamma/database';
 import { projectSafetyReport } from './safety-report';
 import { safetyReportSource } from '@lamma/event-contracts';
 
+it('projects only a matching visible-game report reference', async () => {
+  const guestSeatId = randomUUIDv7(), subjectId = randomUUIDv7(), sourceKey = randomUUIDv7();
+  const find = vi.fn().mockResolvedValue({ reason: 'harassment' });
+  const tx = {
+    visibleGameReport: { findFirst: find },
+    safetyReport: { createMany: vi.fn(), findUniqueOrThrow: vi.fn().mockResolvedValue({ id: 'report' }) },
+    reportEvidence: { createMany: vi.fn() },
+  } as unknown as Transaction;
+  await projectSafetyReport(tx, { source: 'game_visible', sourceKey, guestSeatId, subjectId });
+  expect(find).toHaveBeenCalledWith({ where: { id: sourceKey, reporterId: null, guestSeatId, roundId: subjectId } });
+});
+
 it('rejects mixed identities and guest references for non-game reports', () => {
   const reporterId = randomUUIDv7(), guestSeatId = randomUUIDv7(), subjectId = randomUUIDv7();
   expect(safetyReportSource.safeParse({ source: 'game_submission', sourceKey: 'x', reporterId, guestSeatId, subjectId }).success).toBe(false);

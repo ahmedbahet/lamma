@@ -4,7 +4,7 @@ import { projectSafetyReport } from './safety-report';
 
 type DB = ReturnType<typeof database>;
 type Candidate = {
-  source: 'message' | 'story' | 'room' | 'post' | 'game_submission';
+  source: 'message' | 'story' | 'room' | 'post' | 'game_submission' | 'game_visible';
   sourceKey: string;
   reporterId: string | null;
   guestSeatId: string | null;
@@ -36,6 +36,13 @@ export async function backfillSafetyReports(db: DB, reporterId: string | null = 
       LEFT JOIN game_room_members m ON m.id = r.guest_seat_id
       WHERE (u.id IS NOT NULL OR m.id IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM safety_reports s WHERE s.source = 'game_submission' AND s.source_key = r.action_id::text)
+      UNION ALL
+      SELECT 'game_visible', r.id::text, r.reporter_id, r.round_id, r.guest_seat_id
+      FROM visible_game_reports r
+      LEFT JOIN users u ON u.id = r.reporter_id
+      LEFT JOIN game_room_members m ON m.id = r.guest_seat_id
+      WHERE (u.id IS NOT NULL OR m.id IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM safety_reports s WHERE s.source = 'game_visible' AND s.source_key = r.id::text)
     ) candidates WHERE (${reporterId}::uuid IS NULL OR candidates."reporterId" = ${reporterId}::uuid) LIMIT 25
   `;
   for (const { reporterId: actorId, guestSeatId, ...candidate } of rows)

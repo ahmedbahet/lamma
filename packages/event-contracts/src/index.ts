@@ -48,12 +48,12 @@ export const eventEnvelope = z.strictObject({
 });
 export const datingMatchNoticeSource = z.strictObject({ matchId: z.uuidv7() });
 export const safetyReportSource = z.strictObject({
-  source: z.enum(['message', 'story', 'room', 'post', 'profile', 'account', 'photo', 'game_submission']),
+  source: z.enum(['message', 'story', 'room', 'post', 'profile', 'account', 'photo', 'game_submission', 'game_visible']),
   sourceKey: z.string().min(1).max(100),
   reporterId: z.uuidv7().optional(),
   guestSeatId: z.uuidv7().optional(),
   subjectId: z.uuidv7(),
-}).refine((v) => Boolean(v.reporterId) !== Boolean(v.guestSeatId) && (!v.guestSeatId || v.source === 'game_submission'));
+}).refine((v) => Boolean(v.reporterId) !== Boolean(v.guestSeatId) && (!v.guestSeatId || v.source === 'game_submission' || v.source === 'game_visible'));
 export const onboardingCompleted = eventEnvelope.extend({
   eventType: z.literal(events.onboardingCompleted),
   schemaVersion: z.literal(1),

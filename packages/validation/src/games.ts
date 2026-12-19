@@ -1,6 +1,17 @@
 import { z } from 'zod';
+import { reportReason } from './reporting';
 import { operation } from './profiles';
 import { imported, questionImport } from './questions';
+
+export const visibleSubmissionReport = z.strictObject({
+  kind: z.literal('report_submission'),
+  reason: reportReason,
+  submission: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('clue'), seat: z.int().min(1).max(12) }),
+    z.strictObject({ kind: z.literal('remark'), seat: z.int().min(1).max(12) }),
+    z.strictObject({ kind: z.literal('bluff'), optionId: z.string().min(1).max(128) }),
+  ]),
+});
 export const gameId = z.uuidv7();
 const kind = z.enum(['PRIVATE_CASUAL', 'PUBLIC_CASUAL']);
 const code = z.string().regex(/^[\w-]{32}$/);

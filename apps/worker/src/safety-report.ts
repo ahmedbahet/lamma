@@ -22,6 +22,10 @@ export async function projectSafetyReport(tx: Transaction, payload: unknown) {
     report = await tx.gameSubmissionReport.findFirst({ where: {
       actionId: sourceKey, reporterId: reporterId ?? null, guestSeatId: guestSeatId ?? null, roundId: subjectId,
     } });
+  if (source === 'game_visible')
+    report = await tx.visibleGameReport.findFirst({ where: {
+      id: sourceKey, reporterId: reporterId ?? null, guestSeatId: guestSeatId ?? null, roundId: subjectId,
+    } });
   if (!report) return;
   await tx.safetyReport.createMany({
     data: [{ source, sourceKey, reporterId: reporterId ?? null, guestSeatId: guestSeatId ?? null, reason: report.reason }], skipDuplicates: true,
