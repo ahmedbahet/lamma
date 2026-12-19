@@ -81,6 +81,8 @@ model User {
   directSafetyReports DirectSafetyReport[]
   gameSubmissionReports GameSubmissionReport[]
   visibleGameReports VisibleGameReport[]
+  moderationAssignments ModeratorAssignment[]
+  moderationAuditLogs ModerationAuditLog[]
   friendsLow Friendship[] @relation("FriendLow")
   friendsHigh Friendship[] @relation("FriendHigh")
   sentFriendRequests FriendRequest[] @relation("RequestSender")
@@ -155,6 +157,7 @@ model UserProfile {
 }
 
 model Session {
+  moderationGrant ModerationReviewGrant?
   id            String                  @id @default(uuid(7)) @db.Uuid
   userId        String?                 @map("user_id") @db.Uuid
   user          User?                   @relation(fields: [userId], references: [id])
