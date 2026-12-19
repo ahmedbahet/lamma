@@ -36,8 +36,8 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and 6 are deferred to session 2.
 
-- [ ] 1. Reports from every surface with categories, reports and report evidence.
-  Partial checkpoint: existing message, story, room and community-post reports enqueue identifier-only events for worker projection into safety reports and reference-only evidence; a bounded worker backfill projects historical records. Profile, account and photo reports reuse visibility checks. Registered and guest participants can report visible drawings, Impostor clues and remarks, and player-authored Bluff choices. Localized controls request private confirmation only after the round ends, preventing a voting-time answer leak. Staff access remains unfinished. Focused synthetic tests, lint and typecheck passed; migrations, game-runtime persistence, private socket confirmation, backfill, worker processing, browser journeys and HTTP authorization tests remain unverified against PostgreSQL. Next: verify the actual game and report journeys and continue moderation cases.
+- [ ] 1. Reports from every surface with categories, reports and report evidence. **BLOCKED on live verification.**
+  Report surfaces use identifier-only projection and reference-only evidence. Community posts now offer the shared categories and game confirmation ignores late pending replies. Added a socket regression for post-round confirmation and reporter isolation. Seventeen focused tests passed. No PostgreSQL service or Compose executable was available locally to verify migrations, runtime persistence, socket delivery, backfill, worker processing, HTTP authorization or browser journeys. Staff case access is tracked under step 2.
 - [ ] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
 - [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)

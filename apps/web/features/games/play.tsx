@@ -140,7 +140,7 @@ export function Play({ room }: { room: RoomView }) {
     const receiveReport = (raw: unknown) => {
       const parsed = gameReportStatus.safeParse(raw);
       if (!parsed.success || parsed.data.aggregateId !== id) return;
-      setReportState((current) => current && current.id === parsed.data.payload.reportId && current.status !== parsed.data.payload.status
+      setReportState((current) => current?.status === 'pending' && current.id === parsed.data.payload.reportId && parsed.data.payload.status !== 'pending'
         ? { ...current, status: parsed.data.payload.status } : current);
     };
     socket.onAny(receive);

@@ -113,6 +113,26 @@ it('publishes lobby changes, authorizes socket actions and personalizes reconnec
     expect(messages[2]).toHaveLength(0);
     expect(JSON.stringify(messages)).not.toContain('hidden');
     expect(await db.gameAction.count({ where: { id: action.eventId } })).toBe(1);
+    const reportId = randomUUIDv7();
+    const reportRound = await db.gameRound.findUniqueOrThrow({
+      where: { matchId_number: { matchId: id, number: 1 } },
+    });
+    await db.visibleGameReport.create({ data: {
+      id: reportId, roundId: reportRound.id, reporterId: a.id,
+      targetKind: 'clue', targetKey: '2', reason: 'harassment',
+    } });
+    async function reportStatus(socket: typeof sa, index: number, status: string) {
+      const request = send(e.reportStatusRequest, id, { reportId, round: 1 });
+      socket.emit(e.reportStatusRequest, request);
+      await expect.poll(() => messages[index]!.find((m) => m.correlationId === request.eventId)?.payload)
+        .toEqual({ reportId, status });
+    }
+    await reportStatus(sa, 0, 'pending');
+    now += 60000;
+    await runtime.advance(id);
+    await reportStatus(sa, 0, 'recorded');
+    await reportStatus(sb, 1, 'not_recorded');
+    expect(messages[2]).toHaveLength(0);
   } finally {
     sockets.forEach((s) => s.close());
     await stream.close();
