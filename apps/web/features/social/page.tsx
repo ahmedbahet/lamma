@@ -23,6 +23,7 @@ type Screen =
   | 'discover'
   | 'people'
   | 'friends'
+  | 'blocked'
   | 'requests'
   | 'communities'
   | 'create'
@@ -86,6 +87,8 @@ function Content({
         <People paymentsEnabled={paymentsEnabled} />
       ) : screen === 'friends' ? (
         <Friends />
+      ) : screen === 'blocked' ? (
+        <><h1>{c.blocked}</h1><BlockedAccounts /></>
       ) : screen === 'requests' ? (
         <Requests />
       ) : screen === 'communities' ? (
@@ -312,15 +315,10 @@ function Preferences() {
 function Friends() {
   const c = useCopy(),
     action = useAction();
-  const [cursor, setCursor] = useState<string>(),
-    [blockCursor, setBlockCursor] = useState<string>();
+  const [cursor, setCursor] = useState<string>();
   const q = useQuery({
     queryKey: ['social', 'friends', cursor],
     queryFn: () => social.friends(cursor),
-  });
-  const blocked = useQuery({
-    queryKey: ['social', 'blocks', blockCursor],
-    queryFn: () => social.blocks(blockCursor),
   });
   return (
     <>
@@ -348,12 +346,26 @@ function Friends() {
         )}
       </State>
       <h2>{c.blocked}</h2>
+      <BlockedAccounts />
+    </>
+  );
+}
+function BlockedAccounts() {
+  const c = useCopy(), action = useAction();
+  const [blockCursor, setBlockCursor] = useState<string>();
+  const blocked = useQuery({
+    queryKey: ['social', 'blocks', blockCursor],
+    queryFn: () => social.blocks(blockCursor),
+  });
+  return (
+    <>
+      <Feedback action={action} />
       <State loading={blocked.isLoading} error={blocked.error} retry={() => void blocked.refetch()}>
         {blocked.data?.items.length ? (
           blocked.data.items.map((p) => (
             <Card key={p.userId}>
               <Person id={p.userId} />
-              <Button onClick={() => action.mutate(() => social.unblock(p.userId))}>
+              <Button disabled={action.isPending} onClick={() => action.mutate(() => social.unblock(p.userId))}>
                 {c.unblock}
               </Button>
             </Card>

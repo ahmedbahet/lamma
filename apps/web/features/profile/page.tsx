@@ -173,7 +173,7 @@ function Content({ screen, username }: Props) {
                 </Link>
                 <Link href="/profile/gallery">{t('p.manage')}</Link>
                 <Link href="/inventory">{cosmeticsCopy.titles.inventory}</Link>
-                <Link href="/settings/sessions">{t('auth.sessions')}</Link>
+                <Link href="/settings">{t('settings')}</Link>
               </div>
             )}
           </Card>

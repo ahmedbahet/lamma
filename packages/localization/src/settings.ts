@@ -1,0 +1,31 @@
+const en = {
+  title: 'Settings', account: 'Account', security: 'Security', profile: 'Profile', gallery: 'Gallery',
+  stories: 'Stories', friends: 'Friends', messages: 'Messages', calls: 'Calls', dating: 'Dating',
+  rooms: 'Rooms', notifications: 'Notifications', appearance: 'Appearance', language: 'Language',
+  accessibility: 'Accessibility', 'data-saver': 'Data saver', purchases: 'Purchases',
+  'blocked-accounts': 'Blocked accounts', 'privacy-rights': 'Privacy rights', support: 'Support', legal: 'Legal',
+  editProfile: 'Edit profile details', devices: 'Devices and passkeys', recovery: 'Recover your password',
+  archive: 'Story archive', createStory: 'Choose an audience when posting', requests: 'Friend requests',
+  messageRequests: 'Message requests', history: 'Call history', datingSettings: 'Dating settings',
+  myRooms: 'Room history', preferences: 'Notification preferences', orders: 'Orders and receipts',
+  billing: 'Billing and subscriptions', correct: 'Correct your profile details',
+  unavailable: 'These controls are not available yet.', privacyPending: 'Data export and account deletion are not available yet.',
+  legalPending: 'Terms, privacy policy and community guidelines are pending review.',
+  arabic: 'العربية', english: 'English',
+};
+const ar: Record<keyof typeof en, string> = {
+  title: 'الإعدادات', account: 'الحساب', security: 'الأمان', profile: 'الملف الشخصي', gallery: 'الصور',
+  stories: 'الحالات', friends: 'الأصدقاء', messages: 'الرسائل', calls: 'المكالمات', dating: 'التعارف',
+  rooms: 'اللمات', notifications: 'الإشعارات', appearance: 'المظهر', language: 'اللغة',
+  accessibility: 'إمكانية الوصول', 'data-saver': 'توفير البيانات', purchases: 'المشتريات',
+  'blocked-accounts': 'الحسابات المحظورة', 'privacy-rights': 'حقوق الخصوصية', support: 'الدعم', legal: 'الشروط والسياسات',
+  editProfile: 'تعديل بيانات الملف', devices: 'الأجهزة ومفاتيح المرور', recovery: 'استرجاع كلمة السر',
+  archive: 'أرشيف الحالات', createStory: 'اختيار مين يشوف الحالة وقت النشر', requests: 'طلبات الصداقة',
+  messageRequests: 'طلبات الرسائل', history: 'سجل المكالمات', datingSettings: 'إعدادات التعارف',
+  myRooms: 'سجل اللمات', preferences: 'تفضيلات الإشعارات', orders: 'الطلبات والإيصالات',
+  billing: 'الفواتير والاشتراكات', correct: 'تصحيح بيانات ملفك',
+  unavailable: 'الإعدادات دي مش متاحة لسه.', privacyPending: 'تصدير البيانات وحذف الحساب مش متاحين لسه.',
+  legalPending: 'الشروط وسياسة الخصوصية وقواعد المجتمع مستنية المراجعة.',
+  arabic: 'العربية', english: 'English',
+};
+export const settingsCopy = { 'ar-EG': ar, en };

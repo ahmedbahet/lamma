@@ -33,6 +33,11 @@ const navigation = {
 const tools = { search: Search, wallet: Wallet, notifications: Bell, profile: UserRound };
 const icons = { ...navigation, ...tools };
 export const LocaleContext = createContext<Locale>('ar-EG');
+export const ShellPreferences = createContext<{
+  mode: string;
+  setTheme: (value: string) => void;
+  setLocale: (value: Locale) => void;
+} | null>(null);
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
 function save(key: 'theme' | 'locale', value: string) {
   document.cookie =
@@ -71,15 +76,20 @@ export function Shell({
       window.removeEventListener('offline', sync);
     };
   }, []);
-  function toggle() {
-    const next = language === 'en' ? 'ar-EG' : 'en';
+  function changeLocale(next: Locale) {
     document.documentElement.lang = next;
     document.documentElement.dir = load(next).dir;
     save('locale', next);
     setLanguage(next);
   }
+  function changeTheme(value: string) {
+    document.documentElement.dataset.theme = value;
+    save('theme', value);
+    setMode(value);
+  }
   return (
     <LocaleContext.Provider value={language}>
+      <ShellPreferences.Provider value={{ mode, setTheme: changeTheme, setLocale: changeLocale }}>
       <RealtimeProvider>
         <header>
           <Link className="brand" href="/home">
@@ -113,7 +123,7 @@ export function Shell({
             })}
           </div>
           <div className="prefs">
-            <button type="button" onClick={toggle} aria-label={t('switchLanguage')}>
+            <button type="button" onClick={() => changeLocale(language === 'en' ? 'ar-EG' : 'en')} aria-label={t('switchLanguage')}>
               <Languages />
               <span>{t('switchLanguage')}</span>
             </button>
@@ -122,12 +132,7 @@ export function Shell({
               <select
                 value={mode}
                 aria-label={t('theme')}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  document.documentElement.dataset.theme = value;
-                  save('theme', value);
-                  setMode(value);
-                }}
+                onChange={(e) => changeTheme(e.target.value)}
               >
                 {(['dark', 'light', 'system'] as const).map((v) => (
                   <option key={v} value={v}>
@@ -164,6 +169,7 @@ export function Shell({
           {children}
         </main>
       </RealtimeProvider>
+      </ShellPreferences.Provider>
     </LocaleContext.Provider>
   );
 }

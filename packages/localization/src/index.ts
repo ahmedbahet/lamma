@@ -53,6 +53,7 @@ export const messages = {
       'auth.skip': 'تخطي والذهاب للرئيسية',
       'auth.game': 'اختار أول لعبة',
       'auth.sessions': 'الأجهزة المتصلة',
+      settings: 'الإعدادات',
       'auth.current': 'الجهاز ده',
       'auth.other': 'جهاز تاني',
       'auth.revoke': 'إنهاء الجلسة',
@@ -152,6 +153,7 @@ export const messages = {
       'auth.skip': 'Skip and go home',
       'auth.game': 'Choose your first game',
       'auth.sessions': 'Active devices',
+      settings: 'Settings',
       'auth.current': 'This device',
       'auth.other': 'Another device',
       'auth.revoke': 'Revoke session',
@@ -225,3 +227,4 @@ export { homeCopy } from './home';
 export { liveCopy } from './live';
 export { economyCopy } from './economy';
 export { paymentCopy, paymentAmount } from './payments';
+export { settingsCopy } from './settings';
