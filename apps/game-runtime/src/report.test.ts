@@ -26,6 +26,8 @@ it('persists only a visible other-player submission and queues a reference', asy
   const actionId = randomUUIDv7(), matchId = randomUUIDv7(), roundId = randomUUIDv7();
   const create = vi.fn(), event = vi.fn(), findExisting = vi.fn().mockResolvedValue(null);
   const tx = {
+    gameMatch: { findUnique: vi.fn().mockResolvedValue({ roomId: 'room' }) },
+    gameRoomMember: { findFirst: vi.fn().mockResolvedValue({ id: otherId, userId: 'affected' }) },
     gameAction: { findUnique: vi.fn().mockResolvedValue(null) },
     gameRound: { findUniqueOrThrow: vi.fn().mockResolvedValue({ id: roundId }) },
     visibleGameReport: { findUnique: findExisting, create },
@@ -41,7 +43,7 @@ it('persists only a visible other-player submission and queues a reference', asy
     intent: { actionId, playerId, stateVersion: 2, action: { kind: 'report_submission', reason: 'harassment', submission: { kind: 'clue', seat: 2 } } } };
   await recordVisibleSubmissionReport(tx, input);
   expect(create).toHaveBeenCalledWith({ data: { id: actionId, roundId, reporterId, guestSeatId: null,
-    targetKind: 'clue', targetKey: '2', reason: 'harassment' } });
+    targetKind: 'clue', targetKey: '2', reason: 'harassment', targetSeatId: otherId, targetAccountId: 'affected' } });
   expect(event).toHaveBeenCalledWith({ data: expect.objectContaining({ payload: {
     source: 'game_visible', sourceKey: actionId, subjectId: roundId, reporterId,
   } }) });

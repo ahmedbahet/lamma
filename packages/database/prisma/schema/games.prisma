@@ -145,6 +145,8 @@ model GameSubmissionReport {
  guestSeatId String? @map("guest_seat_id") @db.Uuid
  guestSeat GameRoomMember? @relation(fields: [guestSeatId], references: [id], onDelete: Cascade)
  reason String @default("other") @db.VarChar(24)
+ targetSeatId String? @map("target_seat_id") @db.Uuid
+ targetAccountId String? @map("target_account_id") @db.Uuid
  @@map("game_submission_reports")
 }
 
@@ -159,6 +161,8 @@ model VisibleGameReport {
  targetKind String @map("target_kind") @db.VarChar(12)
  targetKey String @map("target_key") @db.VarChar(128)
  reason String @db.VarChar(24)
+ targetSeatId String? @map("target_seat_id") @db.Uuid
+ targetAccountId String? @map("target_account_id") @db.Uuid
  @@map("visible_game_reports")
 }
 

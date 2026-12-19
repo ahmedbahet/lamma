@@ -65,7 +65,7 @@ export async function moderationEvidence(tx: Transaction, userId: string, sessio
 
 async function affectedAccount(tx: Transaction, reportId: string) {
   const report = await tx.safetyReport.findUniqueOrThrow({
-    where: { id: reportId }, select: { source: true, evidence: { select: { subjectId: true } } },
+    where: { id: reportId }, select: { source: true, sourceKey: true, evidence: { select: { subjectId: true } } },
   });
   const id = report.evidence[0]?.subjectId;
   if (!id) return null;
@@ -83,9 +83,36 @@ async function affectedAccount(tx: Transaction, reportId: string) {
       return (await tx.communityPost.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
     case 'room':
       return (await tx.socialRoom.findUnique({ where: { id }, select: { ownerId: true } }))?.ownerId ?? null;
+    case 'game_submission':
+    case 'game_visible':
+      return affectedGameAccount(tx, report.source, report.sourceKey, id);
     default:
       return null;
   }
+}
+
+export async function affectedGameAccount(
+  tx: Transaction, source: 'game_submission' | 'game_visible', reportKey: string, roundId: string,
+) {
+  const select = { targetSeatId: true, targetAccountId: true } as const;
+  const target = source === 'game_submission'
+    ? await tx.gameSubmissionReport.findFirst({ where: { actionId: reportKey, roundId }, select })
+    : await tx.visibleGameReport.findFirst({ where: { id: reportKey, roundId }, select });
+  if (!target?.targetSeatId || !target.targetAccountId) return null;
+  const round = await tx.gameRound.findUnique({ where: { id: roundId }, select: { matchId: true } });
+  if (!round) return null;
+  const match = await tx.gameMatch.findUnique({ where: { id: round.matchId }, select: { roomId: true } });
+  if (!match) return null;
+  const seat = await tx.gameRoomMember.findFirst({
+    where: { id: target.targetSeatId, roomId: match.roomId, guestId: null, userId: target.targetAccountId },
+    select: { userId: true },
+  });
+  if (!seat?.userId) return null;
+  const account = await tx.user.findFirst({
+    where: { id: seat.userId, state: { in: ['ACTIVE', 'RESTRICTED', 'SUSPENDED'] } },
+    select: { id: true },
+  });
+  return account?.id ?? null;
 }
 
 export async function myModerationDecisions(tx: Transaction, userId: string, cursor?: string) {

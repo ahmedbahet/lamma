@@ -243,7 +243,7 @@ export class Runtime {
       });
       if (intent) await recordDrawingReport(tx, {
         gameId: game.id, action: intent.action, actionId: intent.actionId,
-        matchId, round: frame.round, reporterId, guestSeatId,
+        matchId, round: frame.round, reporterId, guestSeatId, game, frame, playerId: intent.playerId,
       });
       if (next.phase === 'ROUND_ACTIVE' && frame.phase === 'COUNTDOWN')
         await tx.gameRound.create({ data: { matchId, number: next.round, startedAt: occurredAt } });

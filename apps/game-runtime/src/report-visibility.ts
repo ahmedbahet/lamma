@@ -29,3 +29,16 @@ export function canReportVisibleSubmission(input: {
     option.id === target.optionId && typeof option.author === 'string' && option.author !== input.playerId,
   );
 }
+
+export function visibleSubmissionAuthor(
+  players: readonly { id: string }[], state: unknown, submission: VisibleSubmission,
+) {
+  if (submission.kind !== 'bluff') return players[submission.seat - 1]?.id;
+  if (!state || typeof state !== 'object' || !('options' in state) || !Array.isArray(state.options))
+    return undefined;
+  const authors = state.options.flatMap((option: unknown) => (
+    option && typeof option === 'object' && 'id' in option && option.id === submission.optionId &&
+    'author' in option && typeof option.author === 'string' ? [option.author] : []
+  ));
+  return authors.length === 1 && players.some((player) => player.id === authors[0]) ? authors[0] : undefined;
+}

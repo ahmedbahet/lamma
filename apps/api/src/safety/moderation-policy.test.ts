@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { nextModerationState, requireModerationAccess } from './moderation-policy';
-import { appealModerationDecision, moderationEvidence } from './moderation.repository';
+import { affectedGameAccount, appealModerationDecision, moderationEvidence } from './moderation.repository';
 import type { Transaction } from '@lamma/database';
 
 it('requires triage and review before a decision and reopens an appeal for review', () => {
@@ -10,6 +10,30 @@ it('requires triage and review before a decision and reopens an appeal for revie
   expect(nextModerationState('UNDER_REVIEW', 'resolve')).toBe('RESOLVED');
   expect(nextModerationState('RESOLVED', 'appeal')).toBe('APPEALED');
   expect(nextModerationState('APPEALED', 'assign')).toBe('UNDER_REVIEW');
+});
+
+it('uses the captured registered seat in the evidence round and rejects unresolved or relinked seats', async () => {
+  const mapping = vi.fn().mockResolvedValue({ targetSeatId: 'seat', targetAccountId: 'account' });
+  const seat = vi.fn().mockResolvedValue({ userId: 'account' });
+  const account = vi.fn().mockResolvedValue({ id: 'account' });
+  const tx = {
+    visibleGameReport: { findFirst: mapping },
+    gameRound: { findUnique: vi.fn().mockResolvedValue({ matchId: 'match' }) },
+    gameMatch: { findUnique: vi.fn().mockResolvedValue({ roomId: 'room' }) },
+    gameRoomMember: { findFirst: seat },
+    user: { findFirst: account },
+  } as unknown as Transaction;
+  await expect(affectedGameAccount(tx, 'game_visible', 'report', 'round')).resolves.toBe('account');
+  expect(mapping).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'report', roundId: 'round' } }));
+  expect(seat).toHaveBeenCalledWith(expect.objectContaining({
+    where: { id: 'seat', roomId: 'room', guestId: null, userId: 'account' },
+  }));
+  account.mockResolvedValue(null);
+  await expect(affectedGameAccount(tx, 'game_visible', 'report', 'round')).resolves.toBeNull();
+  seat.mockResolvedValue(null);
+  await expect(affectedGameAccount(tx, 'game_visible', 'report', 'round')).resolves.toBeNull();
+  mapping.mockResolvedValue({ targetSeatId: null, targetAccountId: null });
+  await expect(affectedGameAccount(tx, 'game_visible', 'legacy-report', 'round')).resolves.toBeNull();
 });
 
 it('does not look up a case or audit an appeal for someone else’s decision', async () => {

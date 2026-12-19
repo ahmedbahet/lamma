@@ -7,6 +7,7 @@ import { events } from '../../packages/event-contracts/src';
 import type { Frame } from '../../packages/game-engine/src';
 import type { Module } from '../../packages/game-modules/registry';
 import { gameReportStatusForSeat } from '../../apps/realtime/src/game-report-status';
+import { affectedGameAccount } from '../../apps/api/src/safety/moderation.repository';
 
 it('persists and projects a synthetic accepted drawing report once', async () => {
   const f = await matchFixture();
@@ -70,6 +71,8 @@ it('persists an authorized visible clue and projects its reference once', async 
       where: { source_sourceKey: { source: 'game_visible', sourceKey: actionId } }, include: { evidence: true },
     });
     expect(report.evidence[0]?.subjectId).toBe(round.id);
+    await expect(f.db.$transaction((tx) => affectedGameAccount(tx, 'game_visible', actionId, round.id)))
+      .resolves.toBe(f.players[1]!.userId);
   } finally {
     await f.db.outboxEvent.deleteMany({ where: { eventType: events.safetyReportSubmitted, aggregateId: reporterId } });
     await f.db.visibleGameReport.deleteMany({ where: { id: actionId } });
