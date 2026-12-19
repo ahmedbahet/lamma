@@ -26,7 +26,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P15 | Battles and tournaments | DONE_WITH_ISSUES | [PR #17](https://github.com/ahmedbahet/lamma/pull/17) · Acceptance passed. Production rating calibration and reviewer provisioning remain open. |
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
-| P18 | Dating and crushes | TODO | |
+| P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
 | P19 | Safety, support, settings, privacy | TODO | |
 | P20 | Admin control center | TODO | |
 | P21 | Hardening and deployment | TODO | |
@@ -35,6 +35,26 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 ## Current phase
 
 None.
+
+## P18 completed steps
+
+- [x] 1. Age-assurance provider and records. Require opt-in, safety acknowledgement and passed assurance. — Seven unit checks, the PostgreSQL HTTP enrollment test, lint and typecheck passed.
+- [x] 2. Dating profiles and preferences, gallery photos and approximate location. — Validated private profile and preference writes, gallery ownership, deletion and public-profile isolation. Three focused checks, lint and typecheck passed.
+- [x] 3. Eligible discovery and compatibility ranking with confidence for missing answers. — Verified the discovery exclusions, ranking and signed photo revocation over HTTP. Two PostgreSQL integration checks, lint and typecheck passed.
+- [x] 4. Private likes and passes, canonical mutual matching and unmatch. — Simultaneous mixed-case likes and retries yielded one match and two private notices. Unmatch preserved the friendship. Focused PostgreSQL checks, lint and typecheck passed.
+- [x] 5. Private secret crushes, five-slot limit and mutual matching. — HTTP fuzzing compared free and Plus visibility across Dating, profiles, search, home, notifications and realtime. Slot, replay, replacement and mutual concurrency checks, lint and typecheck passed.
+- [x] 6. Compatibility questionnaire and anonymous, consent-gated blind dates. — Verified questionnaire confidence, three anonymous Compatibility rounds, scoped conversation and reporting, and reveal after two final approvals. Six unit checks, two PostgreSQL integration checks, lint and typecheck passed.
+- [x] 7. Dating conversations and speed-dating rooms. — Tested mutual chat consent, encrypted storage, report and unmatch, scoped audio grants, and revocation after block or opt-out. Four PostgreSQL HTTP checks, lint and typecheck passed.
+- [x] 8. Feature-gated dating routes and localized journeys. — Verified Arabic mobile onboarding, profile and preference edits, crush withdrawal, mutual likes, private chat and anonymous reveal. English, offline feedback, shell regression, lint and typecheck passed.
+
+## P18 acceptance
+
+- Concurrent mutual likes and mixed-case retries created exactly one canonical match and one private notice per person.
+- HTTP fuzzing verified one-sided crushes and likes stayed private across Dating, the public profile, search, home, notifications, realtime and Plus views.
+- Discovery excluded accounts without assurance or opt-in, suspended accounts, blocks in both directions, hidden profiles and incompatible preferences. Signed photos stopped working after a block.
+- Local lint, typecheck, 242 unit tests, eight focused P18 integration tests, two mobile Dating journeys, the shell regression and all nine builds passed. Two unit tests were skipped. The built production web hid Dating, and six Dating API probes returned 404 for an authenticated synthetic adult.
+- The Windows all-integration run had failures, including missing loopback media services and fixture assertions. The clean Linux Foundation run passed lint, typecheck, unit and Compose-backed integration tests, service smoke checks, Chromium and WebKit Playwright, and build. [CI run on the implementation commit](https://github.com/ahmedbahet/lamma/actions/runs/50355574154)
+- Development testing used the mock provider and synthetic adults for final database-backed verification. Production dating remains disabled pending vendor and legal review, and staff report handling remains pending.
 
 ## P17 completed steps
 

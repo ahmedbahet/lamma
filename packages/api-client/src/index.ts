@@ -16,3 +16,4 @@ export { calls, liveRooms } from './live';
 export { competition } from './competition';
 export { economy } from './economy';
 export { payments } from './payments';
+export { dating } from './dating';

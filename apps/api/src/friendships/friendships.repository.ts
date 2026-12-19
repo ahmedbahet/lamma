@@ -10,6 +10,9 @@ export function pair(a: string, b: string) {
 async function lock(tx: Transaction, key: string) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
 }
+export function lockFriendPair(tx: Transaction, ids: ReturnType<typeof pair>) {
+  return lock(tx, 'friend-pair:' + ids.lowId + ':' + ids.highId);
+}
 async function permitted(tx: Transaction, actorId: string, targetId: string) {
   const [actor, target, blocked] = await Promise.all([
     tx.user.findUnique({
@@ -197,7 +200,7 @@ async function blockedIds(tx: Transaction, actorId: string) {
 }
 export async function block(tx: Transaction, actorId: string, targetId: string) {
   const ids = pair(actorId, targetId);
-  await lock(tx, 'friend-pair:' + ids.lowId + ':' + ids.highId);
+  await lockFriendPair(tx, ids);
   const actor = await tx.user.findUniqueOrThrow({
     where: { id: actorId },
     select: { id: true, state: true, restrictedFeatures: true },
@@ -219,7 +222,7 @@ export async function block(tx: Transaction, actorId: string, targetId: string) 
 }
 export async function unblock(tx: Transaction, actorId: string, targetId: string) {
   const ids = pair(actorId, targetId);
-  await lock(tx, 'friend-pair:' + ids.lowId + ':' + ids.highId);
+  await lockFriendPair(tx, ids);
   await tx.userBlock.deleteMany({ where: { ownerId: actorId, targetId } });
   return { unblocked: true as const };
 }

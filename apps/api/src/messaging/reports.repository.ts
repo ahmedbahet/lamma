@@ -9,8 +9,9 @@ export async function reportMessage(
   chatId: string,
   messageId: string,
   input: MessageReportInput,
+  scope: 'social' | 'dating' = 'social',
 ) {
-  const chat = await context(tx, reporterId, chatId, true);
+  const chat = await context(tx, reporterId, chatId, true, scope);
   const visible = visibleHistory(chat, reporterId);
   const message = await tx.message.findFirst({
     where: { ...visible, id: messageId, senderId: { ...visible.senderId, not: reporterId } },

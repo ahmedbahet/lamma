@@ -6,12 +6,14 @@ import { createRoom as createGameRoom } from '../games/games.repository';
 import {
   activeMember,
   activeRoomMember,
+  lockSpeedDatingMembership,
   maxRoomListeners,
   maxRoomSpeakers,
   mediaBlocked,
   roomContext,
   roomCounts,
   roomMediaName,
+  type RoomScope,
 } from './social-rooms.repository';
 import { eligibleRoomAdult, isRoomStaff } from './social-rooms.policy';
 
@@ -20,8 +22,10 @@ export async function moderateRoom(
   actorId: string,
   id: string,
   action: SocialRoomAction,
+  scope: RoomScope = 'social',
 ): Promise<{ commandId?: string; gameRoomId?: string }> {
-  const context = await roomContext(tx, actorId, id, true);
+  if (scope === 'dating') await lockSpeedDatingMembership(tx);
+  const context = await roomContext(tx, actorId, id, true, scope);
   const { room, member } = context;
   const media = roomMediaName(id);
   const now = new Date();

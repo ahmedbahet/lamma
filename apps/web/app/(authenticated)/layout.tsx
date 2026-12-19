@@ -10,6 +10,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <Shell
       locale={jar.get('locale')?.value === 'en' ? 'en' : 'ar-EG'}
       theme={jar.get('theme')?.value ?? 'dark'}
+      dating={featureEnabled('dating')}
     >
       <LiveFeaturesProvider
         flags={{ calls: featureEnabled('calls'), voice_rooms: featureEnabled('voice_rooms') }}

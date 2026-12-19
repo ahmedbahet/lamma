@@ -14,8 +14,9 @@ export async function recoverMessages(
   userId: string,
   conversationId: string,
   { after, before, limit }: MessagePageQuery,
+  scope: 'social' | 'dating' = 'social',
 ) {
-  const { member, conversation, blocked } = await context(tx, userId, conversationId, true);
+  const { member, conversation, blocked } = await context(tx, userId, conversationId, true, scope);
   const ascending = after !== undefined;
   const floor = member.joinedSequence;
   const head = conversation.nextSequence - 1;

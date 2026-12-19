@@ -1,9 +1,13 @@
 import type { Transaction } from '@lamma/database';
 import type { LiveKit } from '@lamma/livekit';
-import { removalPending } from '@lamma/livekit/control';
+import { enqueueMediaControl, removalPending } from '@lamma/livekit/control';
+import { featureEnabled } from '@lamma/config';
 import { allows, canAccessSocialRoom } from '@lamma/permissions';
 import type { SocialRoomCreate } from '@lamma/validation';
 import { pair } from '../friendships/friendships.repository';
+import { datingAccount, lockDatingAccount } from '../dating/dating.repository';
+import { enrollmentState } from '../dating/dating.policy';
+import { canQueueBlindDate } from '../dating/blind-date.repository';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { eligibleRoomAdult, isRoomStaff } from './social-rooms.policy';
 
@@ -19,6 +23,22 @@ const accountFields = {
   profile: { select: { birthDate: true, displayName: true } },
 } as const;
 const roomRelations = { owner: { select: accountFields }, schedule: true } as const;
+export type RoomScope = 'social' | 'dating';
+
+export function lockSpeedDatingMembership(tx: Transaction) {
+  if (!featureEnabled('dating')) return;
+  return tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('speed-dating-membership',0))`;
+}
+
+export async function eligibleSpeedDating(tx: Transaction, id: string) {
+  if (!featureEnabled('dating')) return false;
+  const account = await datingAccount(tx, id);
+  return (
+    !!account &&
+    enrollmentState(account, 'mock', new Date()).eligible &&
+    !!(await canQueueBlindDate(tx, id))
+  );
+}
 
 export function roomActor(tx: Transaction, id: string) {
   return tx.user.findUnique({ where: { id }, select: accountFields });
@@ -45,13 +65,27 @@ async function authorizedCommunity(tx: Transaction, communityId: string, userId:
   return !!member && !ban;
 }
 
-export async function roomContext(tx: Transaction, userId: string, id: string, lock = false) {
+export async function roomContext(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  lock = false,
+  scope: RoomScope = 'social',
+) {
   if (lock) await tx.$queryRaw`SELECT id FROM social_rooms WHERE id = ${id}::uuid FOR UPDATE`;
   const [room, actor] = await Promise.all([
     tx.socialRoom.findUnique({ where: { id }, include: roomRelations }),
     roomActor(tx, userId),
   ]);
   if (!room || !actor || !eligibleRoomAdult(room.owner)) throw Error('NOT_FOUND');
+  const dating = room.kind === 'SPEED_DATING';
+  if (dating !== (scope === 'dating')) throw Error('NOT_FOUND');
+  if (
+    dating &&
+    (!(await eligibleSpeedDating(tx, userId)) ||
+      (room.ownerId !== userId && !(await eligibleSpeedDating(tx, room.ownerId))))
+  )
+    throw Error('NOT_FOUND');
   const where = { roomId_userId: { roomId: id, userId } };
   const [member, ban, blocked, friends, community] = await Promise.all([
     tx.socialRoomMember.findUnique({ where, include: { role: true } }),
@@ -71,7 +105,7 @@ export async function roomContext(tx: Transaction, userId: string, id: string, l
         friends: !!friends,
         invited: !!member?.invitedAt,
         community,
-        dating: false,
+        dating,
       },
     ) ||
     (room.communityId && !community)
@@ -125,6 +159,7 @@ export async function listRooms(
   userId: string,
   query: PageQuery,
   list: 'live' | 'scheduled' | 'history',
+  scope: RoomScope = 'social',
 ) {
   const now = new Date();
   return visiblePage(
@@ -132,6 +167,7 @@ export async function listRooms(
     (cursor) =>
       tx.socialRoom.findMany({
         where: {
+          kind: scope === 'dating' ? 'SPEED_DATING' : { not: 'SPEED_DATING' },
           id: cursor ? { lt: cursor } : undefined,
           ...(list === 'history'
             ? { members: { some: { userId, joinedAt: { not: null } } } }
@@ -140,7 +176,7 @@ export async function listRooms(
           ...(list === 'live'
             ? {
                 OR: [{ schedule: null }, { schedule: { startsAt: { lte: now } } }],
-                members: { some: activeRoomMember },
+                members: scope === 'social' ? { some: activeRoomMember } : undefined,
               }
             : {}),
         },
@@ -151,7 +187,7 @@ export async function listRooms(
     (row) => row.id,
     async ({ id }) => {
       try {
-        return await card(tx, await roomContext(tx, userId, id));
+        return await card(tx, await roomContext(tx, userId, id, false, scope));
       } catch (error) {
         if (!(error instanceof Error) || error.message !== 'NOT_FOUND') throw error;
         return undefined;
@@ -160,8 +196,13 @@ export async function listRooms(
   );
 }
 
-export async function roomDetail(tx: Transaction, userId: string, id: string) {
-  const context = await roomContext(tx, userId, id);
+export async function roomDetail(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  scope: RoomScope = 'social',
+) {
+  const context = await roomContext(tx, userId, id, false, scope);
   const view = await card(tx, context);
   const members = view.joined
     ? await tx.socialRoomMember.findMany({
@@ -176,6 +217,7 @@ export async function roomDetail(tx: Transaction, userId: string, id: string) {
     if (
       !member.role ||
       !eligibleRoomAdult(member.user) ||
+      (scope === 'dating' && !(await eligibleSpeedDating(tx, member.userId))) ||
       (await mediaBlocked(tx, userId, [member.userId]))
     )
       continue;
@@ -190,16 +232,32 @@ export async function roomDetail(tx: Transaction, userId: string, id: string) {
   return { ...view, members: visible, requests };
 }
 
-export async function createRoom(tx: Transaction, ownerId: string, input: SocialRoomCreate) {
+export async function createRoom(
+  tx: Transaction,
+  ownerId: string,
+  input: SocialRoomCreate,
+  scope: RoomScope = 'social',
+) {
+  if (scope === 'dating') await lockSpeedDatingMembership(tx);
   const owner = await roomActor(tx, ownerId);
-  if (!owner || !eligibleRoomAdult(owner) || input.kind === 'SPEED_DATING') throw Error('DENIED');
+  const dating = input.kind === 'SPEED_DATING';
+  if (
+    !owner ||
+    !eligibleRoomAdult(owner) ||
+    dating !== (scope === 'dating') ||
+    (dating && !(await eligibleSpeedDating(tx, ownerId)))
+  )
+    throw Error('DENIED');
   const key = { createdById: ownerId, clientId: input.clientId };
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${`social-room:${ownerId}:${input.clientId}`}, 0))`;
   const existing = await tx.socialRoom.findUnique({
     where: { createdById_clientId: key },
-    select: { id: true },
+    select: { id: true, kind: true },
   });
-  if (existing) return existing;
+  if (existing) {
+    if ((existing.kind === 'SPEED_DATING') !== dating) throw Error('IDEMPOTENCY_CONFLICT');
+    return { id: existing.id };
+  }
   const { startsAt, ...fields } = input;
   if (startsAt && Date.parse(startsAt) <= Date.now()) throw Error('INVALID_INPUT');
   if (input.communityId && !(await authorizedCommunity(tx, input.communityId, ownerId)))
@@ -207,6 +265,7 @@ export async function createRoom(tx: Transaction, ownerId: string, input: Social
   return tx.socialRoom.create({
     data: {
       ...fields,
+      ...(dating && { chatEnabled: false }),
       ...key,
       ownerId,
       members: { create: { userId: ownerId, role: { create: { access: 'HOST' } } } },
@@ -252,8 +311,18 @@ export async function inviteToRoom(tx: Transaction, userId: string, id: string, 
   });
 }
 
-export async function joinRoom(tx: Transaction, media: LiveKit, userId: string, id: string) {
-  const context = await roomContext(tx, userId, id, true);
+export async function joinRoom(
+  tx: Transaction,
+  media: LiveKit,
+  userId: string,
+  id: string,
+  scope: RoomScope = 'social',
+) {
+  if (scope === 'dating') {
+    await lockSpeedDatingMembership(tx);
+    await lockDatingAccount(tx, userId);
+  }
+  const context = await roomContext(tx, userId, id, true, scope);
   const { room, member } = context;
   const now = new Date();
   const alreadyJoined = !!member?.joinedAt && !member.leftAt;
@@ -296,14 +365,69 @@ export async function joinRoom(tx: Transaction, media: LiveKit, userId: string, 
   }
   const mediaRoom = roomMediaName(id);
   await media.prepare(mediaRoom, maxRoomListeners + maxRoomSpeakers);
+  if (scope === 'dating') await roomContext(tx, userId, id, false, scope);
   return media.join(mediaRoom, userId, role === 'LISTENER' ? 'listen' : 'audio');
 }
 
-export async function reportRoom(tx: Transaction, userId: string, id: string, reason: string) {
-  const { member } = await roomContext(tx, userId, id);
+export async function reportRoom(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  reason: string,
+  scope: RoomScope = 'social',
+) {
+  const { member } = await roomContext(tx, userId, id, false, scope);
   if (!member?.joinedAt) throw Error('NOT_FOUND');
   await tx.socialRoomReport.createMany({
     data: [{ roomId: id, reporterId: userId, reason }],
     skipDuplicates: true,
   });
+}
+
+export async function retireSpeedDatingAccess(tx: Transaction, userId: string, blockedId?: string) {
+  if (!featureEnabled('dating')) return;
+  const occupied = (id: string) => ({ userId: id, ...activeRoomMember });
+  const rooms = await tx.socialRoom.findMany({
+    where: {
+      kind: 'SPEED_DATING',
+      endedAt: null,
+      ...(blockedId
+        ? {
+            AND: [
+              { OR: [{ ownerId: userId }, { members: { some: occupied(userId) } }] },
+              { OR: [{ ownerId: blockedId }, { members: { some: occupied(blockedId) } }] },
+            ],
+          }
+        : { OR: [{ ownerId: userId }, { members: { some: occupied(userId) } }] }),
+    },
+    select: { id: true, ownerId: true },
+    orderBy: { id: 'asc' },
+  });
+  for (const room of rooms) {
+    await tx.$queryRaw`SELECT id FROM social_rooms WHERE id = ${room.id}::uuid FOR UPDATE`;
+    const now = new Date();
+    const media = roomMediaName(room.id);
+    if (!blockedId && room.ownerId === userId) {
+      await tx.socialRoom.updateMany({
+        where: { id: room.id, endedAt: null },
+        data: { endedAt: now },
+      });
+      await tx.socialRoomMember.updateMany({
+        where: { roomId: room.id, ...activeRoomMember },
+        data: { leftAt: now },
+      });
+      await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: room.id } });
+      await enqueueMediaControl(tx, room.id, { op: 'close', room: media });
+    } else {
+      const identity = blockedId && room.ownerId === userId ? blockedId : userId;
+      await tx.socialRoomMember.updateMany({
+        where: { roomId: room.id, ...occupied(identity) },
+        data: { leftAt: now },
+      });
+      await tx.socialRoomSpeakingRequest.deleteMany({
+        where: { roomId: room.id, userId: identity },
+      });
+      await enqueueMediaControl(tx, room.id, { op: 'remove', room: media, identity });
+    }
+  }
 }

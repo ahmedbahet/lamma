@@ -10,8 +10,9 @@ export async function sendMessage(
   userId: string,
   conversationId: string,
   input: MessageSend,
+  scope: 'social' | 'dating' = 'social',
 ) {
-  return commitMessage(tx, userId, input, await context(tx, userId, conversationId, true));
+  return commitMessage(tx, userId, input, await context(tx, userId, conversationId, true, scope));
 }
 
 export async function commitMessage(
@@ -106,7 +107,7 @@ export async function commitMessage(
     where: { id: conversationId },
     data: { nextSequence: { increment: 1 } },
   });
-  await chatChanged(tx, conversationId, senderId, blocked, ack);
+  if (conversation.kind !== 'DATING') await chatChanged(tx, conversationId, senderId, blocked, ack);
   return ack;
 }
 

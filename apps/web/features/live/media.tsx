@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { calls, liveRooms } from '@lamma/api-client';
+import { calls, dating, liveRooms } from '@lamma/api-client';
 import { Button, Card } from '@lamma/ui';
 import type { Participant, Room, Track } from 'livekit-client';
 import { useLiveCopy } from './common';
@@ -81,7 +81,7 @@ export function MediaPanel({
   video,
 }: {
   id: string;
-  scope: 'room' | 'call';
+  scope: 'room' | 'call' | 'dating';
   people: readonly { id: string; displayName: string }[];
   microphone: boolean;
   video: boolean;
@@ -109,7 +109,11 @@ export function MediaPanel({
     async function connect() {
       const { Room: LiveRoom, RoomEvent } = await import('livekit-client');
       if (closed) return;
-      const grant = await (scope === 'room' ? liveRooms.join(id) : calls.token(id));
+      const grant = await (scope === 'room'
+        ? liveRooms.join(id)
+        : scope === 'dating'
+          ? dating.joinRoom(id)
+          : calls.token(id));
       if (closed) return;
       const instance = (current = new LiveRoom({ adaptiveStream: true, dynacast: true }));
       for (const event of [

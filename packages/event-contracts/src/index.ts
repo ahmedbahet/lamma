@@ -8,6 +8,7 @@ export const events = {
   presenceChanged: 'presence.changed',
   notificationCreated: 'notification.created',
   notificationRequested: 'notification.requested',
+  datingMatchNoticeRequested: 'dating.match_notice.requested',
   chatChanged: 'chat.changed',
   mediaControlRequested: 'media.control.requested',
   roomActivitySubmit: 'room.activity.submit',
@@ -44,6 +45,7 @@ export const eventEnvelope = z.strictObject({
   sequence: z.int().nonnegative().optional(),
   payload: z.json(),
 });
+export const datingMatchNoticeSource = z.strictObject({ matchId: z.uuidv7() });
 export const onboardingCompleted = eventEnvelope.extend({
   eventType: z.literal(events.onboardingCompleted),
   schemaVersion: z.literal(1),

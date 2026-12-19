@@ -1,0 +1,225 @@
+model AgeAssuranceRecord {
+  userId   String   @id @map("user_id") @db.Uuid
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider String
+  passedAt DateTime @map("passed_at") @db.Timestamptz(3)
+
+  @@map("age_assurance_records")
+}
+
+model DatingEnrollment {
+  userId        String   @id @map("user_id") @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  optedInAt     DateTime @map("opted_in_at") @db.Timestamptz(3)
+  safetyVersion Int      @map("safety_version")
+
+  @@map("dating_enrollments")
+}
+
+model DatingProfile {
+  userId       String   @id @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biography    String   @default("")
+  gender       String
+  region       String
+  showRegion   Boolean  @default(false) @map("show_region")
+  language     String
+  interests    String[] @default([])
+  games        String[] @default([])
+  prompts      Json     @default("[]")
+  photoIds     String[] @default([]) @map("photo_ids") @db.Uuid
+  preferences  DatingPreference?
+
+  @@map("dating_profiles")
+}
+
+model DatingPreference {
+  userId       String        @id @map("user_id") @db.Uuid
+  profile      DatingProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  minAge       Int           @map("min_age")
+  maxAge       Int           @map("max_age")
+  genders      String[]
+  regions      String[]
+  discoverable Boolean      @default(false)
+
+  @@map("dating_preferences")
+}
+
+enum DatingInteractionKind {
+  LIKE
+  PASS
+}
+
+model DatingInteraction {
+  actorId   String @map("actor_id") @db.Uuid
+  targetId  String @map("target_id") @db.Uuid
+  actor     User   @relation("DatingInteractionActor", fields: [actorId], references: [id], onDelete: Cascade)
+  target    User   @relation("DatingInteractionTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  kind      DatingInteractionKind
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@id([actorId, targetId])
+  @@map("dating_interactions")
+}
+
+model DatingInteractionIntent {
+  actorId   String @map("actor_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  targetId  String @map("target_id") @db.Uuid
+  actor     User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  kind      DatingInteractionKind
+
+  @@id([actorId, requestId])
+  @@map("dating_interaction_intents")
+}
+
+model DatingMatch {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  lowId    String   @map("low_id") @db.Uuid
+  highId   String   @map("high_id") @db.Uuid
+  low      User     @relation("DatingMatchLow", fields: [lowId], references: [id], onDelete: Cascade)
+  high     User     @relation("DatingMatchHigh", fields: [highId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt DateTime? @map("closed_at") @db.Timestamptz(3)
+  lowChatAt DateTime? @map("low_chat_at") @db.Timestamptz(3)
+  highChatAt DateTime? @map("high_chat_at") @db.Timestamptz(3)
+  conversation Conversation?
+  notices DatingMatchNotice[]
+
+  @@unique([lowId, highId])
+  // List matches by the second member.
+  @@index([highId, id])
+  @@map("dating_matches")
+}
+
+model DatingMatchNotice {
+  matchId String @map("match_id") @db.Uuid
+  userId  String @map("user_id") @db.Uuid
+  match   DatingMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt  DateTime? @map("read_at") @db.Timestamptz(3)
+
+  @@id([matchId, userId])
+  @@map("dating_match_notices")
+}
+
+model SecretCrush {
+  actorId   String @map("actor_id") @db.Uuid
+  slot      Int
+  targetId  String @map("target_id") @db.Uuid
+  actor     User @relation("SecretCrushActor", fields: [actorId], references: [id], onDelete: Cascade)
+  target    User @relation("SecretCrushTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@id([actorId, slot])
+  @@unique([actorId, targetId])
+  @@map("secret_crushes")
+}
+
+model SecretCrushIntent {
+  actorId   String @map("actor_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  fingerprint String
+  selection Boolean
+  actor     User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([actorId, requestId])
+  // Enforce a daily selection and replacement budget per account.
+  @@index([actorId, createdAt])
+  @@map("secret_crush_intents")
+}
+
+model CompatibilityQuestion {
+  key String @id
+  category String
+  answers CompatibilityAnswer[]
+
+  @@map("compatibility_questions")
+}
+
+model CompatibilityAnswer {
+  userId String @map("user_id") @db.Uuid
+  questionKey String @map("question_key")
+  value Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question CompatibilityQuestion @relation(fields: [questionKey], references: [key], onDelete: Cascade)
+
+  @@id([userId, questionKey])
+  @@map("compatibility_answers")
+}
+
+model BlindDateSession {
+  id String @id @default(uuid(7)) @db.Uuid
+  stage String @default("QUEUED")
+  turn Int @default(0)
+  game Json?
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  participants BlindDateParticipant[]
+  result CompatibilityResult?
+
+  // Read waiting dates in arrival order while ignoring expired sessions.
+  @@index([stage, createdAt])
+  @@map("blind_date_sessions")
+}
+
+model BlindDateParticipant {
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  seat Int
+  active Boolean @default(true)
+  session BlindDateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commands BlindDateCommand[]
+  report BlindDateReport?
+  messages BlindDateMessage[]
+
+  @@id([sessionId, userId])
+  @@unique([sessionId, seat])
+  @@map("blind_date_participants")
+}
+
+model BlindDateCommand {
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  fingerprint String
+  participant BlindDateParticipant @relation(fields: [sessionId, userId], references: [sessionId, userId], onDelete: Cascade)
+
+  @@id([sessionId, userId, requestId])
+  @@map("blind_date_commands")
+}
+
+model CompatibilityResult {
+  sessionId String @id @map("session_id") @db.Uuid
+  matched Int
+  different Int
+  declined Int
+  session BlindDateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("compatibility_results")
+}
+
+model BlindDateReport {
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  reason String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  participant BlindDateParticipant @relation(fields: [sessionId, userId], references: [sessionId, userId], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@map("blind_date_reports")
+}
+
+model BlindDateMessage {
+  id String @id @default(uuid(7)) @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  phrase String
+  participant BlindDateParticipant @relation(fields: [sessionId, userId], references: [sessionId, userId], onDelete: Cascade)
+
+  // Fetch bounded anonymous conversation history by session.
+  @@index([sessionId, id])
+  @@map("blind_date_messages")
+}

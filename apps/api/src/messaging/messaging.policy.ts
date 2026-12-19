@@ -37,6 +37,7 @@ export async function context(
   userId: string,
   conversationId: string,
   write = false,
+  scope: 'social' | 'dating' = 'social',
 ) {
   // Use the friendship module's lock for direct contact and the row lock for membership and sequencing.
   if (write) {
@@ -64,6 +65,7 @@ export async function context(
   });
   if (!member || !canAccessConversation(member.user, member)) throw Error('NOT_FOUND');
   const conversation = member.conversation;
+  if ((conversation.kind === 'DATING') !== (scope === 'dating')) throw Error('NOT_FOUND');
   const blocked = await blockers(tx, userId);
   if (conversation.kind === 'DIRECT') {
     const peerId = conversation.lowId === userId ? conversation.highId : conversation.lowId;

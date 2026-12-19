@@ -1,0 +1,153 @@
+.dating-page {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 58rem;
+  margin-inline: auto;
+}
+.dating-page h1,
+.dating-page h2,
+.dating-page h3,
+.dating-page p {
+  margin-block: 0;
+}
+.dating-page h1 {
+  overflow-wrap: anywhere;
+}
+.dating-nav {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.dating-nav a,
+.dating-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--edge);
+  font-weight: 600;
+}
+.dating-nav a[aria-current='page'] {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+.dating-stack {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+.dating-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dating-actions > * {
+  min-block-size: 44px;
+}
+.dating-page .dating-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--edge);
+}
+.dating-form {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+.dating-form label,
+.dating-field {
+  display: grid;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+.dating-form input:not([type='checkbox']),
+.dating-form textarea,
+.dating-page select,
+.dating-form fieldset {
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--background);
+  color: var(--text);
+  padding: 0.625rem 0.75rem;
+  min-block-size: 44px;
+  inline-size: 100%;
+}
+.dating-page select[multiple] {
+  min-block-size: 9rem;
+}
+.dating-form input[type='checkbox'] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--primary);
+}
+.dating-form .dating-check {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  gap: 0.75rem;
+}
+.dating-page :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.dating-fields {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.dating-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0;
+}
+.dating-summary div {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1 1 8rem;
+}
+.dating-summary dd {
+  margin-inline: 0;
+  font-weight: 700;
+}
+.dating-photos {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.5rem;
+  scroll-snap-type: inline proximity;
+}
+.dating-photos img {
+  inline-size: min(100%, 18rem);
+  block-size: 13rem;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  scroll-snap-align: start;
+}
+.dating-gallery img {
+  inline-size: 3rem;
+  block-size: 3rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+.dating-detail {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.dating-muted {
+  color: var(--muted);
+}
+.dating-messages {
+  display: grid;
+  gap: 0.5rem;
+  max-block-size: 24rem;
+  overflow-y: auto;
+  padding-inline-start: 0;
+  list-style: none;
+}
+.dating-messages li {
+  padding: 0.625rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+}

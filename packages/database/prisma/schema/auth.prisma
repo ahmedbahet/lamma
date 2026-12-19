@@ -24,6 +24,20 @@ enum IdentityKind {
 }
 
 model User {
+  ageAssurance AgeAssuranceRecord?
+  datingEnrollment DatingEnrollment?
+  datingProfile DatingProfile?
+  datingInteractions DatingInteraction[] @relation("DatingInteractionActor")
+  datingInteractionsReceived DatingInteraction[] @relation("DatingInteractionTarget")
+  datingInteractionIntents DatingInteractionIntent[]
+  datingMatchesLow DatingMatch[] @relation("DatingMatchLow")
+  datingMatchesHigh DatingMatch[] @relation("DatingMatchHigh")
+  datingMatchNotices DatingMatchNotice[]
+  secretCrushes SecretCrush[] @relation("SecretCrushActor")
+  secretCrushesReceived SecretCrush[] @relation("SecretCrushTarget")
+  secretCrushIntents SecretCrushIntent[]
+  datingCompatibilityAnswers CompatibilityAnswer[]
+  blindDateParticipations BlindDateParticipant[]
   orders Order[]
   subscription Subscription?
   wallets Wallet[]
