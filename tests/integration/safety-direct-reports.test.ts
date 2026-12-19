@@ -2,6 +2,7 @@ import { randomUUIDv7 } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { events } from '../../packages/event-contracts/src';
 import { projectSafetyReport } from '../../apps/worker/src/safety-report';
+import { backfillSafetyReports } from '../../apps/worker/src/safety-backfill';
 import { fixture } from './profile-fixture';
 
 it('authorizes profile reports and preserves idempotency and block privacy', async () => {
@@ -28,6 +29,31 @@ it('authorizes profile reports and preserves idempotency and block privacy', asy
     await f.close();
   }
 }, 20000);
+
+it('backfills an existing story report without deleting or duplicating it', async () => {
+  const f = await fixture();
+  const reporter = await f.account();
+  const owner = await f.account();
+  try {
+    const response = await owner.request('stories', 'POST', {
+      clientId: randomUUIDv7(), audience: 'EVERYONE', text: 'Synthetic story',
+    });
+    const { data: story } = await response.json();
+    await f.db.storyReport.create({ data: { storyId: story.id, reporterId: reporter.id, reason: 'spam' } });
+    await backfillSafetyReports(f.db, reporter.id);
+    await backfillSafetyReports(f.db, reporter.id);
+    expect(await f.db.storyReport.count({ where: { storyId: story.id, reporterId: reporter.id } })).toBe(1);
+    const report = await f.db.safetyReport.findUniqueOrThrow({
+      where: { source_sourceKey: { source: 'story', sourceKey: story.id + ':' + reporter.id } },
+      include: { evidence: true },
+    });
+    expect(report.evidence).toHaveLength(1);
+    expect(report.evidence[0]?.subjectId).toBe(story.id);
+  } finally {
+    await f.db.story.deleteMany({ where: { ownerId: owner.id } });
+    await f.close();
+  }
+}, 30000);
 
 it('accepts reports only for photos visible to the reporter', async () => {
   const f = await fixture();
