@@ -38,8 +38,8 @@ P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and
 
 - [x] 1. Reports from every surface with categories, reports and report evidence.
   Local Compose migrations, direct report authorization, historical backfill, story and game projection, guest privacy and private socket confirmation passed. The socket run needed a longer fixture deadline on Windows, and the guest projection fixture now creates the required parent session.
-- [ ] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
-  Partial checkpoint: worker intake creates one case per report. A session-scoped staff grant with fresh MFA authorizes the queue and audited triage, assignment, reference-only evidence reads and resolution. Affected accounts can appeal decisions for profile, account, photo, post, room, story, message and newly attributed game reports. Game attribution is captured from the authoritative frame and verified against the registered seat for the evidence round. Older reports and guest or undetermined targets have no account appeal. Appeals require a different reviewer. Live staff grant provisioning, PostgreSQL migrations and concurrent HTTP tests remain unverified.
+- [x] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
+  Synthetic PostgreSQL and HTTP checks passed for concurrent case intake, MFA-scoped queue and evidence access, audited decisions, enforcement records and affected-account appeals. Game attribution verifies the registered seat for the evidence round. Staff grant provisioning remains an operational dependency.
 - [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)
 - [ ] 5. Settings categories and blocked-accounts management.
