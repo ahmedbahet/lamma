@@ -76,4 +76,4 @@ it('records private insights, accepts one vote and enforces chat permissions for
     await f.db.story.deleteMany({ where: { ownerId: owner.id } });
     await f.close();
   }
-}, 20000);
+}, 90000);

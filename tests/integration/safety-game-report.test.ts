@@ -86,6 +86,10 @@ it('projects a guest drawing report without using the guest session as its ident
   const guestId = randomUUIDv7(), actionId = randomUUIDv7();
   let seatId: string | undefined;
   try {
+    await f.db.session.create({
+      data: { id: guestId, tokenHash: randomUUIDv7(), deviceHash: randomUUIDv7(),
+        expiresAt: new Date(Date.now() + 600_000) },
+    });
     await f.db.gameGuest.create({ data: { id: guestId } });
     const seat = await f.db.gameRoomMember.create({ data: { roomId: f.room.id, guestId } });
     seatId = seat.id;
@@ -116,6 +120,7 @@ it('projects a guest drawing report without using the guest session as its ident
     await f.db.gameRound.deleteMany({ where: { matchId: f.match.id } });
     if (seatId) await f.db.gameRoomMember.deleteMany({ where: { id: seatId } });
     await f.db.gameGuest.deleteMany({ where: { id: guestId } });
+    await f.db.session.deleteMany({ where: { id: guestId } });
     await f.close();
   }
 }, 20000);
