@@ -8,6 +8,20 @@ import { events } from '../../packages/event-contracts/src';
 import { attach } from '../../apps/realtime/src/gateway';
 import { connect } from '../../apps/realtime/src/test-client';
 
+function waitForSocket(socket: ReturnType<typeof connect>, event: 'connect' | 'disconnect') {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off(event, onEvent);
+      reject(Error('Socket did not emit ' + event));
+    }, 15000);
+    function onEvent() {
+      clearTimeout(timer);
+      resolve();
+    }
+    socket.once(event, onEvent);
+  });
+}
+
 it('requires a session-scoped MFA grant and records a staff resolution once', async () => {
   const f = await fixture();
   try {
@@ -80,7 +94,7 @@ it('applies only specified features, detaches live calls and revokes sessions on
   try {
     const [staff, reporter, affected] = await Promise.all([f.account(), f.account(), f.account()]);
     socket = connect('http://127.0.0.1:' + port, affected.cookie);
-    await once(socket, 'connect', { signal: AbortSignal.timeout(10000) });
+    await waitForSocket(socket, 'connect');
     const room = await f.db.socialRoom.create({
       data: {
         ownerId: reporter.id, createdById: reporter.id, clientId: randomUUIDv7(),
@@ -130,7 +144,7 @@ it('applies only specified features, detaches live calls and revokes sessions on
       where: { aggregateId: call.id, eventType: events.mediaControlRequested },
     })).toBe(1);
     expect(socket.connected).toBe(true);
-    const disconnected = once(socket, 'disconnect', { signal: AbortSignal.timeout(15000) });
+    const disconnected = waitForSocket(socket, 'disconnect');
     const suspend = { op: 'resolve', outcome: 'SUSPEND', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
     expect((await staff.request(await casePath(), 'POST', suspend)).status).toBe(200);
     await disconnected;
