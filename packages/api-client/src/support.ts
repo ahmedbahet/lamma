@@ -1,5 +1,5 @@
 import {
-  deliveryLink, gameId, supportCreate, supportCreated, supportCursor, supportDetail, supportList, supportReply,
+  supportAttachmentLink, gameId, supportCreate, supportCreated, supportCursor, supportDetail, supportList, supportReply,
   moderationAppealInput, moderationDone, myModerationDecisionsView,
   type SupportCreate, type SupportReply, type ModerationAppealInput,
 } from '@lamma/validation';
@@ -16,7 +16,7 @@ export const support = {
   ticket: (id: string, cursor?: string) => call('support/tickets/' + gameId.parse(id) + cursorQuery(cursor), supportDetail),
   reply: (id: string, input: SupportReply) => call('support/tickets/' + gameId.parse(id), supportCreated, supportReply.parse(input)),
   attachment: (id: string, asset: string) => call(
-    'support/tickets/' + gameId.parse(id) + '/attachments/' + gameId.parse(asset) + '/link', deliveryLink,
+    'support/tickets/' + gameId.parse(id) + '/attachments/' + gameId.parse(asset) + '/link', supportAttachmentLink,
   ),
   decisions: (cursor?: string) => call('moderation/decisions' + cursorQuery(cursor), myModerationDecisionsView),
   appeal: (id: string, input: ModerationAppealInput) =>

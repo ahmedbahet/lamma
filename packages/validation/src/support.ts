@@ -19,6 +19,10 @@ export const supportStaffReply = supportReply.omit({ attachmentIds: true }).exte
 export type SupportStaffReply = z.infer<typeof supportStaffReply>;
 export const supportCursor = z.strictObject({ cursor: id.optional() });
 export const supportCreated = z.strictObject({ id });
+export const supportAttachmentLink = z.strictObject({
+  url: z.string().startsWith('/api/v1/support/tickets/').refine((url) => url.includes('/attachments/')),
+  expires: z.number().int(),
+});
 const ticket = z.strictObject({
   id, category, subject: z.string(), status, createdAt: z.iso.datetime(),
 });
@@ -33,8 +37,12 @@ export const supportDetail = ticket.extend({
   nextCursor: id.nullable(),
 });
 const path = { name: 'id', in: 'path', required: true, schema: z.toJSONSchema(id) };
+const assetPath = { name: 'asset', in: 'path', required: true, schema: z.toJSONSchema(id) };
 const cursor = { name: 'cursor', in: 'query', schema: z.toJSONSchema(id) };
 export const supportPaths = {
+  '/api/v1/support/tickets/{id}/attachments/{asset}/link': {
+    get: { ...operation('supportAttachmentLink', supportAttachmentLink), parameters: [path, assetPath] },
+  },
   '/api/v1/support/staff/tickets/{id}': {
     get: { ...operation('supportStaffDetail', supportDetail), parameters: [path, cursor] },
     post: { ...operation('supportStaffReply', supportCreated, supportStaffReply), parameters: [path] },

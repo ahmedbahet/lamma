@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
-import { deliveryLink, deliveryQuery, empty, gameId, supportCreate, supportCreated, supportCursor, supportDetail,
+import { supportAttachmentLink, deliveryQuery, empty, gameId, supportCreate, supportCreated, supportCursor, supportDetail,
   supportList, supportReply, supportStaffReply } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
@@ -56,7 +56,7 @@ class SupportController {
       const id = validated(gameId, req.params.id), asset = validated(gameId, req.params.asset);
       await this.sessions.repo.db.$transaction((tx) => authorizeTicketAttachment(tx, account, session, id, asset, false));
       const link = issue(this.sessions.secret!, account, asset, 'display');
-      return deliveryLink.parse({
+      return supportAttachmentLink.parse({
         ...link, url: '/api/v1/support/tickets/' + id + '/attachments/' + asset + new URL(link.url, 'http://localhost').search,
       });
     });
