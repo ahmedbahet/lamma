@@ -30,6 +30,7 @@ export class RiskService {
     return this.repo.reserve(s, {
       action,
       subjectHash,
+      accountScoped: !!s.userId && subject === s.userId,
       limit,
       windowMs,
       deviceLimit: starts ? 9 : password ? 15 : limit * 3,

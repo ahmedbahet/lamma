@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  accountRiskSignals RiskSignal[]
   ageAssurance AgeAssuranceRecord?
   datingEnrollment DatingEnrollment?
   datingProfile DatingProfile?

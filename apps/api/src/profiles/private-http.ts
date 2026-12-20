@@ -37,6 +37,7 @@ export async function respond(
       await new RiskRepository(sessions.repo.db).reserve(s, {
         action: 'profile_media_write',
         subjectHash: digest(id),
+        accountScoped: !!s.userId,
         limit: 90,
         deviceLimit: 180,
         windowMs: 60000,

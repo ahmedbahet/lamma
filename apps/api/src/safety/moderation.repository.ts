@@ -5,6 +5,7 @@ import { reportReason, type ModerationAppealInput, type ModerationMutation } fro
 import { actor } from '../profiles/profiles.repository';
 import { enforceAccount } from '../auth/moderation-enforcement.repository';
 import { nextModerationState, requireModerationAccess } from './moderation-policy';
+import type { ModerationAssist } from './moderation-assist';
 
 async function staffAccess(tx: Transaction, userId: string, sessionId: string, resourceId: string) {
   const now = new Date();
@@ -48,12 +49,14 @@ export async function moderationQueue(
   };
 }
 
-export async function moderationEvidence(tx: Transaction, userId: string, sessionId: string, caseId: string) {
+export async function moderationEvidence(
+  tx: Transaction, userId: string, sessionId: string, caseId: string, assist?: ModerationAssist,
+) {
   await staffAccess(tx, userId, sessionId, caseId);
   await tx.$queryRaw`SELECT id FROM moderation_cases WHERE id = ${caseId}::uuid FOR UPDATE`;
   const current = await tx.moderationCase.findFirst({
     where: { id: caseId, state: 'UNDER_REVIEW', assignment: { moderatorId: userId } },
-    select: { report: { select: { source: true, reason: true, evidence: { select: { subjectId: true } } } } },
+    select: { report: { select: { id: true, source: true, reason: true, evidence: { select: { subjectId: true } } } } },
   });
   if (!current) throw Error('NOT_FOUND');
   await tx.moderationAuditLog.create({
@@ -61,7 +64,27 @@ export async function moderationEvidence(tx: Transaction, userId: string, sessio
   });
   const { source, reason, evidence } = current.report;
   const category = reportReason.safeParse(reason);
-  return { source, category: category.success ? category.data : 'other', evidence };
+  const subjectId = await affectedAccount(tx, current.report.id);
+  const signals = subjectId ? await tx.riskSignal.findMany({
+    where: {
+      observedAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+      OR: [{ subjectId }, { lowUserId: subjectId }, { highUserId: subjectId }],
+    },
+    orderBy: { observedAt: 'desc' }, take: 10, select: { kind: true, sampleSize: true },
+  }) : [];
+  let advice;
+  if (assist && source === 'post' && evidence.length === 1) {
+    const post = await tx.communityPost.findUnique({
+      where: { id: evidence[0]!.subjectId }, select: { text: true, communityId: true, removedAt: true },
+    });
+    if (post && !post.removedAt && await tx.community.findFirst({
+      where: { id: post.communityId, visibility: 'PUBLIC' }, select: { id: true },
+    })) advice = await assist.suggest(post.text);
+  }
+  return {
+    source, category: category.success ? category.data : 'other', evidence,
+    ...(signals.length && { signals }), ...(advice && { advice }),
+  };
 }
 
 async function affectedAccount(tx: Transaction, reportId: string) {

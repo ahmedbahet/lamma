@@ -12,6 +12,7 @@ import { actor as profileActor, readProfile } from '../profiles/profiles.reposit
 import { access } from '../profiles/profiles.policy';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { enqueueReport } from '../safety/reports.repository';
+import { recordAccountSignal } from '../safety/risk-signals.repository';
 
 async function pairLock(tx: Transaction, a: string, b: string) {
   const { lowId, highId } = pair(a, b);
@@ -346,7 +347,8 @@ export async function createPost(
   input: CommunityPostCreate,
 ) {
   await keyLock(tx, 'community-post:' + actorId + ':' + input.requestId);
-  requireMember(await context(tx, actorId, id, true));
+  const membership = await context(tx, actorId, id, true);
+  requireMember(membership);
   const previous = await tx.communityPost.findUnique({
     where: { authorId_requestId: { authorId: actorId, requestId: input.requestId } },
   });
@@ -388,6 +390,18 @@ export async function createPost(
       payload,
     },
   });
+  if (membership.community.visibility === 'PUBLIC' && input.kind === 'TEXT' && input.text.trim()) {
+    const copies = await tx.communityPost.findMany({
+      where: {
+        communityId: id, authorId: actorId, text: input.text, kind: 'TEXT', removedAt: null,
+        createdAt: { gte: new Date(post.createdAt.getTime() - 60 * 60 * 1000) },
+      },
+      select: { id: true },
+      take: 3,
+    });
+    if (copies.length === 3)
+      await recordAccountSignal(tx, actorId, 'DUPLICATE_PUBLIC_CONTENT', copies.length);
+  }
   return { ok: true as const, id: post.id };
 }
 export async function interact(

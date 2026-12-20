@@ -34,6 +34,11 @@ export const moderationQueueView = z.strictObject({
 export const moderationEvidenceView = z.strictObject({
   source: z.string(), category: reportReason,
   evidence: z.array(z.strictObject({ subjectId: id })),
+  signals: z.array(z.strictObject({ kind: z.string(), sampleSize: z.int().positive() })).max(10).optional(),
+  advice: z.strictObject({
+    languageContext: z.enum(['arabic', 'franco_arabic', 'mixed', 'undetermined']),
+    requiresHumanReview: z.literal(true),
+  }).optional(),
 });
 export const moderationAppealInput = z.strictObject({
   requestId: id, reason: z.string().trim().min(1).max(1000),

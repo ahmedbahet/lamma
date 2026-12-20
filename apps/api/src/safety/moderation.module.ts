@@ -6,6 +6,7 @@ import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { appealModerationDecision, moderationEvidence, moderationQueue, mutateModerationCase,
   myModerationDecisions } from './moderation.repository';
+import { mockModerationAssist } from './moderation-assist';
 
 @Controller('moderation/cases')
 class ModerationController {
@@ -26,8 +27,9 @@ class ModerationController {
     return respond(this.sessions, req, res, async (userId, _, sessionId) => {
       validated(empty, req.query);
       const id = validated(gameId, req.params.id);
+      const assist = this.sessions.config.NODE_ENV === 'production' ? undefined : mockModerationAssist;
       return moderationEvidenceView.parse(await this.sessions.repo.db.$transaction(
-        (tx) => moderationEvidence(tx, userId, sessionId, id),
+        (tx) => moderationEvidence(tx, userId, sessionId, id, assist),
       ));
     });
   }
