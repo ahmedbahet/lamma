@@ -84,11 +84,14 @@ test('Arabic login offers an appeal while a suspended account stays signed out',
   const copy = supportCopy['ar-EG'];
   const { t } = load('ar-EG');
   let reportId: string | undefined;
+  let reporterId: string | undefined;
   try {
+    const reporter = await f.db.user.create({ data: { state: 'ACTIVE' }, select: { id: true } });
+    reporterId = reporter.id;
     const phone = '+1999' + String(BigInt('0x' + randomUUIDv7().slice(-12)) % 10000000000n).padStart(10, '0');
     await f.db.authIdentity.create({ data: { userId: f.userId, kind: 'phone', value: phone, verifiedAt: new Date() } });
     const report = await f.db.safetyReport.create({
-      data: { source: 'profile', sourceKey: randomUUIDv7(), reason: 'harassment' },
+      data: { reporterId, source: 'profile', sourceKey: randomUUIDv7(), reason: 'harassment' },
     });
     reportId = report.id;
     const moderationCase = await f.db.moderationCase.create({
@@ -116,6 +119,7 @@ test('Arabic login offers an appeal while a suspended account stays signed out',
     expect(await f.db.session.count({ where: { userId: f.userId, revokedAt: null } })).toBe(0);
   } finally {
     if (reportId) await f.db.safetyReport.deleteMany({ where: { id: reportId } });
+    if (reporterId) await f.db.user.deleteMany({ where: { id: reporterId } });
     await f.cleanup();
   }
 });

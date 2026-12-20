@@ -30,6 +30,9 @@ export default {
       'chats',
       'stories',
       'home',
+      'settings',
+      'support',
+      'moderation',
     ].map((name) => ({
       source: '/api/v1/' + name + '/:path*',
       destination: api + '/api/v1/' + name + '/:path*',

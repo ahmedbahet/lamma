@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 and follow-up focused on enforcement and privacy. Consolidated browser verification exposed missing Next API rewrites and an invalid suspended-appeal fixture.
+P19 — IN_PROGRESS. Both sessions' browser journeys passed after the routing and reporter fixture fixes. Live playback and the remaining privacy work are open.
 
 - [x] 1. Reports from every surface with categories, reports and report evidence.
   Local Compose migrations, direct report authorization, historical backfill, story and game projection, guest privacy and private socket confirmation passed. The socket run needed a longer fixture deadline on Windows, and the guest projection fixture now creates the required parent session.
@@ -54,6 +54,8 @@ P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 and follow
 Session 1 verification used the isolated Compose environment in [Architecture](ARCHITECTURE.md). All 70 migrations and 13 focused PostgreSQL, Redis, HTTP, socket and MinIO integration cases passed after targeted fixture and attachment fixes. The command `pnpm exec playwright test tests/e2e/p19-session1.spec.ts --project=chromium --reporter=dot` could not start the Windows servers in the sandbox (`uv_os_get_passwd ENOMEM`). A retry outside the sandbox reached the backend health endpoints, but the web server on port 3000 exceeded Playwright's 120-second startup deadline. The browser journey did not run, and live device selection remains unverified. Staff MFA grants and support assignments require approved operational provisioning.
 
 After direct approval, Next returned HTTP 200 on loopback and all 78 migrations applied to a disposable PostgreSQL database. The consolidated Chromium run of `tests/e2e/p19-session1.spec.ts` and `tests/e2e/p19-session2.spec.ts` used one worker and recorded 0 passed, 3 failed, 0 skipped. Settings could not load the friend-request control and privacy timed out before export. On port 3000, the settings, privacy, support and moderation API probes returned 404. The same unauthenticated requests reached Nest on port 4000 and returned 403. The Next rewrite list omits `settings`, `support` and `moderation`. The suspended-appeal case stopped before navigation because its synthetic report fixture omitted the actor required by `safety_report_actor_check`. Live participant playback remains unverified.
+
+The follow-up added Next API rewrites for settings, support and moderation and a separate active synthetic reporter with scoped cleanup. Authorization checks and browser assertions are unchanged. Scoped ESLint and TypeScript passed. On Node 24 with loopback services, mock providers, 78 migrations in a fresh database and isolated Redis slots, both P19 Chromium files together passed 3/3 with one worker (0 failed, 0 skipped). This covered preference persistence, support tickets, export and deletion confirmation, and a signed-out suspension appeal. A separate LiveKit check timed out creating a room. After the suites exited, LiveKit health returned 200 and room creation succeeded, but the listener timed out during signaling before playback. Verify local browser signaling and repeat the synthetic audio removal check before claiming playback stops.
 
 ## P18 completed steps
 
