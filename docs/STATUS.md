@@ -34,7 +34,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Current phase
 
-P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 and follow-up focused on enforcement and privacy. Consolidated browser verification is blocked at local web startup approval.
+P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 and follow-up focused on enforcement and privacy. Consolidated browser verification exposed missing Next API rewrites and an invalid suspended-appeal fixture.
 
 - [x] 1. Reports from every surface with categories, reports and report evidence.
   Local Compose migrations, direct report authorization, historical backfill, story and game projection, guest privacy and private socket confirmation passed. The socket run needed a longer fixture deadline on Windows, and the guest projection fixture now creates the required parent session.
@@ -53,7 +53,7 @@ P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 and follow
 
 Session 1 verification used the isolated Compose environment in [Architecture](ARCHITECTURE.md). All 70 migrations and 13 focused PostgreSQL, Redis, HTTP, socket and MinIO integration cases passed after targeted fixture and attachment fixes. The command `pnpm exec playwright test tests/e2e/p19-session1.spec.ts --project=chromium --reporter=dot` could not start the Windows servers in the sandbox (`uv_os_get_passwd ENOMEM`). A retry outside the sandbox reached the backend health endpoints, but the web server on port 3000 exceeded Playwright's 120-second startup deadline. The browser journey did not run, and live device selection remains unverified. Staff MFA grants and support assignments require approved operational provisioning.
 
-The consolidated browser set is `tests/e2e/p19-session1.spec.ts` and `tests/e2e/p19-session2.spec.ts`. The retry preflight verified Node 24.24.0, loopback endpoints and reachable Compose dependency ports. Automatic approval review rejected the loopback readiness launch `pnpm --filter @lamma/web dev` before it started. It did not accept the relayed owner approval as superseding the earlier browser deferral. Results remain 0 passed, 0 failed, 3 unrun. Live participant playback remains unverified.
+After direct approval, Next returned HTTP 200 on loopback and all 78 migrations applied to a disposable PostgreSQL database. The consolidated Chromium run of `tests/e2e/p19-session1.spec.ts` and `tests/e2e/p19-session2.spec.ts` used one worker and recorded 0 passed, 3 failed, 0 skipped. Settings could not load the friend-request control and privacy timed out before export. On port 3000, the settings, privacy, support and moderation API probes returned 404. The same unauthenticated requests reached Nest on port 4000 and returned 403. The Next rewrite list omits `settings`, `support` and `moderation`. The suspended-appeal case stopped before navigation because its synthetic report fixture omitted the actor required by `safety_report_actor_check`. Live participant playback remains unverified.
 
 ## P18 completed steps
 
