@@ -3,6 +3,7 @@ import type { database, Transaction } from '@lamma/database';
 import { mediaLimits } from '@lamma/config/media-limits';
 import { storage } from '@lamma/config/storage';
 import { log } from '@lamma/observability';
+import { events } from '@lamma/event-contracts';
 
 type DB = ReturnType<typeof database>;
 type Store = Pick<ReturnType<typeof storage>, 'list' | 'remove'>;
@@ -45,12 +46,37 @@ async function eraseAccountData(tx: Transaction, id: string, now: Date) {
   await tx.securityEvent.deleteMany({ where: userId });
   await tx.userProfile.deleteMany({ where: userId });
   await tx.userInteractionSettings.deleteMany({ where: userId });
+  await tx.feedPreference.deleteMany({ where: userId });
+  await tx.activityHide.deleteMany({ where: userId });
+  await tx.activityFeedback.deleteMany({ where: userId });
+  await tx.activityComment.deleteMany({ where: userId });
+  await tx.activityEvent.deleteMany({ where: { actorId: id } });
   await tx.pushSubscription.deleteMany({ where: userId });
   await tx.notificationPreference.deleteMany({ where: userId });
   await tx.notification.deleteMany({ where: { OR: [userId, { actorId: id }] } });
   await tx.userEvent.deleteMany({ where: userId });
   await tx.dataExportRequest.deleteMany({ where: userId });
   await tx.riskSignal.deleteMany({ where: { OR: [{ subjectId: id }, { lowUserId: id }, { highUserId: id }] } });
+  await tx.timedFeatureRestriction.deleteMany({ where: userId });
+  await tx.ageAssuranceRecord.deleteMany({ where: userId });
+  await tx.datingProfile.deleteMany({ where: userId });
+  await tx.datingEnrollment.deleteMany({ where: userId });
+  await tx.datingInteractionIntent.deleteMany({ where: { actorId: id } });
+  await tx.datingInteraction.deleteMany({ where: { OR: [{ actorId: id }, { targetId: id }] } });
+  await tx.secretCrushIntent.deleteMany({ where: { actorId: id } });
+  await tx.secretCrush.deleteMany({ where: { OR: [{ actorId: id }, { targetId: id }] } });
+  await tx.datingMatchNotice.deleteMany({ where: userId });
+  await tx.compatibilityAnswer.deleteMany({ where: userId });
+  await tx.blindDateParticipant.deleteMany({ where: userId });
+  await tx.userBlock.deleteMany({ where: { OR: [{ ownerId: id }, { targetId: id }] } });
+  await tx.userMute.deleteMany({ where: { OR: [{ ownerId: id }, { targetId: id }] } });
+  await tx.friendship.deleteMany({ where: { OR: [{ lowId: id }, { highId: id }] } });
+  await tx.friendRequest.deleteMany({ where: { OR: [{ senderId: id }, { recipientId: id }] } });
+  await tx.closeFriend.deleteMany({ where: { OR: [{ ownerId: id }, { friendId: id }] } });
+  await tx.storyView.deleteMany({ where: userId });
+  await tx.storyReaction.deleteMany({ where: userId });
+  await tx.storyPollVote.deleteMany({ where: userId });
+  await tx.storyPublication.deleteMany({ where: { ownerId: id } });
   await tx.story.deleteMany({ where: { ownerId: id } });
   await tx.message.updateMany({
     where: { senderId: id },
@@ -63,7 +89,26 @@ async function eraseAccountData(tx: Transaction, id: string, now: Date) {
     where: { authorId: id }, data: { text: '', payload: {}, removedAt: now },
   });
   await tx.communityComment.deleteMany({ where: { authorId: id } });
-  await tx.outboxEvent.deleteMany({ where: { aggregateId: id, receipt: null } });
+  await tx.communityReaction.deleteMany({ where: userId });
+  await tx.communityVote.deleteMany({ where: userId });
+  await tx.supportTicket.deleteMany({ where: { ownerId: id } });
+  await tx.supportTicketMessage.updateMany({ where: { authorId: id }, data: { authorId: null } });
+  await tx.mockPaymentReceipt.deleteMany({ where: { order: userId } });
+  await tx.subscription.deleteMany({ where: userId });
+  await tx.appeal.deleteMany({ where: { appellantId: id } });
+  await tx.moderationDecision.updateMany({ where: { subjectUserId: id }, data: { subjectUserId: null } });
+  await tx.safetyReport.deleteMany({ where: { reporterId: id } });
+  await tx.directSafetyReport.deleteMany({ where: { reporterId: id } });
+  await tx.outboxEvent.deleteMany({
+    where: { receipt: null, OR: [
+      { aggregateId: id },
+      {
+        publishedAt: null,
+        eventType: { in: [events.chatChanged, events.notificationRequested] },
+        payload: { path: ['actorId'], equals: id },
+      },
+    ] },
+  });
   await tx.user.update({ where: { id }, data: { state: 'DELETED', restrictedFeatures: [] } });
 }
 
@@ -71,12 +116,17 @@ export async function processPrivacyErasure(
   db: DB, store: Store, cache: Cache, now = new Date(), forRequestId: string | null = null,
 ) {
   if (process.env.NODE_ENV === 'production') return false;
+  const expiredUpload = new Date(now.getTime() - (mediaLimits.uploadGrantSeconds + 1) * 1000);
   return db.$transaction(async (tx) => {
     const [request] = await tx.$queryRaw<{ id: string; userId: string }[]>`
       SELECT r.id, r.user_id AS "userId" FROM account_deletion_requests r
       JOIN users u ON u.id = r.user_id
       WHERE r.erased_at IS NULL AND r.erase_at <= ${now} AND u.state = 'DELETION_PENDING'
         AND (${forRequestId}::uuid IS NULL OR r.id = ${forRequestId}::uuid)
+        AND NOT EXISTS (
+          SELECT 1 FROM media_assets a WHERE a.owner_id = r.user_id
+            AND (a.state = 'PROCESSING' OR (a.state = 'UPLOAD_PENDING' AND a.updated_at >= ${expiredUpload}))
+        )
       ORDER BY r.erase_at, r.id LIMIT 1 FOR UPDATE OF r, u SKIP LOCKED
     `;
     if (!request) return false;

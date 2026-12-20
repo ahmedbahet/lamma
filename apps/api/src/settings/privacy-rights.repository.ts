@@ -3,6 +3,7 @@ import { randomUUIDv7 } from 'node:crypto';
 import { disconnectAccountCalls } from '../calls/calls.repository';
 import { disconnectAccountRooms } from '../social-rooms/social-rooms.repository';
 import { PasswordService } from '../auth/password.service';
+import { changeRenewal } from '../payments/subscriptions.repository';
 
 type DB = ReturnType<typeof database>;
 const exportLifetime = 24 * 60 * 60 * 1000;
@@ -45,15 +46,18 @@ export async function myDataExport(db: DB, userId: string) {
 }
 
 export async function beginAccountDeletion(tx: Transaction, userId: string, now = new Date()) {
+  const requestId = randomUUIDv7();
   await tx.$executeRaw`
     INSERT INTO account_deletion_requests (id, user_id, requested_at, erase_at)
     VALUES (
-      ${randomUUIDv7()}::uuid, ${userId}::uuid, ${now},
+      ${requestId}::uuid, ${userId}::uuid, ${now},
       ((${now}::timestamptz AT TIME ZONE 'UTC') + INTERVAL '6 months') AT TIME ZONE 'UTC'
     )
   `;
   await tx.user.update({ where: { id: userId }, data: { state: 'DELETION_PENDING', restrictedFeatures: [] } });
   await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
+  const subscription = await tx.subscription.findUnique({ where: { userId }, select: { canceledAt: true } });
+  if (subscription && !subscription.canceledAt) await changeRenewal(tx, userId, { enabled: false, requestId });
   await tx.dataExportRequest.deleteMany({ where: { userId } });
   await disconnectAccountCalls(tx, userId, now);
   await disconnectAccountRooms(tx, userId, now, false);

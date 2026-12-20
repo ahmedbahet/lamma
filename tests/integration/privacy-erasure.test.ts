@@ -4,6 +4,7 @@ import { storage } from '../../packages/config/src/storage';
 import { Redis } from '../../apps/game-runtime/src/cache';
 import { PasswordService } from '../../apps/api/src/auth/password.service';
 import { processPrivacyErasure } from '../../apps/worker/src/privacy-erasure';
+import { events } from '../../packages/event-contracts/src';
 import { fixture } from './profile-fixture';
 
 it('erases only the due confirmed fixture across the database, storage, cache and search', async () => {
@@ -18,12 +19,29 @@ it('erases only the due confirmed fixture across the database, storage, cache an
   const objects: string[] = [];
   let ownerId: string | undefined;
   let requestId: string | undefined;
+  let reminderId: string | undefined;
   try {
     const [owner, staff] = await Promise.all([f.account(), f.account()]);
     ownerId = owner.id;
     const password = 'Synthetic ' + randomUUIDv7();
     const hash = await new PasswordService({ contains: async () => false }).hash(password);
     await f.db.passwordCredential.create({ data: { userId: owner.id, hash } });
+    await f.db.subscription.create({ data: { userId: owner.id, plan: 'plus_monthly' } });
+    await f.db.datingProfile.create({
+      data: { userId: owner.id, biography: 'Synthetic biography', gender: 'man', region: 'Cairo', language: 'ar-EG' },
+    });
+    await f.db.feedPreference.create({ data: { userId: owner.id, mode: 'chronological' } });
+    const ticket = await f.db.supportTicket.create({
+      data: { ownerId: owner.id, requestId: randomUUIDv7(), category: 'ACCOUNT', subject: 'Synthetic ticket' },
+    });
+    const reminder = await f.db.outboxEvent.create({
+      data: {
+        eventType: events.notificationRequested, aggregateId: staff.id, schemaVersion: 1,
+        correlationId: randomUUIDv7(),
+        payload: { actorId: owner.id, category: 'messaging', expiresAt: new Date(Date.now() + 60000).toISOString() },
+      },
+    });
+    reminderId = reminder.id;
     const asset = await f.db.mediaAsset.create({
       data: { ownerId: owner.id, key: randomUUIDv7(), bytes: 3, state: 'READY',
         photo: { create: { slot: 1 } } },
@@ -34,6 +52,9 @@ it('erases only the due confirmed fixture across the database, storage, cache an
     await cache.zadd('presence:expiry', Date.now() + 30000, owner.id);
     const deletionPath = 'settings/privacy-rights/deletion';
     expect((await owner.request(deletionPath, 'POST', { password, confirmed: true })).status).toBe(200);
+    expect(await f.db.subscription.findUnique({ where: { userId: owner.id } })).toMatchObject({
+      canceledAt: expect.any(Date),
+    });
     const request = await f.db.accountDeletionRequest.findUniqueOrThrow({ where: { userId: owner.id } });
     requestId = request.id;
     const sixMonths = await f.db.$queryRaw<{ due: Date }[]>`
@@ -58,6 +79,11 @@ it('erases only the due confirmed fixture across the database, storage, cache an
     expect(await f.db.userProfile.count({ where: { userId: owner.id } })).toBe(0);
     expect(await f.db.passwordCredential.count({ where: { userId: owner.id } })).toBe(0);
     expect(await f.db.mediaAsset.count({ where: { id: asset.id } })).toBe(0);
+    expect(await f.db.datingProfile.count({ where: { userId: owner.id } })).toBe(0);
+    expect(await f.db.feedPreference.count({ where: { userId: owner.id } })).toBe(0);
+    expect(await f.db.supportTicket.count({ where: { id: ticket.id } })).toBe(0);
+    expect(await f.db.subscription.count({ where: { userId: owner.id } })).toBe(0);
+    expect(await f.db.outboxEvent.count({ where: { id: reminder.id } })).toBe(0);
     for (const key of objects) expect(await store.list(key)).not.toContain(key);
     expect(await cache.exists('presence:user:' + owner.id)).toBe(0);
     expect(await cache.zscore('presence:expiry', owner.id)).toBeNull();
@@ -74,6 +100,7 @@ it('erases only the due confirmed fixture across the database, storage, cache an
       await f.db.passwordCredential.deleteMany({ where: { userId: ownerId } });
     }
     if (requestId) await f.db.auditLog.deleteMany({ where: { resourceId: requestId } });
+    if (reminderId) await f.db.outboxEvent.deleteMany({ where: { id: reminderId } });
     cache.disconnect();
     await f.close();
   }
