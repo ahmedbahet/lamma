@@ -10,6 +10,7 @@ import { sections, type SettingsSection as Section } from './sections';
 import { AccountControls } from './account-controls';
 import { MessageControls } from './message-controls';
 import { InteractionControls } from './interaction-controls';
+import { DeviceControls } from './device-controls';
 type CopyKey = keyof typeof settingsCopy.en;
 const destinations: Partial<Record<Section, readonly (readonly [string, CopyKey])[]>> = {
   account: [['/profile/edit', 'editProfile']],
@@ -54,6 +55,8 @@ export function SettingsPage({ section, dating = false, calls = false, rooms = f
       {section === 'messages' && <MessageControls />}
       {(section === 'friends' || section === 'messages' || (section === 'calls' && calls) ||
         (section === 'rooms' && rooms)) && <InteractionControls screen={section} />}
+      {section === 'calls' && calls && <DeviceControls scope="call" />}
+      {section === 'rooms' && rooms && <DeviceControls scope="room" />}
       {section === 'appearance' && prefs && <label>
         {c.appearance}
         <select className="min-h-11" value={prefs.mode} onChange={(event) => prefs.setTheme(event.target.value)}>

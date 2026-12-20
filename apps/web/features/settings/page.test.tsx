@@ -39,6 +39,13 @@ it('locates existing conversation and presence controls under message settings',
   expect(markup).toContain('/chats/requests');
 });
 
+it('shows device controls only for enabled call and voice-room features', () => {
+  const label = settingsCopy['ar-EG'].listDevices;
+  expect(renderToStaticMarkup(<SettingsPage section="calls" />)).not.toContain(label);
+  expect(renderToStaticMarkup(<SettingsPage section="calls" calls />)).toContain(label);
+  expect(renderToStaticMarkup(<SettingsPage section="rooms" rooms />)).toContain(label);
+});
+
 it('reflects the saved data and accessibility settings', () => {
   const render = (section: 'data-saver' | 'accessibility') => renderToStaticMarkup(
     <ShellPreferences.Provider value={{

@@ -25,6 +25,9 @@ const en = {
   invitationPolicy: 'Who can invite you to a voice room',
   shareReadReceipts: 'Allow read receipts in conversations where you enabled them',
   ANYONE: 'Anyone already allowed', FRIENDS: 'Friends only', MUTUAL_FRIENDS: 'People with a mutual friend', NONE: 'Nobody',
+  mediaDevices: 'Device preferences', listDevices: 'Show available devices', defaultDevice: 'Browser default',
+  deviceUnavailable: 'Saved device is unavailable', noDevices: 'No devices are visible to this browser yet.',
+  deviceSaved: 'Device preference saved on this browser.',
 };
 const ar: Record<keyof typeof en, string> = {
   title: 'الإعدادات', account: 'الحساب', security: 'الأمان', profile: 'الملف الشخصي', gallery: 'الصور',
@@ -53,5 +56,8 @@ const ar: Record<keyof typeof en, string> = {
   invitationPolicy: 'مين يقدر يعزمك للمة صوتية',
   shareReadReceipts: 'السماح بإشعار القراءة في المحادثات اللي فعّلته فيها',
   ANYONE: 'أي حد مسموح له أصلاً', FRIENDS: 'الأصدقاء بس', MUTUAL_FRIENDS: 'الناس اللي بينكم صديق مشترك', NONE: 'محدش',
+  mediaDevices: 'تفضيلات الأجهزة', listDevices: 'عرض الأجهزة المتاحة', defaultDevice: 'الإعداد الافتراضي للمتصفح',
+  deviceUnavailable: 'الجهاز المحفوظ مش متاح', noDevices: 'المتصفح مش شايف أي أجهزة لسه.',
+  deviceSaved: 'اتحفظ اختيار الجهاز على المتصفح ده.',
 };
 export const settingsCopy = { 'ar-EG': ar, en };
