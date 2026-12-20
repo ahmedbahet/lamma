@@ -4,6 +4,7 @@ import { mediaLimits } from '@lamma/config/media-limits';
 import { storage } from '@lamma/config/storage';
 import { log } from '@lamma/observability';
 import { events } from '@lamma/event-contracts';
+import { minimizeDevelopmentBilling } from '@lamma/api/payments';
 
 type DB = ReturnType<typeof database>;
 type Store = Pick<ReturnType<typeof storage>, 'list' | 'remove'>;
@@ -93,8 +94,6 @@ async function eraseAccountData(tx: Transaction, id: string, now: Date) {
   await tx.communityVote.deleteMany({ where: userId });
   await tx.supportTicket.deleteMany({ where: { ownerId: id } });
   await tx.supportTicketMessage.updateMany({ where: { authorId: id }, data: { authorId: null } });
-  await tx.mockPaymentReceipt.deleteMany({ where: { order: userId } });
-  await tx.subscription.deleteMany({ where: userId });
   await tx.appeal.deleteMany({ where: { appellantId: id } });
   await tx.moderationDecision.updateMany({ where: { subjectUserId: id }, data: { subjectUserId: null } });
   await tx.safetyReport.deleteMany({ where: { reporterId: id } });
@@ -131,7 +130,10 @@ export async function processPrivacyErasure(
     `;
     if (!request) return false;
     const { userId } = request;
+    if (await tx.paymentAttempt.count({ where: { order: { userId }, provider: { not: 'mock' } } }))
+      throw Error('DENIED');
     if (!(await eraseMedia(tx, store, userId, now))) return false;
+    await minimizeDevelopmentBilling(tx, userId);
     const removed = await cache.multi().del('presence:user:' + userId).zrem('presence:expiry', userId).exec();
     if (!removed || removed.some(([error]) => error)) throw Error('UNAVAILABLE');
     await eraseAccountData(tx, userId, now);

@@ -45,7 +45,10 @@ function orderView(row: OrderView) {
 }
 
 export async function findOwnedOrder(tx: Transaction, userId: string, id: string) {
-  const row = await tx.order.findUnique({ where: { id, userId }, include: orderDetails });
+  const row = await tx.order.findUnique({
+    where: { id, userId, ...(process.env.NODE_ENV !== 'production' && { user: { state: { in: ['ACTIVE', 'RESTRICTED'] } } }) },
+    include: orderDetails,
+  });
   if (!row || !ownsResource(userId, row.userId)) throw Error('NOT_FOUND');
   return row;
 }
