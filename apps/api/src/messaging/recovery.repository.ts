@@ -37,6 +37,7 @@ export async function recoverMessages(
     where: {
       conversationId,
       sequence: { gte: floor, gt: ascending ? since : undefined, lt: before },
+      sender: { state: { notIn: ['DELETION_PENDING', 'DELETED'] } },
     },
     take: limit + 1,
     orderBy: { sequence: ascending ? 'asc' : 'desc' },
@@ -57,7 +58,10 @@ export async function recoverMessages(
         },
         select: { userId: true, hiddenAt: true, deliveredAt: true },
       },
-      replyTo: { select: { id: true, sequence: true, senderId: true, receipts: visibility } },
+      replyTo: { select: {
+        id: true, sequence: true, senderId: true, receipts: visibility,
+        sender: { select: { state: true } },
+      } },
       reactions: {
         where: { userId: { in: [...eligible.keys()] } },
         select: { userId: true, emoji: true },
@@ -109,7 +113,8 @@ export async function recoverMessages(
               }
             : undefined,
         replyToId:
-          row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length
+          row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length &&
+          row.replyTo.sender.state !== 'DELETION_PENDING' && row.replyTo.sender.state !== 'DELETED'
             ? row.replyTo.id
             : null,
         createdAt: row.createdAt.toISOString(),

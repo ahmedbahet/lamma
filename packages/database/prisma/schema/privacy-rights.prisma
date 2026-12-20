@@ -16,6 +16,10 @@ model AccountDeletionRequest {
   userId      String   @unique @map("user_id") @db.Uuid
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   requestedAt DateTime @default(now()) @map("requested_at") @db.Timestamptz(3)
+  eraseAt     DateTime @map("erase_at") @db.Timestamptz(3)
+  erasedAt    DateTime? @map("erased_at") @db.Timestamptz(3)
+  expeditedAt DateTime? @map("expedited_at") @db.Timestamptz(3)
+  expeditedBy String? @map("expedited_by") @db.Uuid
 
   @@map("account_deletion_requests")
 }

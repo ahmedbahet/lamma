@@ -1,4 +1,5 @@
 import type { database, Transaction } from '@lamma/database';
+import { randomUUIDv7 } from 'node:crypto';
 import { disconnectAccountCalls } from '../calls/calls.repository';
 import { disconnectAccountRooms } from '../social-rooms/social-rooms.repository';
 import { PasswordService } from '../auth/password.service';
@@ -44,12 +45,42 @@ export async function myDataExport(db: DB, userId: string) {
 }
 
 export async function beginAccountDeletion(tx: Transaction, userId: string, now = new Date()) {
-  await tx.accountDeletionRequest.create({ data: { userId } });
+  await tx.$executeRaw`
+    INSERT INTO account_deletion_requests (id, user_id, requested_at, erase_at)
+    VALUES (
+      ${randomUUIDv7()}::uuid, ${userId}::uuid, ${now},
+      ((${now}::timestamptz AT TIME ZONE 'UTC') + INTERVAL '6 months') AT TIME ZONE 'UTC'
+    )
+  `;
   await tx.user.update({ where: { id: userId }, data: { state: 'DELETION_PENDING', restrictedFeatures: [] } });
   await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
   await tx.dataExportRequest.deleteMany({ where: { userId } });
   await disconnectAccountCalls(tx, userId, now);
   await disconnectAccountRooms(tx, userId, now, false);
+}
+
+export async function expediteAccountDeletion(
+  tx: Transaction, requestId: string, adminId: string, sessionId: string, now = new Date(),
+) {
+  const grant = await tx.moderationReviewGrant.findFirst({
+    where: {
+      sessionId, role: 'admin', mfaAt: { gte: new Date(now.getTime() - 600000), lte: now },
+      session: { userId: adminId, revokedAt: null, expiresAt: { gt: now }, user: { state: 'ACTIVE' } },
+    },
+    select: { sessionId: true },
+  });
+  if (!grant) throw Error('DENIED');
+  const request = await tx.accountDeletionRequest.findUnique({ where: { id: requestId }, select: { id: true } });
+  if (!request) throw Error('NOT_FOUND');
+  const expedited = await tx.accountDeletionRequest.updateMany({
+    where: { id: requestId, erasedAt: null, eraseAt: { gt: now }, user: { state: 'DELETION_PENDING' } },
+    data: { eraseAt: now, expeditedAt: now, expeditedBy: adminId },
+  });
+  if (expedited.count) {
+    await tx.auditLog.create({
+      data: { actorId: adminId, action: 'privacy.erasure_expedited', resourceId: requestId, occurredAt: now },
+    });
+  }
 }
 
 export async function acceptPublishedPolicy(tx: Transaction, userId: string, document: string, version: string) {

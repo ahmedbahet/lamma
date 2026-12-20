@@ -14,6 +14,7 @@ export function visibleHistory(
     sequence: { gte: member.joinedSequence, lt: before },
     deletedAt: null,
     senderId: { notIn: [...blocked] },
+    sender: { state: { notIn: ['DELETION_PENDING' as const, 'DELETED' as const] } },
     receipts: { none: { userId, hiddenAt: { not: null } } },
   };
 }

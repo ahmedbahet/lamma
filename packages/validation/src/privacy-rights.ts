@@ -20,6 +20,12 @@ export const privacyRightsPaths = {
   '/api/v1/settings/privacy-rights/deletion': {
     post: operation('requestAccountDeletion', privacyRequestDone, requestAccountDeletion),
   },
+  '/api/v1/settings/privacy-rights/deletion/{id}/expedite': {
+    post: {
+      ...operation('expediteAccountDeletion', privacyRequestDone, z.strictObject({})),
+      parameters: [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(z.uuidv7()) }],
+    },
+  },
   '/api/v1/settings/privacy-rights/policy-acceptances': {
     post: operation('acceptPolicyVersion', privacyRequestDone, acceptPolicyVersion),
   },

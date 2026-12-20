@@ -1,11 +1,11 @@
 import { Controller, Get, Inject, Post, Req, Res } from '@nestjs/common';
 import {
-  acceptPolicyVersion, dataExportView, empty, requestAccountDeletion, requestDataExport,
+  acceptPolicyVersion, dataExportView, empty, gameId, requestAccountDeletion, requestDataExport,
 } from '@lamma/validation';
 import { SessionService } from '../auth/session.service';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import {
-  acceptPublishedPolicy, beginAccountDeletion, myDataExport, queueDataExport, requireReauthentication,
+  acceptPublishedPolicy, beginAccountDeletion, expediteAccountDeletion, myDataExport, queueDataExport, requireReauthentication,
 } from './privacy-rights.repository';
 
 @Controller('settings/privacy-rights')
@@ -48,6 +48,18 @@ export class PrivacyRightsController {
       validated(empty, req.query);
       const { document, version } = validated(acceptPolicyVersion, req.body);
       await this.sessions.repo.db.$transaction((tx) => acceptPublishedPolicy(tx, id, document, version));
+      return { ok: true };
+    });
+  }
+
+  @Post('deletion/:id/expedite')
+  expedite(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (id, _, sessionId) => {
+      validated(empty, req.query);
+      validated(empty, req.body);
+      if (this.sessions.config.NODE_ENV === 'production') throw Error('DENIED');
+      const requestId = validated(gameId, req.params.id);
+      await this.sessions.repo.db.$transaction((tx) => expediteAccountDeletion(tx, requestId, id, sessionId));
       return { ok: true };
     });
   }
