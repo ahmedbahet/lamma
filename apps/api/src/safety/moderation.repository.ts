@@ -3,6 +3,7 @@ import { randomUUIDv7 } from 'node:crypto';
 import type { Transaction } from '@lamma/database';
 import { reportReason, type ModerationAppealInput, type ModerationMutation } from '@lamma/validation';
 import { actor } from '../profiles/profiles.repository';
+import { enforceAccount } from '../auth/moderation-enforcement.repository';
 import { nextModerationState, requireModerationAccess } from './moderation-policy';
 
 async function staffAccess(tx: Transaction, userId: string, sessionId: string, resourceId: string) {
@@ -88,6 +89,28 @@ async function affectedAccount(tx: Transaction, reportId: string) {
       return affectedGameAccount(tx, report.source, report.sourceKey, id);
     default:
       return null;
+  }
+}
+
+async function removeReportedContent(tx: Transaction, reportId: string, now: Date) {
+  const report = await tx.safetyReport.findUniqueOrThrow({
+    where: { id: reportId }, select: { source: true, evidence: { select: { subjectId: true } } },
+  });
+  const [evidence] = report.evidence;
+  if (!evidence || report.evidence.length !== 1) throw Error('CONFLICT');
+  const id = evidence.subjectId;
+  if (report.source === 'story') {
+    await tx.story.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: now } });
+  } else if (report.source === 'post') {
+    await tx.communityPost.updateMany({ where: { id, removedAt: null }, data: { removedAt: now } });
+  } else if (report.source === 'photo') {
+    await tx.mediaAsset.updateMany({
+      where: { id, photo: { isNot: null }, state: { not: 'DELETED' } },
+      data: { state: 'DELETED', purgedAt: null },
+    });
+    await tx.userPhoto.deleteMany({ where: { assetId: id } });
+  } else {
+    throw Error('CONFLICT');
   }
 }
 
@@ -194,6 +217,11 @@ export async function mutateModerationCase(
   }
   if (input.op === 'resolve') {
     const subjectUserId = input.outcome === 'DISMISS' ? null : await affectedAccount(tx, current.reportId);
+    if (input.outcome === 'RESTRICT' || input.outcome === 'SUSPEND' || input.outcome === 'REMOVE_ACCOUNT') {
+      if (!subjectUserId || subjectUserId === userId) throw Error('DENIED');
+      await enforceAccount(tx, subjectUserId, input.outcome, input.features ?? [], now);
+    }
+    if (input.outcome === 'REMOVE_CONTENT') await removeReportedContent(tx, current.reportId, now);
     await tx.moderationDecision.create({
       data: { id: audit.id, outcome: input.outcome, policyCode: input.policyCode, subjectUserId },
     });

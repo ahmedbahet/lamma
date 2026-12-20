@@ -1,6 +1,8 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { fixture } from './profile-fixture';
+import { mayUseFeature } from '../../packages/permissions/src';
+import { events } from '../../packages/event-contracts/src';
 
 it('requires a session-scoped MFA grant and records a staff resolution once', async () => {
   const f = await fixture();
@@ -58,6 +60,59 @@ it('requires a session-scoped MFA grant and records a staff resolution once', as
       state: 'APPEALED', priority: 'APPEAL',
     });
     expect((await staff.request(path, 'POST', { op: 'assign', requestId: randomUUIDv7() })).status).toBe(403);
+  } finally {
+    await f.close();
+  }
+}, 90000);
+
+it('applies only specified features, detaches live calls and revokes sessions on suspension', async () => {
+  const f = await fixture();
+  try {
+    const [staff, reporter, affected] = await Promise.all([f.account(), f.account(), f.account()]);
+    const session = await f.db.session.findFirstOrThrow({ where: { userId: staff.id } });
+    await f.db.moderationReviewGrant.create({
+      data: { sessionId: session.id, role: 'moderator', mfaAt: new Date() },
+    });
+    const call = await f.db.call.create({
+      data: {
+        initiatorId: affected.id, clientId: randomUUIDv7(), mode: 'AUDIO', state: 'ACTIVE',
+        connectedAt: new Date(), ringUntil: new Date(Date.now() + 30000),
+        participants: { create: [
+          { userId: affected.id, position: 0, state: 'ACCEPTED' },
+          { userId: reporter.id, position: 1, state: 'ACCEPTED' },
+        ] },
+      },
+    });
+    async function casePath() {
+      const report = await f.db.safetyReport.create({
+        data: { reporterId: reporter.id, source: 'profile', sourceKey: randomUUIDv7(), reason: 'harassment' },
+      });
+      await f.db.reportEvidence.create({ data: { reportId: report.id, subjectId: affected.id } });
+      const row = await f.db.moderationCase.create({
+        data: {
+          reportId: report.id, priority: 'STANDARD', state: 'UNDER_REVIEW',
+          assignment: { create: { moderatorId: staff.id } },
+        },
+      });
+      return 'moderation/cases/' + row.id;
+    }
+    const restriction = { op: 'resolve', outcome: 'RESTRICT', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
+    const path = await casePath();
+    expect((await staff.request(path, 'POST', restriction)).status).toBe(400);
+    const input = { ...restriction, features: ['calls'] };
+    expect((await staff.request(path, 'POST', input)).status).toBe(200);
+    expect((await staff.request(path, 'POST', input)).status).toBe(200);
+    const account = await f.db.user.findUniqueOrThrow({ where: { id: affected.id } });
+    expect(mayUseFeature(account, 'calls')).toBe(false);
+    expect(mayUseFeature(account, 'games')).toBe(true);
+    expect(await f.db.call.findUnique({ where: { id: call.id } })).toMatchObject({ state: 'ENDED' });
+    expect(await f.db.outboxEvent.count({
+      where: { aggregateId: call.id, eventType: events.mediaControlRequested },
+    })).toBe(1);
+    const suspend = { op: 'resolve', outcome: 'SUSPEND', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
+    expect((await staff.request(await casePath(), 'POST', suspend)).status).toBe(200);
+    expect(await f.db.session.count({ where: { userId: affected.id, revokedAt: null } })).toBe(0);
+    expect((await affected.request('moderation/decisions')).status).toBe(403);
   } finally {
     await f.close();
   }

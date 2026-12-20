@@ -4,6 +4,7 @@ import { reportReason } from './reporting';
 
 const id = z.uuidv7();
 const outcome = z.enum(['DISMISS', 'WARN', 'REMOVE_CONTENT', 'RESTRICT', 'SUSPEND', 'REMOVE_ACCOUNT', 'ESCALATE']);
+const restrictableFeature = z.enum(['messages', 'calls', 'voice_rooms', 'games', 'stories', 'dating', 'media']);
 export const moderationMutation = z.discriminatedUnion('op', [
   z.strictObject({
     op: z.literal('triage'), requestId: id,
@@ -14,7 +15,10 @@ export const moderationMutation = z.discriminatedUnion('op', [
     op: z.literal('resolve'), requestId: id,
     policyCode: z.string().regex(/^[A-Z][A-Z0-9_]{0,79}$/),
     outcome,
-  }),
+    features: z.array(restrictableFeature).min(1).max(restrictableFeature.options.length).optional(),
+  }).refine(({ outcome, features }) => outcome === 'RESTRICT'
+    ? !!features && new Set(features).size === features.length
+    : features === undefined, { path: ['features'] }),
 ]);
 export type ModerationMutation = z.infer<typeof moderationMutation>;
 export const moderationDone = z.strictObject({ ok: z.literal(true) });

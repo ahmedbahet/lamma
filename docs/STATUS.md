@@ -27,20 +27,21 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
-| P19 | Safety, support, settings, privacy | IN_PROGRESS | Session 1: steps 1, 2, 5 and 7. |
+| P19 | Safety, support, settings, privacy | IN_PROGRESS | Session 2: steps 3, 4 and 6. |
 | P20 | Admin control center | TODO | |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
 
-P19 — IN_PROGRESS. Session 1 is limited to steps 1, 2, 5 and 7; steps 3, 4 and 6 are deferred to session 2.
+P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 covers steps 3, 4 and 6. Browser verification is deferred for both sessions.
 
 - [x] 1. Reports from every surface with categories, reports and report evidence.
   Local Compose migrations, direct report authorization, historical backfill, story and game projection, guest privacy and private socket confirmation passed. The socket run needed a longer fixture deadline on Windows, and the guest projection fixture now creates the required parent session.
 - [x] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
   Synthetic PostgreSQL and HTTP checks passed for concurrent case intake, MFA-scoped queue and evidence access, audited decisions, enforcement records and affected-account appeals. Game attribution verifies the registered seat for the evidence round. Staff grant provisioning remains an operational dependency.
-- [ ] 3. Enforcement in permissions and live disconnection. (Session 2.)
+- [ ] 3. Enforcement in permissions and live disconnection.
+  Staff decisions apply explicit feature restrictions, revoke suspended or removed account sessions, close affected calls and owned rooms, and enqueue participant removals. Story, post and gallery-photo takedowns use existing visibility states. A focused local PostgreSQL/HTTP test passed for call restriction, durable media commands, idempotency and suspension. Live media and socket disconnection remain unverified. Permanent removals use the suspended access state with a distinct audited action. Timed restrictions, restoration and suspended-user appeal access remain open, along with takedowns for other surfaces.
 - [ ] 4. Risk signals and AI-assist interface. (Session 2.)
 - [x] 5. Settings categories and blocked-accounts management within session 1 scope.
   Local PostgreSQL and HTTP verified recipient preferences on new friend requests, chats, calls and room invitations, including immediate receipt hiding on subsequent reads. Defaults preserve existing allow rules and receipts still require a conversation opt-in. Existing profile visibility and browser-local device preferences are wired. The mock email challenge verifies the current address only. Email replacement, production contact flows, approved legal copy and step 6 workflows remain pending.

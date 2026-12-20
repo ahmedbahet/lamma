@@ -18,6 +18,36 @@ export const maxRoomSpeakers = 12;
 export const roomMediaName = (id: string) => 'room-' + id;
 export const activeRoomMember = { joinedAt: { not: null }, leftAt: null } as const;
 
+export async function disconnectAccountRooms(
+  tx: Transaction, userId: string, now: Date, datingOnly: boolean,
+) {
+  const rooms = await tx.socialRoom.findMany({
+    where: {
+      endedAt: null,
+      ...(datingOnly ? { kind: 'SPEED_DATING' } : {}),
+      OR: [{ ownerId: userId }, { members: { some: { userId, ...activeRoomMember } } }],
+    },
+    orderBy: { id: 'asc' },
+    select: { id: true, ownerId: true },
+  });
+  for (const { id, ownerId } of rooms) {
+    await tx.$queryRaw`SELECT id FROM social_rooms WHERE id = ${id}::uuid FOR UPDATE`;
+    const ownsRoom = userId === ownerId;
+    if (ownsRoom) {
+      const ended = await tx.socialRoom.updateMany({ where: { id, endedAt: null }, data: { endedAt: now } });
+      if (!ended.count) continue;
+    }
+    const members = await tx.socialRoomMember.updateMany({
+      where: { roomId: id, ...activeRoomMember, ...(!ownsRoom && { userId }) },
+      data: { leftAt: now },
+    });
+    if (!ownsRoom && !members.count) continue;
+    await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: id, ...(!ownsRoom && { userId }) } });
+    const room = roomMediaName(id);
+    await enqueueMediaControl(tx, id, ownsRoom ? { op: 'close', room } : { op: 'remove', room, identity: userId });
+  }
+}
+
 const accountFields = {
   id: true,
   state: true,
@@ -325,6 +355,7 @@ export async function joinRoom(
     await lockSpeedDatingMembership(tx);
     await lockDatingAccount(tx, userId);
   }
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR SHARE`;
   const context = await roomContext(tx, userId, id, true, scope);
   const { room, member } = context;
   const now = new Date();
