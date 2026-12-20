@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P19 — IN_PROGRESS
+Current phase: P19 — DONE_WITH_ISSUES
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -27,14 +27,16 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
-| P19 | Safety, support, settings, privacy | IN_PROGRESS | Session 2: steps 3, 4 and 6. |
+| P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
 | P20 | Admin control center | TODO | |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
 
-P19 — IN_PROGRESS. Both sessions' browser journeys and the separate localhost LiveKit playback check passed. Development privacy verification is recorded below. Production erasure remains off pending owner approvals.
+P19 — DONE_WITH_ISSUES. Both acceptance checks passed locally. Production erasure remains off pending owner approvals. P20 has not started.
+
+## P19 completed steps
 
 - [x] 1. Reports from every surface with categories, reports and report evidence.
   Local Compose migrations, direct report authorization, historical backfill, story and game projection, guest privacy and private socket confirmation passed. The socket run needed a longer fixture deadline on Windows, and the guest projection fixture now creates the required parent session.
@@ -61,6 +63,13 @@ After direct approval, Next returned HTTP 200 on loopback and all 78 migrations 
 The follow-up added Next API rewrites for settings, support and moderation and a separate active synthetic reporter with scoped cleanup. Authorization checks and browser assertions are unchanged. Scoped ESLint and TypeScript passed. On Node 24 with loopback services, mock providers, 78 migrations in a fresh database and isolated Redis slots, both P19 Chromium files together passed 3/3 with one worker (0 failed, 0 skipped). This covered preference persistence, support tickets, export and deletion confirmation, and a signed-out suspension appeal. A separate LiveKit check timed out creating a room. After the suites exited, LiveKit health returned 200 and room creation succeeded, but the listener timed out during signaling before playback. Verify local browser signaling and repeat the synthetic audio removal check before claiming playback stops.
 
 The playback-only check at `fb055f2` passed on `127.0.0.1:7880` after correcting a local harness fetch failure. Two synthetic LiveKit identities joined one disposable room in separate headless Edge contexts. Both WebSocket upgrades returned 101. The publisher switched from 660 Hz to 880 Hz. The listener's unmuted, playing audio element measured 662 Hz at 0.52 s and 879 Hz at 1.34 s. Removing the listener through Lamma's LiveKit adapter ended playback while the publisher remained connected with a live source. The room was closed. This exercised browser audio playback and direct participant removal only. No physical audio device or end-to-end staff action was tested in this check.
+
+### P19 acceptance
+
+Final local checks on Node 24 passed lint, typecheck and all nine build tasks (three cached). The unit run passed 294 tests and skipped two CI-only FFmpeg cases. Both passed separately, with voice conversion passing on an isolated rerun after a timeout. The main integration run passed 105 tests with one tournament timeout. That test passed alone at its original deadline, and the finance and restore cases passed in separate disposable databases. Overall, 296 distinct unit tests and 108 integration tests passed across runs. P19 lists no additional E2E journeys. The earlier three Chromium passes and LiveKit playback result are preserved above. The subsequent shared-export download was covered through HTTP and storage, without a new browser run.
+
+- **Passed locally — erasure.** After confirmed deletion and the upload-expiry check, the synthetic user's profile, credentials and scoped records were gone from PostgreSQL. MinIO no longer held the media or quarantine objects. Search and profile lookup returned no account. Redis presence and expiry entries were absent. Restricted financial references and shared tombstones remain as documented above.
+- **Passed locally — immediate suspension.** The focused moderation integration test verified that an active session lost access and its open authenticated Socket.IO connection closed on suspension. Calls ended and room removal was queued. The separate LiveKit test verified playback stopped on direct participant removal.
 
 ## P18 completed steps
 
@@ -434,6 +443,9 @@ The playback-only check at `fb055f2` passed on `127.0.0.1:7880` after correcting
 ## Spec conflicts
 
 ## External approvals and blockers
+
+- P19 production erasure stays off pending owner approval of legal and retention policies, shared content and evidence handling, financial disposition and backup recovery. Restore verification covered isolated, same-lineage public snapshots with a separate protected register. Linkable billing references remain personal data.
+- P19 staff MFA grants and support assignments require operational provisioning. Production contact changes and legal copy await approval. Moderation hints remain mock-only and advisory. The production gates on dating, payments, calls and voice rooms remain unchanged.
 
 | Item | Owner | Status |
 |---|---|---|
