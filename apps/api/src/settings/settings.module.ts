@@ -3,6 +3,7 @@ import { allows } from '@lamma/permissions';
 import { empty, interactionSettingsPatch } from '@lamma/validation';
 import { SessionService } from '../auth/session.service';
 import { AuthModule } from '../auth/auth.module';
+import { DatingModule } from '../dating/dating.module';
 import { actor } from '../profiles/profiles.repository';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { getInteractionSettings, saveInteractionSettings } from './interaction-settings.repository';
@@ -35,5 +36,5 @@ class InteractionSettingsController {
   }
 }
 
-@Module({ imports: [AuthModule], controllers: [InteractionSettingsController, PrivacyRightsController] })
+@Module({ imports: [AuthModule, DatingModule], controllers: [InteractionSettingsController, PrivacyRightsController] })
 export class SettingsModule {}

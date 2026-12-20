@@ -1,4 +1,5 @@
 model DataExportRequest {
+  sessionId   String?  @map("session_id") @db.Uuid
   id          String   @id @default(uuid(7)) @db.Uuid
   userId      String   @unique @map("user_id") @db.Uuid
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)

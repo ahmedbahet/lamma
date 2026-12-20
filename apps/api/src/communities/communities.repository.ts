@@ -307,7 +307,7 @@ export async function action(tx: Transaction, actorId: string, id: string, input
   }
   return { ok: true as const };
 }
-async function postContext(tx: Transaction, actorId: string, postId: string, allowRemoved = false) {
+export async function postContext(tx: Transaction, actorId: string, postId: string, allowRemoved = false) {
   const post = await tx.communityPost.findUnique({ where: { id: postId } });
   if (!post || (post.removedAt && !allowRemoved) || !(await visible(tx, actorId, post.authorId)))
     throw Error('NOT_FOUND');

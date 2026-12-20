@@ -11,6 +11,7 @@ import { DatingRoomsController } from './dating-rooms.controller';
 
 @Module({
   imports: [AuthModule],
+  exports: [DatingService],
   controllers: [DatingController, DatingChatController, DatingRoomsController],
   providers: [
     BlindDateService,

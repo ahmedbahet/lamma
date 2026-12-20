@@ -29,17 +29,25 @@ export async function requireReauthentication(
   });
 }
 
-export async function queueDataExport(tx: Transaction, userId: string, now = new Date()) {
-  await tx.dataExportRequest.deleteMany({ where: { userId, expiresAt: { lte: now } } });
+export async function queueDataExport(tx: Transaction, userId: string, sessionId: string, now = new Date()) {
+  const development = process.env.NODE_ENV !== 'production';
+  await tx.dataExportRequest.deleteMany({
+    where: { userId, OR: [
+      { expiresAt: { lte: now } },
+      ...(development ? [{ sessionId: null }, { sessionId: { not: sessionId } }] : []),
+    ] },
+  });
   await tx.dataExportRequest.createMany({
-    data: [{ userId, expiresAt: new Date(now.getTime() + exportLifetime) }],
+    data: [{ userId, sessionId: development ? sessionId : null,
+      expiresAt: new Date(now.getTime() + (development ? 600_000 : exportLifetime)) }],
     skipDuplicates: true,
   });
 }
 
-export async function myDataExport(db: DB, userId: string) {
+export async function myDataExport(db: Transaction, userId: string, sessionId: string) {
   const row = await db.dataExportRequest.findFirst({
-    where: { userId, expiresAt: { gt: new Date() }, user: { state: { in: ['ACTIVE', 'RESTRICTED'] } } },
+    where: { userId, sessionId: process.env.NODE_ENV === 'production' ? null : sessionId,
+      expiresAt: { gt: new Date() }, user: { state: { in: ['ACTIVE', 'RESTRICTED'] } } },
     select: { snapshot: true, expiresAt: true },
   });
   return row ? { ...row, status: row.snapshot === null ? 'pending' : 'ready', expiresAt: row.expiresAt.toISOString() } : null;
