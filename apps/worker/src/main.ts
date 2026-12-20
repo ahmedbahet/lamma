@@ -9,6 +9,7 @@ import { LiveKit } from '@lamma/livekit';
 import { publishMediaControls } from '@lamma/livekit/control';
 import { log } from '@lamma/observability';
 import { maintainCalls } from '@lamma/api/calls';
+import { releaseTimedRestrictions } from '@lamma/api/moderation-enforcement';
 import { startPaymentReconciliation } from './payment-queue';
 import { startSafetyBackfill } from './safety-backfill';
 import { startPrivacyExports } from './privacy-export';
@@ -30,6 +31,12 @@ const payments = featureEnabled('payments', env)
 const server = serve('worker');
 const mediaConfig = liveKitConfig(env);
 const media = mediaConfig ? new LiveKit(mediaConfig) : null;
+let restrictionPoll: Promise<void> | undefined;
+const restrictionTimer = setInterval(() => {
+  restrictionPoll ??= releaseTimedRestrictions(db)
+    .catch(() => log('worker_failed'))
+    .finally(() => { restrictionPoll = undefined; });
+}, 2000);
 let mediaPoll: Promise<unknown> | undefined;
 const mediaTimer =
   media &&
@@ -44,6 +51,7 @@ const mediaTimer =
 async function shutdown() {
   server.close();
   if (mediaTimer) clearInterval(mediaTimer);
+  clearInterval(restrictionTimer);
   await Promise.all([
     games.close(),
     stream.close(),
@@ -54,6 +62,7 @@ async function shutdown() {
     notifications.close(),
     payments?.close(),
     mediaPoll,
+    restrictionPoll,
   ]);
   await db.$disconnect();
 }

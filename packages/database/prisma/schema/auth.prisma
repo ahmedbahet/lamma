@@ -24,6 +24,7 @@ enum IdentityKind {
 }
 
 model User {
+  timedRestrictions TimedFeatureRestriction[]
   dataExport DataExportRequest?
   deletionRequest AccountDeletionRequest?
   policyAcceptances PolicyAcceptance[]

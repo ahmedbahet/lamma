@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { operation } from './profiles';
 import { reportReason } from './reporting';
+import { authRequests } from './auth';
 
 const id = z.uuidv7();
 const outcome = z.enum(['DISMISS', 'WARN', 'REMOVE_CONTENT', 'RESTRICT', 'SUSPEND', 'REMOVE_ACCOUNT', 'ESCALATE']);
@@ -16,9 +17,10 @@ export const moderationMutation = z.discriminatedUnion('op', [
     policyCode: z.string().regex(/^[A-Z][A-Z0-9_]{0,79}$/),
     outcome,
     features: z.array(restrictableFeature).min(1).max(restrictableFeature.options.length).optional(),
-  }).refine(({ outcome, features }) => outcome === 'RESTRICT'
-    ? !!features && new Set(features).size === features.length
-    : features === undefined, { path: ['features'] }),
+    expiresAt: z.iso.datetime().optional(),
+  }).refine(({ outcome, features, expiresAt }) => outcome === 'RESTRICT'
+    ? !!expiresAt && !!features && new Set(features).size === features.length
+    : features === undefined && expiresAt === undefined, { path: ['features'] }),
 ]);
 export type ModerationMutation = z.infer<typeof moderationMutation>;
 export const moderationDone = z.strictObject({ ok: z.literal(true) });
@@ -43,6 +45,8 @@ export const moderationEvidenceView = z.strictObject({
 export const moderationAppealInput = z.strictObject({
   requestId: id, reason: z.string().trim().min(1).max(1000),
 });
+export const suspendedDecisionQuery = authRequests.login.extend({ cursor: id.optional() });
+export const suspendedAppealInput = authRequests.login.extend({ appeal: moderationAppealInput });
 export type ModerationAppealInput = z.infer<typeof moderationAppealInput>;
 export const myModerationDecisionsView = z.strictObject({
   items: z.array(z.strictObject({
@@ -52,6 +56,15 @@ export const myModerationDecisionsView = z.strictObject({
 });
 const caseParameter = [{ name: 'id', in: 'path', required: true, schema: z.toJSONSchema(id) }];
 export const moderationPaths = {
+  '/api/v1/moderation/decisions/suspended': {
+    post: operation('suspendedModerationDecisions', myModerationDecisionsView, suspendedDecisionQuery),
+  },
+  '/api/v1/moderation/decisions/{id}/suspended-appeal': {
+    post: {
+      ...operation('appealSuspendedModerationDecision', moderationDone, suspendedAppealInput),
+      parameters: caseParameter,
+    },
+  },
   '/api/v1/moderation/decisions': {
     get: {
       ...operation('myModerationDecisions', myModerationDecisionsView),

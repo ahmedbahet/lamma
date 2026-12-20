@@ -242,7 +242,8 @@ export async function mutateModerationCase(
     const subjectUserId = input.outcome === 'DISMISS' ? null : await affectedAccount(tx, current.reportId);
     if (input.outcome === 'RESTRICT' || input.outcome === 'SUSPEND' || input.outcome === 'REMOVE_ACCOUNT') {
       if (!subjectUserId || subjectUserId === userId) throw Error('DENIED');
-      await enforceAccount(tx, subjectUserId, input.outcome, input.features ?? [], now);
+      await enforceAccount(tx, subjectUserId, input.outcome, input.features ?? [], now,
+        input.expiresAt ? new Date(input.expiresAt) : undefined);
     }
     if (input.outcome === 'REMOVE_CONTENT') await removeReportedContent(tx, current.reportId, now);
     await tx.moderationDecision.create({

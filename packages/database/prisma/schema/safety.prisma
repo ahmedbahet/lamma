@@ -110,6 +110,18 @@ model EnforcementAction {
   @@map("enforcement_actions")
 }
 
+model TimedFeatureRestriction {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature   String   @db.VarChar(32)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@id([userId, feature])
+  // Releases due restrictions in expiry order.
+  @@index([expiresAt])
+  @@map("timed_feature_restrictions")
+}
+
 model ReportEvidence {
   id String @id @default(uuid(7)) @db.Uuid
   reportId String @unique @map("report_id") @db.Uuid

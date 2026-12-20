@@ -18,6 +18,7 @@ import { useSocketEvent } from '../realtime/useSocketEvent';
 import { submit, useAccount } from './api';
 import { useChallenge } from './store';
 import { passkey } from './passkeys';
+import { SuspendedAppeals } from './suspended-appeals';
 
 export type Screen =
   'welcome' | 'login' | 'verify' | 'register' | 'forgotTitle' | 'reset' | 'onboarding' | 'sessions';
@@ -123,6 +124,7 @@ function Account({ screen, locale }: Props) {
           <h1>{t(('auth.' + screen) as Key)}</h1>
           <fieldset className="account-stack" disabled={offline || busy} aria-busy={busy}>
             {content}
+            {screen === 'login' && account.data && !account.data.authenticated && <SuspendedAppeals locale={locale} />}
             {busy && <span role="status">{t('loading')}</span>}
             {error && (
               <ErrorState label={t('retry')} retry={() => setError(undefined)}>

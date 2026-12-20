@@ -1,6 +1,7 @@
 import {
   supportAttachmentLink, gameId, supportCreate, supportCreated, supportCursor, supportDetail, supportList, supportReply,
   moderationAppealInput, moderationDone, myModerationDecisionsView,
+  suspendedAppealInput, suspendedDecisionQuery,
   type SupportCreate, type SupportReply, type ModerationAppealInput,
 } from '@lamma/validation';
 import { call } from './profiles';
@@ -21,4 +22,9 @@ export const support = {
   decisions: (cursor?: string) => call('moderation/decisions' + cursorQuery(cursor), myModerationDecisionsView),
   appeal: (id: string, input: ModerationAppealInput) =>
     call('moderation/decisions/' + gameId.parse(id) + '/appeal', moderationDone, moderationAppealInput.parse(input)),
+  suspendedDecisions: (phone: string, password: string, cursor?: string) =>
+    call('moderation/decisions/suspended', myModerationDecisionsView, suspendedDecisionQuery.parse({ phone, password, cursor })),
+  suspendedAppeal: (id: string, phone: string, password: string, appeal: ModerationAppealInput) =>
+    call('moderation/decisions/' + gameId.parse(id) + '/suspended-appeal', moderationDone,
+      suspendedAppealInput.parse({ phone, password, appeal })),
 };

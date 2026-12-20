@@ -7,6 +7,11 @@ import { mayUseFeature } from '../../packages/permissions/src';
 import { events } from '../../packages/event-contracts/src';
 import { attach } from '../../apps/realtime/src/gateway';
 import { connect } from '../../apps/realtime/src/test-client';
+import { PasswordService } from '../../apps/api/src/auth/password.service';
+import { releaseTimedRestrictions } from '../../apps/api/src/auth/moderation-enforcement.repository';
+import { environment, liveKitConfig } from '../../packages/config/src';
+import { LiveKit } from '../../packages/livekit/src';
+import { deliverMediaControl } from '../../packages/livekit/src/control';
 
 function waitForSocket(socket: ReturnType<typeof connect>, event: 'connect' | 'disconnect') {
   return new Promise<void>((resolve, reject) => {
@@ -91,8 +96,16 @@ it('applies only specified features, detaches live calls and revokes sessions on
   const gateway = attach(server, f.db, process.env.REDIS_URL!);
   let socket: ReturnType<typeof connect> | undefined;
   let roomId: string | undefined;
+  let affectedId: string | undefined;
+  let closeLocalCall: (() => Promise<void>) | undefined;
   try {
     const [staff, reporter, affected] = await Promise.all([f.account(), f.account(), f.account()]);
+    affectedId = affected.id;
+    const phone = '+1999' + String(BigInt('0x' + randomUUIDv7().slice(-12)) % 10000000000n).padStart(10, '0');
+    const password = 'Synthetic ' + randomUUIDv7();
+    const hash = await new PasswordService({ contains: async () => false }).hash(password);
+    await f.db.authIdentity.create({ data: { userId: affected.id, kind: 'phone', value: phone, verifiedAt: new Date() } });
+    await f.db.passwordCredential.create({ data: { userId: affected.id, hash } });
     socket = connect('http://127.0.0.1:' + port, affected.cookie);
     await waitForSocket(socket, 'connect');
     const room = await f.db.socialRoom.create({
@@ -117,6 +130,15 @@ it('applies only specified features, detaches live calls and revokes sessions on
         ] },
       },
     });
+    const env = environment('api');
+    const mediaConfig = liveKitConfig({ ...env, CALLS_ENABLED: 'true' });
+    if (env.NODE_ENV === 'production' || !mediaConfig ||
+        !['127.0.0.1', 'localhost'].includes(new URL(mediaConfig.apiUrl).hostname))
+      throw Error('Local LiveKit fixture required');
+    const media = new LiveKit(mediaConfig);
+    const mediaRoom = 'call-' + call.id;
+    await media.prepare(mediaRoom, 2);
+    closeLocalCall = () => media.close(mediaRoom);
     async function casePath() {
       const report = await f.db.safetyReport.create({
         data: { reporterId: reporter.id, source: 'profile', sourceKey: randomUUIDv7(), reason: 'harassment' },
@@ -133,7 +155,8 @@ it('applies only specified features, detaches live calls and revokes sessions on
     const restriction = { op: 'resolve', outcome: 'RESTRICT', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
     const path = await casePath();
     expect((await staff.request(path, 'POST', restriction)).status).toBe(400);
-    const input = { ...restriction, features: ['calls'] };
+    const expiresAt = new Date(Date.now() + 60000);
+    const input = { ...restriction, features: ['calls'], expiresAt: expiresAt.toISOString() };
     expect((await staff.request(path, 'POST', input)).status).toBe(200);
     expect((await staff.request(path, 'POST', input)).status).toBe(200);
     const account = await f.db.user.findUniqueOrThrow({ where: { id: affected.id } });
@@ -143,7 +166,18 @@ it('applies only specified features, detaches live calls and revokes sessions on
     expect(await f.db.outboxEvent.count({
       where: { aggregateId: call.id, eventType: events.mediaControlRequested },
     })).toBe(1);
+    const command = await f.db.outboxEvent.findFirstOrThrow({
+      where: { aggregateId: call.id, eventType: events.mediaControlRequested },
+    });
+    await deliverMediaControl(f.db, media, command.id);
+    expect(await f.db.outboxEvent.findUnique({ where: { id: command.id } })).toMatchObject({
+      publishedAt: expect.any(Date),
+    });
     expect(socket.connected).toBe(true);
+    await releaseTimedRestrictions(f.db, new Date(expiresAt.getTime() - 1), affected.id);
+    expect(await f.db.user.findUnique({ where: { id: affected.id } })).toMatchObject({ state: 'RESTRICTED' });
+    await releaseTimedRestrictions(f.db, expiresAt, affected.id);
+    expect(await f.db.user.findUnique({ where: { id: affected.id } })).toMatchObject({ state: 'ACTIVE', restrictedFeatures: [] });
     const disconnected = waitForSocket(socket, 'disconnect');
     const suspend = { op: 'resolve', outcome: 'SUSPEND', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
     expect((await staff.request(await casePath(), 'POST', suspend)).status).toBe(200);
@@ -156,12 +190,38 @@ it('applies only specified features, detaches live calls and revokes sessions on
     expect(await f.db.outboxEvent.findFirst({
       where: { aggregateId: roomId, eventType: events.mediaControlRequested },
     })).toMatchObject({ payload: { op: 'remove', room: 'room-' + roomId, identity: affected.id } });
+    const guest = await fetch(f.base + 'auth/bootstrap');
+    const cookie = guest.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
+    const { data: { csrf } } = await guest.json();
+    const anonymous = (path: string, body: object) => fetch(f.base + path, {
+      method: 'POST', headers: { cookie, origin: 'http://127.0.0.1:3000', 'x-csrf-token': csrf,
+        'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const decisionsPath = 'moderation/decisions/suspended';
+    expect((await anonymous(decisionsPath, { phone, password: 'wrong' })).status).toBe(403);
+    const list = await anonymous(decisionsPath, { phone, password });
+    expect(list.status).toBe(200);
+    expect(list.headers.has('set-cookie')).toBe(false);
+    const { data: { items } } = await list.json();
+    const decision = items.find((item: { outcome: string }) => item.outcome === 'SUSPEND');
+    expect(decision).toBeDefined();
+    const result = await anonymous('moderation/decisions/' + decision.id + '/suspended-appeal', {
+      phone, password, appeal: { requestId: randomUUIDv7(), reason: 'Synthetic suspension appeal' },
+    });
+    expect(result.status).toBe(200);
+    expect(await f.db.appeal.count({ where: { decisionId: decision.id, appellantId: affected.id } })).toBe(1);
+    expect(await f.db.session.count({ where: { userId: affected.id, revokedAt: null } })).toBe(0);
   } finally {
     socket?.disconnect();
     await gateway.close();
+    await closeLocalCall?.();
     if (roomId) {
       await f.db.outboxEvent.deleteMany({ where: { aggregateId: roomId } });
       await f.db.socialRoom.delete({ where: { id: roomId } });
+    }
+    if (affectedId) {
+      await f.db.passwordCredential.deleteMany({ where: { userId: affectedId } });
+      await f.db.authIdentity.deleteMany({ where: { userId: affectedId } });
     }
     await f.close();
   }
