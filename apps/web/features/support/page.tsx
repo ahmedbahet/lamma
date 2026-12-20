@@ -185,7 +185,7 @@ function Appeals() {
     {decisions.data?.items.length === 0 && <EmptyState>{c.empty}</EmptyState>}
     {decisions.data?.items.map((decision) => <div key={decision.id}>
       <p>{c.outcomes[decision.outcome]} <bdi>{decision.policyCode}</bdi></p>
-      {decision.appealed ? <p>{c.appealed}</p> : <AppealForm id={decision.id} />}
+      {decision.appealed ? <p>{c.appealed}</p> : decision.outcome !== 'OVERTURN' && <AppealForm id={decision.id} />}
     </div>)}
     {decisions.data?.nextCursor && <Button onClick={() => setCursor(decisions.data!.nextCursor!)}>{c.more}</Button>}
   </Card>;

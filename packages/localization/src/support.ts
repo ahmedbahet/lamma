@@ -12,6 +12,7 @@ const en = {
   outcomes: {
     DISMISS: 'Dismissed', WARN: 'Warning', REMOVE_CONTENT: 'Content removal', RESTRICT: 'Feature restriction',
     SUSPEND: 'Suspension', REMOVE_ACCOUNT: 'Account removal', ESCALATE: 'Escalated for review',
+    OVERTURN: 'Account penalty overturned',
   },
   articles: [
     ['Block an account', 'Open Settings, then Blocked accounts to review or unblock people you blocked.'],
@@ -34,6 +35,7 @@ const ar: typeof en = {
   outcomes: {
     DISMISS: 'مرفوض', WARN: 'تحذير', REMOVE_CONTENT: 'حذف محتوى', RESTRICT: 'تقييد ميزة',
     SUSPEND: 'إيقاف الحساب', REMOVE_ACCOUNT: 'إزالة الحساب', ESCALATE: 'اتصعّد للمراجعة',
+    OVERTURN: 'تم إلغاء عقوبة الحساب',
   },
   articles: [
     ['حظر حساب', 'افتح الإعدادات وبعدين الحسابات المحظورة عشان تراجع الحسابات أو تفك الحظر.'],

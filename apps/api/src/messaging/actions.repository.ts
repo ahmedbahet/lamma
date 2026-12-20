@@ -3,11 +3,32 @@ import { canManageConversation, ownsResource } from '@lamma/permissions';
 import type { ChatPreferenceIntent, ChatReceipt, MessageIntent } from '@lamma/validation';
 import { encryptText, messageKey } from './cipher';
 import { chatChanged } from './events';
-import { context } from './messaging.policy';
+import { blockers, context } from './messaging.policy';
 import { getInteractionSettings } from '../settings/interaction-settings.repository';
 
 const ok = { ok: true } as const;
 const editWindow = 15 * 60000;
+
+async function tombstoneMessage(tx: Transaction, conversationId: string, messageId: string, now: Date) {
+  const changed = await tx.message.updateMany({
+    where: { id: messageId, conversationId, deletedAt: null },
+    data: {
+      ciphertext: null, interactiveKind: null, interactiveTargetId: null,
+      deletedAt: now, pinnedAt: null,
+    },
+  });
+  if (changed.count) await tx.messageReaction.deleteMany({ where: { conversationId, messageId } });
+  return changed.count > 0;
+}
+
+export async function removeModeratedMessage(tx: Transaction, id: string, now: Date) {
+  const message = await tx.message.findUnique({ where: { id }, select: { conversationId: true, senderId: true } });
+  if (!message) return;
+  const { conversationId, senderId } = message;
+  await tx.$queryRaw`SELECT id FROM conversations WHERE id = ${conversationId}::uuid FOR UPDATE`;
+  if (await tombstoneMessage(tx, conversationId, id, now))
+    await chatChanged(tx, conversationId, senderId, await blockers(tx, senderId));
+}
 
 export async function changeMessage(
   tx: Transaction,
@@ -60,17 +81,7 @@ export async function changeMessage(
     });
   } else if (input.action === 'delete') {
     if (!authored) throw Error('DENIED');
-    await tx.message.update({
-      where: { id: messageId },
-      data: {
-        ciphertext: null,
-        interactiveKind: null,
-        interactiveTargetId: null,
-        deletedAt: now,
-        pinnedAt: null,
-      },
-    });
-    await tx.messageReaction.deleteMany({ where: { conversationId, messageId } });
+    await tombstoneMessage(tx, conversationId, messageId, now);
   } else if (input.action === 'pin') {
     if (conversation.kind === 'GROUP' && !canManageConversation(member.user, member))
       throw Error('DENIED');

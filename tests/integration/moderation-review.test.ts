@@ -97,9 +97,10 @@ it('applies only specified features, detaches live calls and revokes sessions on
   let socket: ReturnType<typeof connect> | undefined;
   let roomId: string | undefined;
   let affectedId: string | undefined;
+  let conversationId: string | undefined;
   let closeLocalCall: (() => Promise<void>) | undefined;
   try {
-    const [staff, reporter, affected] = await Promise.all([f.account(), f.account(), f.account()]);
+    const [staff, reporter, affected, reviewer] = await Promise.all([f.account(), f.account(), f.account(), f.account()]);
     affectedId = affected.id;
     const phone = '+1999' + String(BigInt('0x' + randomUUIDv7().slice(-12)) % 10000000000n).padStart(10, '0');
     const password = 'Synthetic ' + randomUUIDv7();
@@ -139,11 +140,11 @@ it('applies only specified features, detaches live calls and revokes sessions on
     const mediaRoom = 'call-' + call.id;
     await media.prepare(mediaRoom, 2);
     closeLocalCall = () => media.close(mediaRoom);
-    async function casePath() {
+    async function casePath(source = 'profile', subjectId = affected.id) {
       const report = await f.db.safetyReport.create({
-        data: { reporterId: reporter.id, source: 'profile', sourceKey: randomUUIDv7(), reason: 'harassment' },
+        data: { reporterId: reporter.id, source, sourceKey: randomUUIDv7(), reason: 'harassment' },
       });
-      await f.db.reportEvidence.create({ data: { reportId: report.id, subjectId: affected.id } });
+      await f.db.reportEvidence.create({ data: { reportId: report.id, subjectId } });
       const row = await f.db.moderationCase.create({
         data: {
           reportId: report.id, priority: 'STANDARD', state: 'UNDER_REVIEW',
@@ -180,7 +181,8 @@ it('applies only specified features, detaches live calls and revokes sessions on
     expect(await f.db.user.findUnique({ where: { id: affected.id } })).toMatchObject({ state: 'ACTIVE', restrictedFeatures: [] });
     const disconnected = waitForSocket(socket, 'disconnect');
     const suspend = { op: 'resolve', outcome: 'SUSPEND', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
-    expect((await staff.request(await casePath(), 'POST', suspend)).status).toBe(200);
+    const suspensionCase = await casePath();
+    expect((await staff.request(suspensionCase, 'POST', suspend)).status).toBe(200);
     await disconnected;
     expect(await f.db.session.count({ where: { userId: affected.id, revokedAt: null } })).toBe(0);
     expect((await affected.request('moderation/decisions')).status).toBe(403);
@@ -211,6 +213,46 @@ it('applies only specified features, detaches live calls and revokes sessions on
     expect(result.status).toBe(200);
     expect(await f.db.appeal.count({ where: { decisionId: decision.id, appellantId: affected.id } })).toBe(1);
     expect(await f.db.session.count({ where: { userId: affected.id, revokedAt: null } })).toBe(0);
+    const overturn = { op: 'resolve', outcome: 'OVERTURN', policyCode: 'APPEAL_GRANTED', requestId: randomUUIDv7() };
+    const assign = { op: 'assign', requestId: randomUUIDv7() };
+    expect((await staff.request(suspensionCase, 'POST', assign)).status).toBe(403);
+    expect((await reviewer.request(suspensionCase, 'POST', assign)).status).toBe(403);
+    const reviewerSession = await f.db.session.findFirstOrThrow({ where: { userId: reviewer.id } });
+    await f.db.moderationReviewGrant.create({
+      data: { sessionId: reviewerSession.id, role: 'moderator', mfaAt: new Date() },
+    });
+    expect((await reviewer.request(suspensionCase, 'POST', assign)).status).toBe(200);
+    expect((await staff.request(suspensionCase, 'POST', overturn)).status).toBe(403);
+    expect((await reviewer.request(suspensionCase, 'POST', overturn)).status).toBe(200);
+    expect(await f.db.enforcementAction.findUnique({ where: { id: decision.id } })).toMatchObject({
+      reversedAt: expect.any(Date),
+    });
+    expect(await f.db.user.findUnique({ where: { id: affected.id } })).toMatchObject({ state: 'ACTIVE' });
+    expect((await affected.request('moderation/decisions')).status).toBe(403);
+    expect((await anonymous('auth/login', { phone, password })).status).toBe(200);
+    const chat = await f.db.conversation.create({
+      data: { kind: 'GROUP', name: 'Synthetic moderation group', creatorId: affected.id, creationKey: randomUUIDv7(),
+        members: { create: [{ userId: affected.id }, { userId: reporter.id }] } },
+    });
+    conversationId = chat.id;
+    const message = await f.db.message.create({
+      data: {
+        conversationId, senderId: affected.id, clientId: randomUUIDv7(), sequence: 1,
+        ciphertext: Buffer.from('synthetic data'),
+      },
+    });
+    const remove = () => ({
+      op: 'resolve', outcome: 'REMOVE_CONTENT', policyCode: 'HARASSMENT', requestId: randomUUIDv7(),
+    });
+    expect((await staff.request(await casePath('message', message.id), 'POST', remove())).status).toBe(200);
+    expect(await f.db.message.findUnique({ where: { id: message.id } })).toMatchObject({
+      deletedAt: expect.any(Date), ciphertext: null,
+    });
+    expect((await staff.request(await casePath('room', room.id), 'POST', remove())).status).toBe(200);
+    expect(await f.db.socialRoom.findUnique({ where: { id: room.id } })).toMatchObject({ endedAt: expect.any(Date) });
+    expect(await f.db.outboxEvent.findFirst({
+      where: { aggregateId: room.id, eventType: events.mediaControlRequested, payload: { path: ['op'], equals: 'close' } },
+    })).toBeTruthy();
   } finally {
     socket?.disconnect();
     await gateway.close();
@@ -222,6 +264,10 @@ it('applies only specified features, detaches live calls and revokes sessions on
     if (affectedId) {
       await f.db.passwordCredential.deleteMany({ where: { userId: affectedId } });
       await f.db.authIdentity.deleteMany({ where: { userId: affectedId } });
+    }
+    if (conversationId) {
+      await f.db.outboxEvent.deleteMany({ where: { correlationId: conversationId } });
+      await f.db.conversation.delete({ where: { id: conversationId } });
     }
     await f.close();
   }

@@ -17,7 +17,7 @@ export function SuspendedAppeals({ locale }: { locale: Locale }) {
   const [error, setError] = useState<string>();
   const last = useRef<{ decision: string; reason: string; requestId: string } | null>(null);
   const decision = form.watch('decision');
-  const canAppeal = decisions?.items.some((row) => row.id === decision && !row.appealed);
+  const canAppeal = decisions?.items.some((row) => row.id === decision && !row.appealed && row.outcome !== 'OVERTURN');
   return <details>
     <summary className="min-h-11">{copy.suspendedAppeals}</summary>
     <form onSubmit={form.handleSubmit(async ({ phone, password, decision, reason }, event) => {

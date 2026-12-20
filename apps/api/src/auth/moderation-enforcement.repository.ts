@@ -34,7 +34,7 @@ export async function enforceAccount(
   }
   const next = {
     state: restricting ? 'RESTRICTED' as const : 'SUSPENDED' as const,
-    restrictedFeatures: restricting ? [...new Set([...account.restrictedFeatures, ...features])] : [],
+    restrictedFeatures: restricting ? [...new Set([...account.restrictedFeatures, ...features])] : account.restrictedFeatures,
   };
   await tx.user.update({ where: { id: userId }, data: next });
   if (!restricting) {
@@ -44,6 +44,36 @@ export async function enforceAccount(
   const roomsAllowed = mayUseFeature(next, 'voice_rooms');
   if (!roomsAllowed || !mayUseFeature(next, 'dating'))
     await disconnectAccountRooms(tx, userId, now, roomsAllowed);
+}
+
+export async function overturnAccountPenalty(tx: Transaction, userId: string, decisionId: string, now: Date) {
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+  const account = await tx.user.findUnique({
+    where: { id: userId }, select: { state: true, restrictedFeatures: true },
+  });
+  if (account?.state !== 'SUSPENDED') throw Error('CONFLICT');
+  const reversed = await tx.enforcementAction.updateMany({
+    where: { id: decisionId, reversedAt: null, action: { in: ['SUSPEND', 'REMOVE_ACCOUNT'] } },
+    data: { reversedAt: now },
+  });
+  if (!reversed.count) throw Error('CONFLICT');
+  const other = await tx.enforcementAction.findFirst({
+    where: {
+      reversedAt: null, action: { in: ['SUSPEND', 'REMOVE_ACCOUNT'] }, decision: { subjectUserId: userId },
+    },
+    select: { id: true },
+  });
+  if (other) return;
+  const expired = await tx.timedFeatureRestriction.findMany({
+    where: { userId, expiresAt: { lte: now } }, select: { feature: true },
+  });
+  const features = account.restrictedFeatures.filter((feature) => !expired.some((row) => row.feature === feature));
+  await tx.timedFeatureRestriction.deleteMany({ where: { userId, expiresAt: { lte: now } } });
+  await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
+  await tx.user.update({
+    where: { id: userId },
+    data: { state: features.length ? 'RESTRICTED' : 'ACTIVE', restrictedFeatures: features },
+  });
 }
 
 export async function releaseTimedRestrictions(
@@ -67,11 +97,14 @@ export async function releaseTimedRestrictions(
       });
       if (!due.length) return;
       await tx.timedFeatureRestriction.deleteMany({ where: { userId, expiresAt: { lte: now } } });
-      if (account.state !== 'RESTRICTED') return;
+      if (account.state !== 'RESTRICTED' && account.state !== 'SUSPENDED') return;
       const features = account.restrictedFeatures.filter((feature) => !due.some((row) => row.feature === feature));
       await tx.user.update({
         where: { id: userId },
-        data: { state: features.length ? 'RESTRICTED' : 'ACTIVE', restrictedFeatures: features },
+        data: {
+          state: account.state === 'SUSPENDED' ? account.state : features.length ? 'RESTRICTED' : 'ACTIVE',
+          restrictedFeatures: features,
+        },
       });
     });
   }

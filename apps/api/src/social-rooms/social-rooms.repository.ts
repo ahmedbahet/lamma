@@ -18,6 +18,14 @@ export const maxRoomSpeakers = 12;
 export const roomMediaName = (id: string) => 'room-' + id;
 export const activeRoomMember = { joinedAt: { not: null }, leftAt: null } as const;
 
+export async function endModeratedRoom(tx: Transaction, id: string, now: Date) {
+  const ended = await tx.socialRoom.updateMany({ where: { id, endedAt: null }, data: { endedAt: now } });
+  if (!ended.count) return;
+  await tx.socialRoomMember.updateMany({ where: { roomId: id, ...activeRoomMember }, data: { leftAt: now } });
+  await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: id } });
+  await enqueueMediaControl(tx, id, { op: 'close', room: roomMediaName(id) });
+}
+
 export async function disconnectAccountRooms(
   tx: Transaction, userId: string, now: Date, datingOnly: boolean,
 ) {
@@ -32,19 +40,17 @@ export async function disconnectAccountRooms(
   });
   for (const { id, ownerId } of rooms) {
     await tx.$queryRaw`SELECT id FROM social_rooms WHERE id = ${id}::uuid FOR UPDATE`;
-    const ownsRoom = userId === ownerId;
-    if (ownsRoom) {
-      const ended = await tx.socialRoom.updateMany({ where: { id, endedAt: null }, data: { endedAt: now } });
-      if (!ended.count) continue;
+    if (userId === ownerId) {
+      await endModeratedRoom(tx, id, now);
+      continue;
     }
     const members = await tx.socialRoomMember.updateMany({
-      where: { roomId: id, ...activeRoomMember, ...(!ownsRoom && { userId }) },
+      where: { roomId: id, ...activeRoomMember, userId },
       data: { leftAt: now },
     });
-    if (!ownsRoom && !members.count) continue;
-    await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: id, ...(!ownsRoom && { userId }) } });
-    const room = roomMediaName(id);
-    await enqueueMediaControl(tx, id, ownsRoom ? { op: 'close', room } : { op: 'remove', room, identity: userId });
+    if (!members.count) continue;
+    await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: id, userId } });
+    await enqueueMediaControl(tx, id, { op: 'remove', room: roomMediaName(id), identity: userId });
   }
 }
 

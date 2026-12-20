@@ -3,7 +3,9 @@ import { randomUUIDv7 } from 'node:crypto';
 import type { Transaction } from '@lamma/database';
 import { reportReason, type ModerationAppealInput, type ModerationMutation } from '@lamma/validation';
 import { actor } from '../profiles/profiles.repository';
-import { enforceAccount } from '../auth/moderation-enforcement.repository';
+import { enforceAccount, overturnAccountPenalty } from '../auth/moderation-enforcement.repository';
+import { removeModeratedMessage } from '../messaging/actions.repository';
+import { endModeratedRoom } from '../social-rooms/social-rooms.repository';
 import { nextModerationState, requireModerationAccess } from './moderation-policy';
 import type { ModerationAssist } from './moderation-assist';
 
@@ -132,6 +134,10 @@ async function removeReportedContent(tx: Transaction, reportId: string, now: Dat
       data: { state: 'DELETED', purgedAt: null },
     });
     await tx.userPhoto.deleteMany({ where: { assetId: id } });
+  } else if (report.source === 'message') {
+    await removeModeratedMessage(tx, id, now);
+  } else if (report.source === 'room') {
+    await endModeratedRoom(tx, id, now);
   } else {
     throw Error('CONFLICT');
   }
@@ -163,7 +169,11 @@ export async function affectedGameAccount(
 
 export async function myModerationDecisions(tx: Transaction, userId: string, cursor?: string) {
   const rows = await tx.moderationDecision.findMany({
-    where: { subjectUserId: userId, enforcement: { isNot: null }, ...(cursor ? { id: { lt: cursor } } : {}) },
+    where: {
+      subjectUserId: userId,
+      OR: [{ enforcement: { isNot: null } }, { outcome: 'OVERTURN' }],
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    },
     orderBy: { id: 'desc' },
     take: 26,
     select: { id: true, outcome: true, policyCode: true, appeal: { select: { id: true } },
@@ -239,7 +249,19 @@ export async function mutateModerationCase(
     });
   }
   if (input.op === 'resolve') {
-    const subjectUserId = input.outcome === 'DISMISS' ? null : await affectedAccount(tx, current.reportId);
+    let subjectUserId: string | null;
+    if (input.outcome === 'OVERTURN') {
+      const appealed = await tx.moderationDecision.findFirst({
+        where: { audit: { caseId } }, orderBy: { id: 'desc' },
+        select: { id: true, subjectUserId: true, appeal: { select: { appellantId: true } } },
+      });
+      if (!appealed?.subjectUserId || appealed.appeal?.appellantId !== appealed.subjectUserId ||
+          appealed.subjectUserId === userId) throw Error('CONFLICT');
+      subjectUserId = appealed.subjectUserId;
+      await overturnAccountPenalty(tx, subjectUserId, appealed.id, now);
+    } else {
+      subjectUserId = input.outcome === 'DISMISS' ? null : await affectedAccount(tx, current.reportId);
+    }
     if (input.outcome === 'RESTRICT' || input.outcome === 'SUSPEND' || input.outcome === 'REMOVE_ACCOUNT') {
       if (!subjectUserId || subjectUserId === userId) throw Error('DENIED');
       await enforceAccount(tx, subjectUserId, input.outcome, input.features ?? [], now,
@@ -249,7 +271,7 @@ export async function mutateModerationCase(
     await tx.moderationDecision.create({
       data: { id: audit.id, outcome: input.outcome, policyCode: input.policyCode, subjectUserId },
     });
-    if (input.outcome !== 'DISMISS') {
+    if (input.outcome !== 'DISMISS' && input.outcome !== 'OVERTURN') {
       await tx.enforcementAction.create({ data: { id: audit.id, action: input.outcome } });
     }
   }

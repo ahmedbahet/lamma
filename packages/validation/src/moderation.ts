@@ -4,7 +4,7 @@ import { reportReason } from './reporting';
 import { authRequests } from './auth';
 
 const id = z.uuidv7();
-const outcome = z.enum(['DISMISS', 'WARN', 'REMOVE_CONTENT', 'RESTRICT', 'SUSPEND', 'REMOVE_ACCOUNT', 'ESCALATE']);
+const outcome = z.enum(['DISMISS', 'WARN', 'REMOVE_CONTENT', 'RESTRICT', 'SUSPEND', 'REMOVE_ACCOUNT', 'ESCALATE', 'OVERTURN']);
 const restrictableFeature = z.enum(['messages', 'calls', 'voice_rooms', 'games', 'stories', 'dating', 'media']);
 export const moderationMutation = z.discriminatedUnion('op', [
   z.strictObject({
