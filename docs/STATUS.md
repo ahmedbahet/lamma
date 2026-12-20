@@ -53,7 +53,7 @@ P19 — IN_PROGRESS. Session 1 covered steps 1, 2, 5 and 7. Session 2 and follow
 
 Session 1 verification used the isolated Compose environment in [Architecture](ARCHITECTURE.md). All 70 migrations and 13 focused PostgreSQL, Redis, HTTP, socket and MinIO integration cases passed after targeted fixture and attachment fixes. The command `pnpm exec playwright test tests/e2e/p19-session1.spec.ts --project=chromium --reporter=dot` could not start the Windows servers in the sandbox (`uv_os_get_passwd ENOMEM`). A retry outside the sandbox reached the backend health endpoints, but the web server on port 3000 exceeded Playwright's 120-second startup deadline. The browser journey did not run, and live device selection remains unverified. Staff MFA grants and support assignments require approved operational provisioning.
 
-The consolidated browser set is `tests/e2e/p19-session1.spec.ts` and `tests/e2e/p19-session2.spec.ts`. Session 2 adds Arabic privacy and suspended-appeal journeys. Automatic approval review rejected the readiness launch `pnpm --filter @lamma/web dev` on loopback because it treated the earlier browser deferral as active. The browser suite remains unrun.
+The consolidated browser set is `tests/e2e/p19-session1.spec.ts` and `tests/e2e/p19-session2.spec.ts`. The retry preflight verified Node 24.24.0, loopback endpoints and reachable Compose dependency ports. Automatic approval review rejected the loopback readiness launch `pnpm --filter @lamma/web dev` before it started. It did not accept the relayed owner approval as superseding the earlier browser deferral. Results remain 0 passed, 0 failed, 3 unrun. Live participant playback remains unverified.
 
 ## P18 completed steps
 
