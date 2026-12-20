@@ -1,4 +1,5 @@
 import type { database, Transaction } from '@lamma/database';
+import { registerDeletion } from '@lamma/database';
 import { randomUUIDv7 } from 'node:crypto';
 import { disconnectAccountCalls } from '../calls/calls.repository';
 import { disconnectAccountRooms } from '../social-rooms/social-rooms.repository';
@@ -54,6 +55,7 @@ export async function myDataExport(db: Transaction, userId: string, sessionId: s
 }
 
 export async function beginAccountDeletion(tx: Transaction, userId: string, now = new Date()) {
+  if (process.env.NODE_ENV === 'production') throw Error('DENIED');
   const requestId = randomUUIDv7();
   await tx.$executeRaw`
     INSERT INTO account_deletion_requests (id, user_id, requested_at, erase_at)
@@ -62,6 +64,12 @@ export async function beginAccountDeletion(tx: Transaction, userId: string, now 
       ((${now}::timestamptz AT TIME ZONE 'UTC') + INTERVAL '6 months') AT TIME ZONE 'UTC'
     )
   `;
+  await registerDeletion(tx, requestId);
+  await restrictForDeletion(tx, userId, requestId, now);
+}
+
+export async function restrictForDeletion(tx: Transaction, userId: string, requestId: string, now: Date) {
+  if (process.env.NODE_ENV === 'production') throw Error('DENIED');
   await tx.user.update({ where: { id: userId }, data: { state: 'DELETION_PENDING', restrictedFeatures: [] } });
   await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
   const subscription = await tx.subscription.findUnique({ where: { userId }, select: { canceledAt: true } });
@@ -89,6 +97,7 @@ export async function expediteAccountDeletion(
     data: { eraseAt: now, expeditedAt: now, expeditedBy: adminId },
   });
   if (expedited.count) {
+    await registerDeletion(tx, requestId);
     await tx.auditLog.create({
       data: { actorId: adminId, action: 'privacy.erasure_expedited', resourceId: requestId, occurredAt: now },
     });

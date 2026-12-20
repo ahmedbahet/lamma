@@ -63,5 +63,9 @@ export async function fixture() {
     await db.user.deleteMany({ where: { id: userId } });
     await db.$disconnect();
   }
-  return { db, account, close, base };
+  async function stopForRestore() {
+    await app.close();
+    await db.$disconnect();
+  }
+  return { db, account, close, base, stopForRestore };
 }

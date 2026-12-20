@@ -1,5 +1,6 @@
 import { Redis } from 'ioredis';
 import type { database, Transaction } from '@lamma/database';
+import { registerDeletion } from '@lamma/database';
 import { mediaLimits } from '@lamma/config/media-limits';
 import { storage } from '@lamma/config/storage';
 import { log } from '@lamma/observability';
@@ -111,6 +112,34 @@ async function eraseAccountData(tx: Transaction, id: string, now: Date) {
   await tx.user.update({ where: { id }, data: { state: 'DELETED', restrictedFeatures: [] } });
 }
 
+export async function clearDeletionPresence(cache: Cache, userId: string) {
+  const removed = await cache.multi().del('presence:user:' + userId).zrem('presence:expiry', userId).exec();
+  if (!removed || removed.some(([error]) => error)) throw Error('UNAVAILABLE');
+}
+
+// Restore runs offline and must drain every batch before it can reopen. Normal polling
+// still processes at most one batch and never bypasses processing or upload deadlines.
+export async function eraseDeletionBatch(
+  tx: Transaction, store: Store, cache: Cache, request: { id: string; userId: string },
+  now: Date, completedAt = now,
+) {
+  if (process.env.NODE_ENV === 'production') throw Error('DENIED');
+  const { userId } = request;
+  const due = await tx.accountDeletionRequest.findFirst({
+    where: { id: request.id, userId, erasedAt: null, eraseAt: { lte: now }, user: { state: 'DELETION_PENDING' } },
+    select: { id: true },
+  });
+  if (!due) throw Error('NOT_DUE');
+  if (await tx.paymentAttempt.count({ where: { order: { userId }, provider: { not: 'mock' } } }))
+    throw Error('DENIED');
+  if (!(await eraseMedia(tx, store, userId, now))) return false;
+  await minimizeDevelopmentBilling(tx, userId);
+  await clearDeletionPresence(cache, userId);
+  await eraseAccountData(tx, userId, now);
+  await tx.accountDeletionRequest.update({ where: { id: request.id }, data: { erasedAt: completedAt } });
+  return true;
+}
+
 export async function processPrivacyErasure(
   db: DB, store: Store, cache: Cache, now = new Date(), forRequestId: string | null = null,
 ) {
@@ -129,15 +158,8 @@ export async function processPrivacyErasure(
       ORDER BY r.erase_at, r.id LIMIT 1 FOR UPDATE OF r, u SKIP LOCKED
     `;
     if (!request) return false;
-    const { userId } = request;
-    if (await tx.paymentAttempt.count({ where: { order: { userId }, provider: { not: 'mock' } } }))
-      throw Error('DENIED');
-    if (!(await eraseMedia(tx, store, userId, now))) return false;
-    await minimizeDevelopmentBilling(tx, userId);
-    const removed = await cache.multi().del('presence:user:' + userId).zrem('presence:expiry', userId).exec();
-    if (!removed || removed.some(([error]) => error)) throw Error('UNAVAILABLE');
-    await eraseAccountData(tx, userId, now);
-    await tx.accountDeletionRequest.update({ where: { id: request.id }, data: { erasedAt: now } });
+    if (!(await eraseDeletionBatch(tx, store, cache, request, now))) return false;
+    await registerDeletion(tx, request.id);
     return true;
   }, { timeout: 60000 });
 }

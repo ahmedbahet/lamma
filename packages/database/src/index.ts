@@ -68,9 +68,23 @@ export async function questionContent(
   });
 }
 import { PrismaPg } from '@prisma/adapter-pg';
+export { registerDeletion } from './privacy-register';
 export function database(connectionString = process.env.DATABASE_URL) {
   if (!connectionString) throw new Error('DATABASE_URL required');
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 5000 }),
+    adapter: new PrismaPg({
+      connectionString, connectionTimeoutMillis: 5000,
+      // Keep a shared lease for the lifetime of every application pool connection.
+      onConnect: process.env.NODE_ENV === 'production' ? undefined : async (client) => {
+        const lock = await client.query('SELECT pg_try_advisory_lock_shared(1906, 1) AS held');
+        if (!lock.rows[0]?.held) throw Error('PRIVACY_RESTORE_CLOSED');
+        const gate = await client.query(`
+          SELECT 1 FROM privacy_guard.control c
+          JOIN public.privacy_snapshot_marker m USING (lineage, revision)
+          WHERE c.seal IS NULL
+        `);
+        if (gate.rowCount !== 1) throw Error('PRIVACY_RESTORE_CLOSED');
+      },
+    }),
   });
 }
