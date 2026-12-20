@@ -16,7 +16,7 @@ async function eraseMedia(tx: Transaction, store: Store, userId: string, now: Da
     WHERE owner_id = ${userId}::uuid ORDER BY id LIMIT ${batchSize} FOR UPDATE
   `;
   if (assets.some(({ state, updatedAt }) => state === 'PROCESSING' ||
-      (state === 'UPLOAD_PENDING' && now.getTime() - updatedAt.getTime() <= (mediaLimits.uploadGrantSeconds + 1) * 1000)))
+      now.getTime() - updatedAt.getTime() <= (mediaLimits.uploadGrantSeconds + 1) * 1000))
     return false;
   for (const { id } of assets) {
     const prefix = 'media/' + id + '/';
@@ -125,7 +125,7 @@ export async function processPrivacyErasure(
         AND (${forRequestId}::uuid IS NULL OR r.id = ${forRequestId}::uuid)
         AND NOT EXISTS (
           SELECT 1 FROM media_assets a WHERE a.owner_id = r.user_id
-            AND (a.state = 'PROCESSING' OR (a.state = 'UPLOAD_PENDING' AND a.updated_at >= ${expiredUpload}))
+            AND (a.state = 'PROCESSING' OR a.updated_at >= ${expiredUpload})
         )
       ORDER BY r.erase_at, r.id LIMIT 1 FOR UPDATE OF r, u SKIP LOCKED
     `;

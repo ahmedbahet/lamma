@@ -55,7 +55,6 @@ export async function reserve(db: Transaction, ownerId: string, input: UploadReq
       Date.now() - previous.createdAt.getTime() > 23 * 3600000
     )
       throw Error('CONFLICT');
-    if (!story) return previous;
     const [reserved] = await db.mediaAsset.updateManyAndReturn({
       where: { id: previous.id, state: 'UPLOAD_PENDING' },
       data: { updatedAt: new Date() },

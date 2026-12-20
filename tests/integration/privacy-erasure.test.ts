@@ -5,6 +5,7 @@ import { Redis } from '../../apps/game-runtime/src/cache';
 import { PasswordService } from '../../apps/api/src/auth/password.service';
 import { processPrivacyErasure } from '../../apps/worker/src/privacy-erasure';
 import { events } from '../../packages/event-contracts/src';
+import { mediaLimits } from '../../packages/config/src/media-limits';
 import { fixture } from './profile-fixture';
 
 it('erases only the due confirmed fixture across the database, storage, cache and search', async () => {
@@ -73,7 +74,10 @@ it('erases only the due confirmed fixture across the database, storage, cache an
     expect(await f.db.auditLog.count({
       where: { resourceId: request.id, actorId: staff.id, action: 'privacy.erasure_expedited' },
     })).toBe(1);
-    expect(await processPrivacyErasure(f.db, store, cache, new Date(), request.id)).toBe(true);
+    expect(await processPrivacyErasure(f.db, store, cache, new Date(), request.id)).toBe(false);
+    expect(await store.list(objects[0]!)).toContain(objects[0]);
+    const afterUploadExpiry = new Date(Date.now() + (mediaLimits.uploadGrantSeconds + 2) * 1000);
+    expect(await processPrivacyErasure(f.db, store, cache, afterUploadExpiry, request.id)).toBe(true);
     expect(await processPrivacyErasure(f.db, store, cache, new Date(), request.id)).toBe(false);
     expect(await f.db.user.findUnique({ where: { id: owner.id } })).toMatchObject({ state: 'DELETED' });
     expect(await f.db.userProfile.count({ where: { userId: owner.id } })).toBe(0);
