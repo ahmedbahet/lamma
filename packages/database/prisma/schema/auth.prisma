@@ -24,6 +24,9 @@ enum IdentityKind {
 }
 
 model User {
+  dataExport DataExportRequest?
+  deletionRequest AccountDeletionRequest?
+  policyAcceptances PolicyAcceptance[]
   accountRiskSignals RiskSignal[]
   ageAssurance AgeAssuranceRecord?
   datingEnrollment DatingEnrollment?

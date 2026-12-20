@@ -1,0 +1,43 @@
+model DataExportRequest {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestedAt DateTime @default(now()) @map("requested_at") @db.Timestamptz(3)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  snapshot    Json?
+
+  // Finds export jobs and expired snapshots.
+  @@index([expiresAt])
+  @@map("data_export_requests")
+}
+
+model AccountDeletionRequest {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestedAt DateTime @default(now()) @map("requested_at") @db.Timestamptz(3)
+
+  @@map("account_deletion_requests")
+}
+
+model PolicyVersion {
+  document  String @db.VarChar(32)
+  version    String @db.VarChar(32)
+  active     Boolean @default(false)
+  acceptances PolicyAcceptance[]
+
+  @@id([document, version])
+  @@map("policy_versions")
+}
+
+model PolicyAcceptance {
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document   String   @db.VarChar(32)
+  version    String   @db.VarChar(32)
+  policy     PolicyVersion @relation(fields: [document, version], references: [document, version])
+  acceptedAt DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
+
+  @@id([userId, document, version])
+  @@map("policy_acceptances")
+}

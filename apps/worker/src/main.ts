@@ -11,6 +11,7 @@ import { log } from '@lamma/observability';
 import { maintainCalls } from '@lamma/api/calls';
 import { startPaymentReconciliation } from './payment-queue';
 import { startSafetyBackfill } from './safety-backfill';
+import { startPrivacyExports } from './privacy-export';
 const env = environment('worker');
 if (!env.REDIS_QUEUE_URL || !env.DATABASE_URL) throw Error('Queue and database URLs are required');
 const db = database(env.DATABASE_URL);
@@ -20,6 +21,7 @@ const stream = startStream(db, env.REDIS_URL);
 const notifications = startNotifications(db, env.REDIS_QUEUE_URL);
 const service = startWorker(db, env.REDIS_QUEUE_URL);
 const safetyBackfill = startSafetyBackfill(db);
+const privacyExports = startPrivacyExports(db);
 const payments = featureEnabled('payments', env)
   ? await startPaymentReconciliation(db, env.REDIS_QUEUE_URL)
   : null;
@@ -45,6 +47,7 @@ async function shutdown() {
     stream.close(),
     service.close(),
     safetyBackfill.close(),
+    privacyExports.close(),
     notifications.close(),
     payments?.close(),
     mediaPoll,

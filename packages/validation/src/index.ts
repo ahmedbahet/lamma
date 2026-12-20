@@ -6,6 +6,8 @@ import { supportPaths } from './support';
 export * from './support';
 import { interactionSettingsPaths } from './interaction-settings';
 export * from './interaction-settings';
+import { privacyRightsPaths } from './privacy-rights';
+export * from './privacy-rights';
 import { paymentPaths } from './payments';
 import { datingPaths } from './dating';
 export * from './dating';
@@ -74,6 +76,7 @@ export const openApi = {
     ...moderationPaths,
     ...supportPaths,
     ...interactionSettingsPaths,
+    ...privacyRightsPaths,
     ...friendPaths,
     ...discoveryPaths,
     ...communityPaths,

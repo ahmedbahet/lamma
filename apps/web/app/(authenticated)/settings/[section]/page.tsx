@@ -10,5 +10,6 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   return <SettingsPage section={section} dating={featureEnabled('dating')}
     calls={featureEnabled('calls')} rooms={featureEnabled('voice_rooms')}
     mockPhone={development && (process.env.VERIFICATION_PROVIDER ?? 'mock') === 'mock'}
+    canRequestDeletion={development}
     mockEmail={development && process.env.EMAIL_PROVIDER !== 'disabled'} />;
 }

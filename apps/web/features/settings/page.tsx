@@ -11,6 +11,7 @@ import { AccountControls } from './account-controls';
 import { MessageControls } from './message-controls';
 import { InteractionControls } from './interaction-controls';
 import { DeviceControls } from './device-controls';
+import { PrivacyControls } from './privacy-controls';
 type CopyKey = keyof typeof settingsCopy.en;
 const destinations: Partial<Record<Section, readonly (readonly [string, CopyKey])[]>> = {
   account: [['/profile/edit', 'editProfile']],
@@ -30,8 +31,8 @@ const destinations: Partial<Record<Section, readonly (readonly [string, CopyKey]
 
 const controlStyle = 'flex min-h-11 items-center underline';
 
-export function SettingsPage({ section, dating = false, calls = false, rooms = false, mockPhone = false, mockEmail = false }: {
-  section?: Section; dating?: boolean; calls?: boolean; rooms?: boolean; mockPhone?: boolean; mockEmail?: boolean;
+export function SettingsPage({ section, dating = false, calls = false, rooms = false, mockPhone = false, mockEmail = false, canRequestDeletion = false }: {
+  section?: Section; dating?: boolean; calls?: boolean; rooms?: boolean; mockPhone?: boolean; mockEmail?: boolean; canRequestDeletion?: boolean;
 }) {
   const locale = useContext(LocaleContext);
   const prefs = useContext(ShellPreferences);
@@ -84,7 +85,7 @@ export function SettingsPage({ section, dating = false, calls = false, rooms = f
         {c.saveData}
       </label>}
       {section === 'legal' && <p>{c.legalPending}</p>}
-      {section === 'privacy-rights' && <p>{c.privacyPending}</p>}
+      {section === 'privacy-rights' && <PrivacyControls canRequestDeletion={canRequestDeletion} />}
       {!links && !['appearance', 'language', 'accessibility', 'data-saver', 'legal', 'privacy-rights'].includes(section) && <p>{c.unavailable}</p>}
     </Card>}
   </>;

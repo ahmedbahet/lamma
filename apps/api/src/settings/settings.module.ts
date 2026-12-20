@@ -6,6 +6,7 @@ import { AuthModule } from '../auth/auth.module';
 import { actor } from '../profiles/profiles.repository';
 import { respond, validated, type Request, type Response } from '../profiles/private-http';
 import { getInteractionSettings, saveInteractionSettings } from './interaction-settings.repository';
+import { PrivacyRightsController } from './privacy-rights.controller';
 
 @Controller('settings/interactions')
 class InteractionSettingsController {
@@ -34,5 +35,5 @@ class InteractionSettingsController {
   }
 }
 
-@Module({ imports: [AuthModule], controllers: [InteractionSettingsController] })
+@Module({ imports: [AuthModule], controllers: [InteractionSettingsController, PrivacyRightsController] })
 export class SettingsModule {}
