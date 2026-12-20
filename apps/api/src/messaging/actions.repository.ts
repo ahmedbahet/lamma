@@ -4,6 +4,7 @@ import type { ChatPreferenceIntent, ChatReceipt, MessageIntent } from '@lamma/va
 import { encryptText, messageKey } from './cipher';
 import { chatChanged } from './events';
 import { context } from './messaging.policy';
+import { getInteractionSettings } from '../settings/interaction-settings.repository';
 
 const ok = { ok: true } as const;
 const editWindow = 15 * 60000;
@@ -163,11 +164,11 @@ export async function acknowledge(
     const where = { conversationId_userId: identity };
     const previous = await tx.conversationRead.findUnique({ where });
     const sequence = Math.max(through, previous?.sequence ?? 0);
-    const sharedSequence = member.preference?.shareReads
+    const sharedSequence = member.preference?.shareReads && (await getInteractionSettings(tx, userId)).shareReadReceipts
       ? Math.max(through, previous?.sharedSequence ?? 0)
       : null;
     shared = sharedSequence !== null && sharedSequence !== previous?.sharedSequence;
-    if (!previous || previous.sequence !== sequence || shared) {
+    if (!previous || previous.sequence !== sequence || previous.sharedSequence !== sharedSequence) {
       await tx.conversationRead.upsert({
         where,
         create: { ...identity, sequence, sharedSequence },

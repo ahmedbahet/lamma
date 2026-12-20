@@ -27,7 +27,10 @@ export async function recoverMessages(
   } as const;
   const audience = await tx.conversationMember.findMany({
     where: { conversationId, removedAt: null, userId: { notIn: [...blocked] } },
-    select: { userId: true, joinedSequence: true, read: true, preference: true },
+    select: {
+      userId: true, joinedSequence: true, read: true, preference: true,
+      user: { select: { interactionSettings: { select: { shareReadReceipts: true } } } },
+    },
   });
   const eligible = new Map(audience.map((candidate) => [candidate.userId, candidate]));
   const rows = await tx.message.findMany({
@@ -126,7 +129,8 @@ export async function recoverMessages(
         readBy: own
           ? recipients.filter(
               (peer) =>
-                peer.preference?.shareReads && (peer.read?.sharedSequence ?? 0) >= row.sequence,
+                peer.preference?.shareReads && peer.user.interactionSettings?.shareReadReceipts !== false &&
+                (peer.read?.sharedSequence ?? 0) >= row.sequence,
             ).length
           : null,
       };

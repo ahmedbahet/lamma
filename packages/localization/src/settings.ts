@@ -19,6 +19,12 @@ const en = {
   testEmail: 'Verify existing test email',
   messageReceipts: 'Read receipts by conversation', moreChats: 'More conversations',
   friendsVisibility: 'Friends list visibility', lastSeen: 'Last seen visibility',
+  friendRequestPolicy: 'Who can send friend requests',
+  messageRequestPolicy: 'Who can start a new conversation',
+  incomingCallPolicy: 'Who can call you',
+  invitationPolicy: 'Who can invite you to a voice room',
+  shareReadReceipts: 'Allow read receipts in conversations where you enabled them',
+  ANYONE: 'Anyone already allowed', FRIENDS: 'Friends only', MUTUAL_FRIENDS: 'People with a mutual friend', NONE: 'Nobody',
 };
 const ar: Record<keyof typeof en, string> = {
   title: 'الإعدادات', account: 'الحساب', security: 'الأمان', profile: 'الملف الشخصي', gallery: 'الصور',
@@ -41,5 +47,11 @@ const ar: Record<keyof typeof en, string> = {
   testEmail: 'تأكيد البريد التجريبي الحالي',
   messageReceipts: 'إشعارات القراءة لكل محادثة', moreChats: 'محادثات أكتر',
   friendsVisibility: 'مين يشوف قائمة الأصدقاء', lastSeen: 'مين يشوف آخر ظهور',
+  friendRequestPolicy: 'مين يقدر يبعت طلب صداقة',
+  messageRequestPolicy: 'مين يقدر يبدأ محادثة جديدة',
+  incomingCallPolicy: 'مين يقدر يكلمك',
+  invitationPolicy: 'مين يقدر يعزمك للمة صوتية',
+  shareReadReceipts: 'السماح بإشعار القراءة في المحادثات اللي فعّلته فيها',
+  ANYONE: 'أي حد مسموح له أصلاً', FRIENDS: 'الأصدقاء بس', MUTUAL_FRIENDS: 'الناس اللي بينكم صديق مشترك', NONE: 'محدش',
 };
 export const settingsCopy = { 'ar-EG': ar, en };

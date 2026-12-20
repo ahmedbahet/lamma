@@ -12,6 +12,9 @@ it('requires callee consent, authorizes scoped tokens, and terminates both calle
   let id: string | undefined;
   try {
     const start = { clientId: randomUUIDv7(), mode: 'AUDIO', invitees: [callee.id] };
+    expect((await callee.request('settings/interactions', 'PATCH', { incomingCalls: 'FRIENDS' })).status).toBe(200);
+    expect((await caller.request('calls', 'POST', start)).status).toBe(404);
+    expect((await callee.request('settings/interactions', 'PATCH', { incomingCalls: 'ANYONE' })).status).toBe(200);
     const attempts = await Promise.all([
       caller.request('calls', 'POST', start),
       caller.request('calls', 'POST', start),

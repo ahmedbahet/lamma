@@ -85,6 +85,7 @@ model User {
   moderationAuditLogs ModerationAuditLog[]
   moderationDecisions ModerationDecision[]
   moderationAppeals Appeal[]
+  interactionSettings UserInteractionSettings?
   supportTickets SupportTicket[]
   supportMessages SupportTicketMessage[]
   friendsLow Friendship[] @relation("FriendLow")

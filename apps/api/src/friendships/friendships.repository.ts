@@ -1,6 +1,7 @@
 import type { Transaction } from '@lamma/database';
 import { allows } from '@lamma/permissions';
 import type { FriendRequestCreate } from '@lamma/validation';
+import { acceptsInteraction } from '../settings/interaction-settings.repository';
 
 const DAY = 86400000;
 export function pair(a: string, b: string) {
@@ -89,6 +90,7 @@ export async function createRequest(
       );
     return view(existing);
   }
+  if (!(await acceptsInteraction(tx, actorId, input.userId, 'friendRequests'))) throw Error('NOT_FOUND');
   await tx.friendRequest.updateMany({
     where: { ...ids, status: 'PENDING', expiresAt: { lte: now } },
     data: { status: 'EXPIRED', updatedAt: now },

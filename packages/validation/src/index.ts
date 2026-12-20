@@ -4,6 +4,8 @@ import { moderationPaths } from './moderation';
 export * from './moderation';
 import { supportPaths } from './support';
 export * from './support';
+import { interactionSettingsPaths } from './interaction-settings';
+export * from './interaction-settings';
 import { paymentPaths } from './payments';
 import { datingPaths } from './dating';
 export * from './dating';
@@ -71,6 +73,7 @@ export const openApi = {
   paths: {
     ...moderationPaths,
     ...supportPaths,
+    ...interactionSettingsPaths,
     ...friendPaths,
     ...discoveryPaths,
     ...communityPaths,

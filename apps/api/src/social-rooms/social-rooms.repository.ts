@@ -11,6 +11,7 @@ import { canQueueBlindDate } from '../dating/blind-date.repository';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { eligibleRoomAdult, isRoomStaff } from './social-rooms.policy';
 import { enqueueReport } from '../safety/reports.repository';
+import { acceptsInteraction } from '../settings/interaction-settings.repository';
 
 export const maxRoomListeners = 100;
 export const maxRoomSpeakers = 12;
@@ -304,6 +305,7 @@ export async function inviteToRoom(tx: Transaction, userId: string, id: string, 
     !allows(actor, 'invites', { ownerId: targetId, blocked })
   )
     throw Error('NOT_FOUND');
+  if (!(await acceptsInteraction(tx, userId, targetId, 'roomInvitations'))) throw Error('NOT_FOUND');
   const invitedAt = new Date();
   await tx.socialRoomMember.upsert({
     where,

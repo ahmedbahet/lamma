@@ -7,6 +7,7 @@ import type {
   OpenDirectChat,
 } from '@lamma/validation';
 import { pair } from '../friendships/friendships.repository';
+import { acceptsInteraction } from '../settings/interaction-settings.repository';
 import { chatChanged } from './events';
 import { commitMessage } from './messaging.repository';
 import { activeActor, blockers, context, lockPairs, type ChatContext } from './messaging.policy';
@@ -96,6 +97,7 @@ export async function openDirect(
   const friend = await tx.friendship.findUnique({ where: { lowId_highId: ids } });
   if (!friend) {
     if ((peer.profile.privacy?.audience ?? 'PUBLIC') !== 'PUBLIC') throw Error('NOT_FOUND');
+    if (!(await acceptsInteraction(tx, userId, otherId, 'messageRequests'))) throw Error('NOT_FOUND');
     if (!initial) throw Error('DENIED');
     const sent = await tx.messageRequest.count({
       where: { senderId: userId, createdAt: { gt: new Date(Date.now() - 86400000) } },

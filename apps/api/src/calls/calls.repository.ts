@@ -7,6 +7,7 @@ import type { CallAction, CallStart } from '@lamma/validation';
 import { randomUUIDv7 } from 'node:crypto';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { roomActor } from '../social-rooms/social-rooms.repository';
+import { acceptsInteraction } from '../settings/interaction-settings.repository';
 
 export const callRingMs = 30000;
 export const callMediaName = (id: string) => 'call-' + id;
@@ -135,6 +136,8 @@ export async function startCall(tx: Transaction, initiatorId: string, input: Cal
     select: { id: true },
   });
   if (existing) return existing;
+  const allowed = await Promise.all(input.invitees.map((id) => acceptsInteraction(tx, initiatorId, id, 'incomingCalls')));
+  if (allowed.some((value) => !value)) throw Error('NOT_FOUND');
   const now = new Date();
   const call = await tx.call.create({
     data: {
