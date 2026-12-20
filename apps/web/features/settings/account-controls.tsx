@@ -13,7 +13,7 @@ export function AccountControls({ mockPhone, mockEmail }: { mockPhone: boolean; 
   return <>
     <Rename />
     {mockPhone && <MockPhone />}
-    {mockEmail && <MockEmail />}
+    {mockEmail && <><MockEmail /><MockEmailReplacement /></>}
   </>;
 }
 
@@ -110,4 +110,31 @@ function MockEmail() {
     {feedback(() => void verify())}
     <Button disabled={disabled || state === 'success'} onClick={() => void verify()}>{c.testEmail}</Button>
   </section>;
+}
+
+function MockEmailReplacement() {
+  const { t, c, run, feedback, disabled, setState } = useAccountAction();
+  const { handleSubmit, register, resetField } = useForm<{ email: string; password: string }>();
+  const change = handleSubmit(({ email, password }) => {
+    const replacement = authRequests['email/change/start'].safeParse({ email: email.trim() });
+    if (!replacement.success || !password || password.length > 1024) { setState('invalid'); return; }
+    return run(async () => {
+      try {
+        const { id, mockCode } = await submit('email/change/start', replacement.data);
+        await submit('email/change/complete', { id, code: mockCode, password });
+        resetField('email');
+      } finally {
+        resetField('password');
+      }
+    });
+  });
+  return <form onSubmit={change}>
+    <h2>{c.changeTestEmail}</h2>
+    <label>{t('auth.email')}<Input type="email" dir="ltr" autoComplete="email" required maxLength={254}
+      {...register('email')} /></label>
+    <label>{t('auth.password')}<Input type="password" autoComplete="current-password" required maxLength={1024}
+      {...register('password')} /></label>
+    {feedback(() => void change())}
+    <Button disabled={disabled} type="submit">{c.changeTestEmail}</Button>
+  </form>;
 }

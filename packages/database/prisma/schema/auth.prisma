@@ -16,6 +16,7 @@ enum VerificationPurpose {
   recovery
   phone_change
   email
+  email_change
 }
 
 enum IdentityKind {
