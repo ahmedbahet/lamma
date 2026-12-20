@@ -1,8 +1,12 @@
 import { randomUUIDv7 } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { expect, it } from 'vitest';
 import { fixture } from './profile-fixture';
 import { mayUseFeature } from '../../packages/permissions/src';
 import { events } from '../../packages/event-contracts/src';
+import { attach } from '../../apps/realtime/src/gateway';
+import { connect } from '../../apps/realtime/src/test-client';
 
 it('requires a session-scoped MFA grant and records a staff resolution once', async () => {
   const f = await fixture();
@@ -67,8 +71,24 @@ it('requires a session-scoped MFA grant and records a staff resolution once', as
 
 it('applies only specified features, detaches live calls and revokes sessions on suspension', async () => {
   const f = await fixture();
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const { port } = server.address() as { port: number };
+  const gateway = attach(server, f.db, process.env.REDIS_URL!);
+  let socket: ReturnType<typeof connect> | undefined;
+  let roomId: string | undefined;
   try {
     const [staff, reporter, affected] = await Promise.all([f.account(), f.account(), f.account()]);
+    socket = connect('http://127.0.0.1:' + port, affected.cookie);
+    await once(socket, 'connect', { signal: AbortSignal.timeout(10000) });
+    const room = await f.db.socialRoom.create({
+      data: {
+        ownerId: reporter.id, createdById: reporter.id, clientId: randomUUIDv7(),
+        kind: 'PUBLIC', title: 'Synthetic moderation room', description: '', language: 'en',
+        members: { create: { userId: affected.id, joinedAt: new Date() } },
+      },
+    });
+    roomId = room.id;
     const session = await f.db.session.findFirstOrThrow({ where: { userId: staff.id } });
     await f.db.moderationReviewGrant.create({
       data: { sessionId: session.id, role: 'moderator', mfaAt: new Date() },
@@ -109,11 +129,26 @@ it('applies only specified features, detaches live calls and revokes sessions on
     expect(await f.db.outboxEvent.count({
       where: { aggregateId: call.id, eventType: events.mediaControlRequested },
     })).toBe(1);
+    expect(socket.connected).toBe(true);
+    const disconnected = once(socket, 'disconnect', { signal: AbortSignal.timeout(15000) });
     const suspend = { op: 'resolve', outcome: 'SUSPEND', policyCode: 'HARASSMENT', requestId: randomUUIDv7() };
     expect((await staff.request(await casePath(), 'POST', suspend)).status).toBe(200);
+    await disconnected;
     expect(await f.db.session.count({ where: { userId: affected.id, revokedAt: null } })).toBe(0);
     expect((await affected.request('moderation/decisions')).status).toBe(403);
+    expect(await f.db.socialRoomMember.findUnique({
+      where: { roomId_userId: { roomId, userId: affected.id } },
+    })).toMatchObject({ leftAt: expect.any(Date) });
+    expect(await f.db.outboxEvent.findFirst({
+      where: { aggregateId: roomId, eventType: events.mediaControlRequested },
+    })).toMatchObject({ payload: { op: 'remove', room: 'room-' + roomId, identity: affected.id } });
   } finally {
+    socket?.disconnect();
+    await gateway.close();
+    if (roomId) {
+      await f.db.outboxEvent.deleteMany({ where: { aggregateId: roomId } });
+      await f.db.socialRoom.delete({ where: { id: roomId } });
+    }
     await f.close();
   }
 }, 90000);
