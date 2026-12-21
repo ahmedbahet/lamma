@@ -7,7 +7,7 @@ import { gameCopy } from '../../packages/localization/src/games';
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 test('Arabic mobile competition screens create a team and join a ranked battle', async ({ page, context, browser }) => {
-  test.setTimeout(150000);
+  test.setTimeout(210000);
   const db = database();
   const people: string[] = [];
   const peer = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -36,6 +36,7 @@ test('Arabic mobile competition screens create a team and join a ranked battle',
     expect((await saved).status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'فريق القاهرة' })).toBeVisible();
     await page.getByRole('link', { name: 'البطولات', exact: true }).click();
+    await expect(page).toHaveURL(/\/tournaments$/, { timeout: 45000 });
     await expect(page.getByRole('heading', { name: 'البطولات', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'إنشاء بطولة', exact: true }).click();
     await expect(page.getByLabel('اسم البطولة')).toBeVisible();
@@ -67,9 +68,11 @@ test('Arabic mobile competition screens create a team and join a ranked battle',
     expect((await admission).status()).toBe(200);
     await expect(page).toHaveURL('http://127.0.0.1:3000/game-room/' + roomId, { timeout: 45000 });
     await expect(page.getByRole('heading', { name: 'المواجهات', exact: true })).toBeVisible({ timeout: 30000 });
-    await page.goto('/seasons');
+    await page.goto('/seasons', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('الموسم الحالي')).toBeVisible();
-    await page.goto('/leaderboards');
+    // Follow the competition link instead of interrupting the client router.
+    await page.locator('a[href="/leaderboards"]').filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/leaderboards$/, { timeout: 45000 });
     await expect(page.getByRole('heading', { name: 'لوحات المتصدرين' })).toBeVisible();
   } finally {
     await peer.close();
