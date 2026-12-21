@@ -57,7 +57,7 @@ export async function review(
       reason: 'CORRECTION',
       amount: c.amount,
       sourceEventId: id,
-      idempotencyKey: 'staff:' + id,
+      idempotencyKey: id,
     });
   } else {
     const users = await tx.user.groupBy({ by: ['state'], _count: { _all: true } });
