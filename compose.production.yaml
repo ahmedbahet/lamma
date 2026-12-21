@@ -1,0 +1,136 @@
+name: lamma-production
+x-app: &app
+  image: ${LAMMA_IMAGE:?use a revision-pinned release image}
+  restart: unless-stopped
+  init: true
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  environment:
+    NODE_ENV: production
+    CONTAINER_NETWORK: private
+    VERIFICATION_PROVIDER: disabled
+    PAYMENT_PROVIDER: disabled
+    EMAIL_PROVIDER: disabled
+    AGE_ASSURANCE_PROVIDER: disabled
+    CALLS_ENABLED: 'false'
+    VOICE_ROOMS_ENABLED: 'false'
+    PAYMENTS_ENABLED: 'false'
+  networks: [private]
+services:
+  web:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/web.env']
+    command: ['pnpm','--filter','@lamma/web','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    deploy:
+      replicas: 2
+  admin:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/admin.env']
+    command: ['pnpm','--filter','@lamma/admin','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+  api:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/api.env']
+    command: ['pnpm','--filter','@lamma/api','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4000/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    deploy:
+      replicas: 2
+  realtime:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/realtime.env']
+    command: ['pnpm','--filter','@lamma/realtime','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4001/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    deploy:
+      replicas: 2
+  game-runtime:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/game-runtime.env']
+    command: ['pnpm','--filter','@lamma/game-runtime','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4002/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    deploy:
+      replicas: 2
+  worker:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/worker.env']
+    command: ['pnpm','--filter','@lamma/worker','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4003/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+  media-worker:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/media-worker.env']
+    command: ['pnpm','--filter','@lamma/media-worker','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4004/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+  scheduler:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/scheduler.env']
+    command: ['pnpm','--filter','@lamma/scheduler','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4005/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+  auth-gateway:
+    <<: *app
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/auth-gateway.env']
+    command: ['pnpm','--filter','@lamma/auth-gateway','start']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4006/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+  migrate:
+    <<: *app
+    restart: 'no'
+    profiles: [release]
+    env_file: ['${CONFIG_ROOT:?private environment directory required}/migrate.env']
+    command: ['sh','-ec','pnpm db:migrate && pnpm exec tsx scripts/protect-phones.ts']
+  edge:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      WEB_HOST: ${WEB_HOST:?web hostname required}
+      ADMIN_HOST: ${ADMIN_HOST:?staff hostname required}
+    ports: ['127.0.0.1:${EDGE_PORT:-8443}:443']
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CONFIG_ROOT:?private environment directory required}/tls:/run/tls:ro
+networks:
+  private: {}

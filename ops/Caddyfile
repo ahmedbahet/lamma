@@ -1,0 +1,41 @@
+{
+  auto_https disable_redirects
+  admin off
+}
+(common) {
+  tls /run/tls/fullchain.pem /run/tls/key.pem
+  header {
+    -Server
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    X-Frame-Options DENY
+  }
+}
+https://{$WEB_HOST} {
+  import common
+  handle /api/v1/admin* {
+    respond 404
+  }
+  handle /api/* {
+    reverse_proxy api:4000
+  }
+  handle /socket.io/* {
+    reverse_proxy realtime:4001
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}
+https://{$ADMIN_HOST} {
+  import common
+  handle /api/v1/admin/* {
+    reverse_proxy api:4000
+  }
+  handle /api/* {
+    respond 404
+  }
+  handle {
+    reverse_proxy admin:3001
+  }
+}

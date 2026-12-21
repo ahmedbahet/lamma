@@ -1,3 +1,4 @@
+export const bindHost = () => process.env.CONTAINER_NETWORK === 'private' ? '0.0.0.0' : '127.0.0.1';
 export {pageHeaders} from './headers';
 import { z } from 'zod';
 export { experienceLevel } from './progression';

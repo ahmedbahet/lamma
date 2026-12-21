@@ -30,7 +30,7 @@ import { AuthModule } from './auth/auth.module';
 import { Controller, Get, Header, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { environment } from '@lamma/config';
+import { bindHost, environment } from '@lamma/config';
 @Controller()
 class HealthController {
   @Get('health')
@@ -89,5 +89,5 @@ export async function createApi() {
 }
 if (process.argv[1]?.replaceAll('\\', '/').match(/\/api\/src\/main\.(ts|js)$/)) {
   const { port } = environment('api');
-  await (await createApi()).listen(port, '127.0.0.1');
+  await (await createApi()).listen(port, bindHost());
 }

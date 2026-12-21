@@ -1,0 +1,31 @@
+name: lamma-staging
+services:
+  web:
+    deploy:
+      replicas: 1
+  admin:
+    deploy:
+      replicas: 1
+  api:
+    deploy:
+      replicas: 1
+  realtime:
+    deploy:
+      replicas: 1
+  game-runtime:
+    deploy:
+      replicas: 1
+  worker:
+    deploy:
+      replicas: 1
+  media-worker:
+    deploy:
+      replicas: 1
+  scheduler:
+    deploy:
+      replicas: 1
+  auth-gateway:
+    deploy:
+      replicas: 1
+  edge:
+    ports: !override ['127.0.0.1:9443:443']
