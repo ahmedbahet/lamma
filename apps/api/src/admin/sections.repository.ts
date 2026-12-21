@@ -1,3 +1,4 @@
+import { dashboard } from './metrics.repository';
 import { staffScope, type StaffSection } from '@lamma/permissions';
 import type { Transaction } from '@lamma/database';
 import type { StaffQuery, StaffRows } from '@lamma/validation';
@@ -209,7 +210,7 @@ export async function sectionRows(
         })
       ).map((t) => ({ id: t.id, key: 'support', value: t.status, detail: t.category }));
     case 'analytics':
-      return counts({ registered: await tx.user.count() });
+      return dashboard(tx);
     case 'infrastructure':
       return counts({
         outbox: await tx.outboxEvent.count({ where: { publishedAt: null } }),

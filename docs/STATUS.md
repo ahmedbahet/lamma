@@ -40,7 +40,7 @@ P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb1
 - [x] P20.2 Added transaction-bound staff session and role guards, navigation and audit logs. Matrix tests cover all eight roles.
 - [x] P20.3 Added 21 localized sections with scoped metadata, question review, emergency room end, mock refunds and reconciliation. All 168 HTTP matrix cases passed. Some sections provide read-only oversight.
 - [ ] P20.4 Verification pending.  Two distinct authorized staff required for account-status aggregate exports, all earned-coin corrections and staff role changes. Sessions and assignments revoked on a change.
-- [ ] P20.5 Analytics dashboards from §34.2 using aggregated tables.
+- [ ] P20.5 Verification pending.  Added daily aggregate snapshots refreshed on access, with observed participation and retention, safety and mock commerce measures. Availability and attribution remain partial.
 
 ## P19 completed steps
 
