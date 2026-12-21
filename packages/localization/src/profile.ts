@@ -17,6 +17,7 @@ export const arProfile = {
   'p.joined': 'تاريخ الانضمام',
   'p.avatar': 'الصورة الشخصية',
   'p.friends': 'الأصدقاء',
+  'p.friendsList': 'قائمة الأصدقاء',
   'p.games': 'الألعاب',
   'p.wins': 'المكاسب',
   'p.xp': 'نقاط الخبرة',
@@ -47,6 +48,9 @@ export const arProfile = {
   'p.theme': 'المظهر',
   'p.personal': 'معلوماتك',
   'p.confirm': 'تأكيد الحذف',
+  'p.reportProfile': 'الإبلاغ عن الملف',
+  'p.reportAccount': 'الإبلاغ عن الحساب',
+  'p.reportPhoto': 'الإبلاغ عن الصورة',
 } as const;
 export const enProfile = {
   'p.edit': 'Edit profile',
@@ -67,6 +71,7 @@ export const enProfile = {
   'p.joined': 'Joined',
   'p.avatar': 'Profile photo',
   'p.friends': 'Friends',
+  'p.friendsList': 'Friends list',
   'p.games': 'Games',
   'p.wins': 'Wins',
   'p.xp': 'XP',
@@ -97,4 +102,7 @@ export const enProfile = {
   'p.theme': 'Theme',
   'p.personal': 'Your details',
   'p.confirm': 'Confirm deletion',
+  'p.reportProfile': 'Report profile',
+  'p.reportAccount': 'Report account',
+  'p.reportPhoto': 'Report photo',
 } as const;

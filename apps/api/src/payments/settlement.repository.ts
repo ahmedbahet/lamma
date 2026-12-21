@@ -10,6 +10,38 @@ export { deliverMockReceipts } from './receipts.repository';
 type DB = ReturnType<typeof database>;
 type Provider = 'mock' | 'paymob';
 
+// Called under the deletion worker's account lock. These references remain personal data.
+export async function minimizeDevelopmentBilling(tx: Transaction, userId: string) {
+  if (process.env.NODE_ENV === 'production') throw Error('DENIED');
+  const orders = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM orders WHERE user_id = ${userId}::uuid ORDER BY id FOR UPDATE
+  `;
+  const order = { userId };
+  const attempt = { order };
+  if (await tx.paymentAttempt.count({ where: { order, provider: { not: 'mock' } } }))
+    throw Error('DENIED');
+  await tx.mockPaymentReceipt.deleteMany({ where: { order } });
+  await tx.mockPaymentEvent.deleteMany({ where: { attempt, reconciledAt: { not: null } } });
+  // Leave only the required settlement fields until a pending observation is consumed.
+  const pending = await tx.mockPaymentEvent.findMany({ where: { attempt, reconciledAt: null } });
+  for (const event of pending) {
+    const value = event.observation;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('INVALID_INPUT');
+    const { eventId, providerOrderId, transactionId, originalTransactionId, amount, currency, outcome } = value;
+    const observation = paymentObservation.parse({
+      eventId, providerOrderId, transactionId, originalTransactionId, amount, currency, outcome,
+    });
+    await tx.mockPaymentEvent.update({ where: { id: event.id }, data: { observation } });
+  }
+  await tx.subscription.deleteMany({ where: { userId } });
+  await tx.rewardClaim.updateMany({ where: { userId }, data: { opponents: null } });
+  if (!orders.length && !(await tx.wallet.count({ where: { userId } }))) return;
+  // One non-login principal keeps refund routing to the same wallets, without a profile or mapping.
+  const ref = await tx.user.create({ data: { state: 'DELETED' }, select: { id: true } });
+  await tx.order.updateMany({ where: { userId }, data: { userId: ref.id } });
+  await tx.wallet.updateMany({ where: { userId }, data: { userId: ref.id } });
+}
+
 export async function settlePayment(db: DB, provider: Provider, raw: PaymentObservation) {
   const event = paymentObservation.parse(raw);
   return db.$transaction(
@@ -22,6 +54,9 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
       await lockOrder(tx, matched.orderId);
       const attempt = await tx.paymentAttempt.findUniqueOrThrow({ where: { id: matched.id } });
       const order = await tx.order.findUniqueOrThrow({ where: { id: matched.orderId } });
+      const retired = provider === 'mock' && process.env.NODE_ENV !== 'production' &&
+        !!(await tx.user.findFirst({ where: { id: order.userId, state: { in: ['DELETED', 'DELETION_PENDING'] } },
+          select: { id: true } }));
       if (
         event.currency !== order.currency ||
         (event.outcome !== 'refund' && event.amount !== order.amount)
@@ -61,14 +96,14 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
         });
         if (order.creditQuantity) {
           await applyCredits(tx, order.userId, order.id, receiptId, order.creditQuantity);
-        } else {
+        } else if (!retired) {
           await grantPlus(tx, order, now);
         }
         await tx.order.update({
           where: { id: order.id },
           data: { status: 'PAID', paidAt: now },
         });
-        await enqueuePaymentReceipt(tx, order);
+        if (!retired) await enqueuePaymentReceipt(tx, order);
       } else if (event.outcome === 'refund' || event.outcome === 'disputed') {
         if (!order.paidAt || event.originalTransactionId !== attempt.transactionId) {
           throw Error('CONFLICT');
@@ -83,7 +118,7 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
         order.status === 'PENDING' &&
         (event.outcome === 'failed' || event.outcome === 'canceled')
       ) {
-        if (event.outcome === 'failed' && !order.creditQuantity) {
+        if (!retired && event.outcome === 'failed' && !order.creditQuantity) {
           await recordFailedRenewal(tx, order, new Date());
         }
         await tx.order.update({
@@ -210,6 +245,11 @@ export async function markMockReconciled(db: DB, eventId: string) {
     where: { eventId, reconciledAt: null },
     data: { reconciledAt: new Date() },
   });
+  if (process.env.NODE_ENV !== 'production') {
+    await db.mockPaymentEvent.deleteMany({
+      where: { eventId, reconciledAt: { not: null }, attempt: { order: { user: { state: 'DELETED' } } } },
+    });
+  }
 }
 
 export async function reconcileMockPayments(db: DB) {

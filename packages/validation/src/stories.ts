@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reportReason } from './reporting';
 import { assetId, variant } from './media';
 import { paginated, pageParameters } from './pagination';
 import { operation, empty } from './profiles';
@@ -80,7 +81,7 @@ export const storyKey = z.strictObject({ id: storyId });
 export const closeFriends = z.array(z.uuidv7());
 export const closeFriendIntent = z.strictObject({ userId: z.uuidv7(), enabled: z.boolean() });
 export const storyEmoji = z.enum(['❤️', '😂', '🔥', '👏']);
-export const storyReasons = z.enum(['spam', 'harassment', 'unsafe', 'other']);
+export const storyReasons = reportReason;
 export const storyAction = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('view') }),
   z.strictObject({ op: z.literal('react'), emoji: storyEmoji }),

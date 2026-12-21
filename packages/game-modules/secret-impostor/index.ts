@@ -52,6 +52,7 @@ function view(state: State, player: string) {
     scores: { [player]: state.scores[player]! },
     impostor: {
       stage,
+      ownSeat: state.players.indexOf(player) + 1,
       role: isImpostor ? ('impostor' as const) : ('crew' as const),
       category,
       ...(!isImpostor && { word: { ar, en } }),

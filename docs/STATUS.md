@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: None
+Current phase: P19 — DONE_WITH_ISSUES
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -27,14 +27,49 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P16 | XP, wallet, store | DONE_WITH_ISSUES | [PR #18](https://github.com/ahmedbahet/lamma/pull/18) · Virtual economy acceptance passed. Tournament reward configuration and dispute finality remain open. |
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
-| P19 | Safety, support, settings, privacy | TODO | |
+| P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
 | P20 | Admin control center | TODO | |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
 
-None.
+P19 — DONE_WITH_ISSUES. Both acceptance checks passed locally. Production erasure remains off pending owner approvals. P20 has not started.
+
+## P19 completed steps
+
+- [x] 1. Reports from every surface with categories, reports and report evidence.
+  Local Compose migrations, direct report authorization, historical backfill, story and game projection, guest privacy and private socket confirmation passed. The socket run needed a longer fixture deadline on Windows, and the guest projection fixture now creates the required parent session.
+- [x] 2. Moderation cases, decisions, enforcement actions, appeals, assignments, audit logs and priorities.
+  Synthetic PostgreSQL and HTTP checks passed for concurrent case intake, MFA-scoped queue and evidence access, audited decisions, enforcement records and affected-account appeals. Game attribution verifies the registered seat for the evidence round. Staff grant provisioning remains an operational dependency.
+- [x] 3. Enforcement in permissions and live disconnection.
+  Staff decisions apply expiring restrictions, revoke suspended or removed account sessions, close affected calls and owned rooms, and enqueue participant removals. Focused PostgreSQL/HTTP/Redis/LiveKit checks passed for expiry, call-close delivery, room-eviction intent, open Socket.IO disconnection, suspended appeals, independent reversal and fresh login. Assigned staff can remove reported messages, rooms, stories, posts and gallery photos. Profile, account and game reports support account sanctions. A separate browser check verified that removing a connected LiveKit listener stopped playback.
+- [x] 4. Risk signals and AI-assist interface.
+  Account-scoped rate-limit denials and repeated public community text produce deduplicated signals. Ranked collusion signals remain intact. MFA-assigned evidence reads may show recent signal categories and, outside production, a mock Arabic/Franco-Arabic language hint for public posts. Hints never apply enforcement. Additive migrations, scoped lint, typecheck and the focused synthetic PostgreSQL/HTTP risk test passed.
+- [x] 5. Settings categories and blocked-accounts management within session 1 scope.
+  Local PostgreSQL and HTTP verified recipient preferences on friend requests, chats, calls and room invitations, including receipt hiding on subsequent reads. Defaults preserve existing allow rules and receipts require conversation opt-in. Profile visibility and browser-local device preferences are wired. Development email replacement now verifies a session-bound challenge and password, preserves the old address on failure, and rotates sessions on success. The focused synthetic HTTP test passed. Production contact flows and approved legal copy remain pending.
+- [x] 6. Development privacy rights workflows and policy acceptances.
+  Reauthenticated development requests disable access, hide profiles, search results and authored chat history, and stop subscription renewal. The six-calendar-month worker erases scoped account, dating, support, activity, media, presence and notification data, including pending actor-linked jobs. Recent-MFA administrators can expedite it with an audit entry. Synthetic HTTP/PostgreSQL/MinIO/Redis tests passed for scheduled eligibility, audited expedition, waiting for signed uploads to expire, idempotency, and removal of the fixture's data and jobs. The chat-media upload and link check also passed. Shared references use a tombstone. [Privacy request storage](decisions/0037-privacy-requests.md)
+  - Development shared exports check the reauthenticated session for ten minutes and project only currently accessible authored messages, posts, reactions and owner-only expiring attachment links. Shared plaintext is never stored in the job. Scoped lint, typecheck and two local integration tests passed (privacy rights and shared export), including hidden history, evidence and peer exclusions, private media delivery, membership revocation and expiry.
+  - Development financial erasure removes optional contact, receipt and mock observation data. Orders and wallets move to a non-login reference for reconciliation. Linkable references remain restricted personal data. Scoped lint, typecheck and both disposable finance and erasure integration tests passed. A 100-credit purchase and 25-credit reversal retained the same ledger and balance through erasure. A pending 75-credit reversal then reconciled once, including duplicate delivery.
+  - [Development restore](decisions/0038-development-restore.md) keeps a protected deletion register outside the public data and media snapshot. Scoped lint, typecheck and the isolated restore integration test passed. The finance and erasure integration tests also passed after the worker changes. A mismatched snapshot stayed closed. Successful replay denied password login and old sessions for completed and pending accounts, hid both from search, removed restored media and presence, and preserved the original pending deadline and audited early deletion. The supported scope is a same-lineage logical restore on disposable localhost services. Whole-cluster recovery and production legal and retention approvals remain outside this check.
+- [x] 7. Support articles, tickets, attachments, status, appeals and payment disputes.
+  Synthetic PostgreSQL, HTTP and MinIO checks passed for idempotent tickets and replies, ownership, staff assignments, signed image retrieval, access revocation and audit records. A support-specific link schema fixes the previously rejected attachment link. Localized support and account appeals are available under /settings/support. Staff provisioning remains an operational dependency.
+
+Session 1 verification used the isolated Compose environment in [Architecture](ARCHITECTURE.md). All 70 migrations and 13 focused PostgreSQL, Redis, HTTP, socket and MinIO integration cases passed after targeted fixture and attachment fixes. The command `pnpm exec playwright test tests/e2e/p19-session1.spec.ts --project=chromium --reporter=dot` could not start the Windows servers in the sandbox (`uv_os_get_passwd ENOMEM`). A retry outside the sandbox reached the backend health endpoints, but the web server on port 3000 exceeded Playwright's 120-second startup deadline. The browser journey did not run, and live device selection remains unverified. Staff MFA grants and support assignments require approved operational provisioning.
+
+After direct approval, Next returned HTTP 200 on loopback and all 78 migrations applied to a disposable PostgreSQL database. The consolidated Chromium run of `tests/e2e/p19-session1.spec.ts` and `tests/e2e/p19-session2.spec.ts` used one worker and recorded 0 passed, 3 failed, 0 skipped. Settings could not load the friend-request control and privacy timed out before export. On port 3000, the settings, privacy, support and moderation API probes returned 404. The same unauthenticated requests reached Nest on port 4000 and returned 403. The Next rewrite list omits `settings`, `support` and `moderation`. The suspended-appeal case stopped before navigation because its synthetic report fixture omitted the actor required by `safety_report_actor_check`. Live participant playback remains unverified.
+
+The follow-up added Next API rewrites for settings, support and moderation and a separate active synthetic reporter with scoped cleanup. Authorization checks and browser assertions are unchanged. Scoped ESLint and TypeScript passed. On Node 24 with loopback services, mock providers, 78 migrations in a fresh database and isolated Redis slots, both P19 Chromium files together passed 3/3 with one worker (0 failed, 0 skipped). This covered preference persistence, support tickets, export and deletion confirmation, and a signed-out suspension appeal. A separate LiveKit check timed out creating a room. After the suites exited, LiveKit health returned 200 and room creation succeeded, but the listener timed out during signaling before playback. Verify local browser signaling and repeat the synthetic audio removal check before claiming playback stops.
+
+The playback-only check at `fb055f2` passed on `127.0.0.1:7880` after correcting a local harness fetch failure. Two synthetic LiveKit identities joined one disposable room in separate headless Edge contexts. Both WebSocket upgrades returned 101. The publisher switched from 660 Hz to 880 Hz. The listener's unmuted, playing audio element measured 662 Hz at 0.52 s and 879 Hz at 1.34 s. Removing the listener through Lamma's LiveKit adapter ended playback while the publisher remained connected with a live source. The room was closed. This exercised browser audio playback and direct participant removal only. No physical audio device or end-to-end staff action was tested in this check.
+
+### P19 acceptance
+
+Final local checks on Node 24 passed lint, typecheck and all nine build tasks (three cached). The unit run passed 294 tests and skipped two CI-only FFmpeg cases. Both passed separately, with voice conversion passing on an isolated rerun after a timeout. The main integration run passed 105 tests with one tournament timeout. That test passed alone at its original deadline, and the finance and restore cases passed in separate disposable databases. Overall, 296 distinct unit tests and 108 integration tests passed across runs. P19 lists no additional E2E journeys. The earlier three Chromium passes and LiveKit playback result are preserved above. The subsequent shared-export download was covered through HTTP and storage, without a new browser run.
+
+- **Passed locally — erasure.** After confirmed deletion and the upload-expiry check, the synthetic user's profile, credentials and scoped records were gone from PostgreSQL. MinIO no longer held the media or quarantine objects. Search and profile lookup returned no account. Redis presence and expiry entries were absent. Restricted financial references and shared tombstones remain as documented above.
+- **Passed locally — immediate suspension.** The focused moderation integration test verified that an active session lost access and its open authenticated Socket.IO connection closed on suspension. Calls ended and room removal was queued. The separate LiveKit test verified playback stopped on direct participant removal.
 
 ## P18 completed steps
 
@@ -408,6 +443,9 @@ None.
 ## Spec conflicts
 
 ## External approvals and blockers
+
+- P19 production erasure stays off pending owner approval of legal and retention policies, shared content and evidence handling, financial disposition and backup recovery. Restore verification covered isolated, same-lineage public snapshots with a separate protected register. Linkable billing references remain personal data.
+- P19 staff MFA grants and support assignments require operational provisioning. Production contact changes and legal copy await approval. Moderation hints remain mock-only and advisory. The production gates on dating, payments, calls and voice rooms remain unchanged.
 
 | Item | Owner | Status |
 |---|---|---|

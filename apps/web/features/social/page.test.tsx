@@ -9,6 +9,7 @@ it('renders localized loading states for social data without exposing private da
       'discover',
       'people',
       'friends',
+      'blocked',
       'requests',
       'communities',
       'community',

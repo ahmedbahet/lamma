@@ -4,7 +4,8 @@ import type { Redis } from 'ioredis';
 import type { database } from '@lamma/database';
 import { roomAction } from '@lamma/api/rooms';
 import { playerSnapshot, seat } from '@lamma/game-runtime/runtime';
-import { gameSubmit, gameReady, gameReconnect, gameCommand, gameDelivery } from '@lamma/validation';
+import { gameSubmit, gameReady, gameReconnect, gameCommand, gameDelivery, gameReportStatusRequest, gameReportStatus } from '@lamma/validation';
+import { gameReportStatusForSeat } from './game-report-status';
 import {
   gameEvents,
   gameNotice,
@@ -75,6 +76,22 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
       const match = await db.gameMatch.findUniqueOrThrow({ where: { id: event.aggregateId } });
       if (!(await seat(db, match.roomId, sessionId))) return;
       await redis.publish(commandChannel, JSON.stringify(gameCommand.parse({ sessionId, event })));
+    });
+    handle(gameEvents.reportStatusRequest, async (raw) => {
+      const request = gameReportStatusRequest.parse(raw);
+      const match = await db.gameMatch.findUniqueOrThrow({ where: { id: request.aggregateId } });
+      const member = await seat(db, match.roomId, sessionId);
+      if (!member) return;
+      const guest = member.guestId === sessionId;
+      const status = await gameReportStatusForSeat(db, {
+        matchId: match.id, round: request.payload.round, reportId: request.payload.reportId,
+        reporterId: guest ? null : member.userId, guestSeatId: guest ? member.id : null,
+      });
+      socket.emit(gameEvents.reportStatus, gameReportStatus.parse({
+        eventId: randomUUIDv7(), eventType: gameEvents.reportStatus, schemaVersion: 1,
+        occurredAt: new Date().toISOString(), correlationId: request.eventId, aggregateId: match.id,
+        payload: { reportId: request.payload.reportId, status },
+      }));
     });
     handle(gameEvents.reconnect, (raw) => {
       const event = gameReconnect.parse(raw);

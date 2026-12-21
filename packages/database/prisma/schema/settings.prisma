@@ -1,0 +1,10 @@
+model UserInteractionSettings {
+  userId String @id @map("user_id") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  friendRequests String @default("ANYONE") @map("friend_requests") @db.VarChar(16)
+  messageRequests String @default("ANYONE") @map("message_requests") @db.VarChar(16)
+  incomingCalls String @default("ANYONE") @map("incoming_calls") @db.VarChar(16)
+  roomInvitations String @default("ANYONE") @map("room_invitations") @db.VarChar(16)
+  shareReadReceipts Boolean @default(true) @map("share_read_receipts")
+  @@map("user_interaction_settings")
+}

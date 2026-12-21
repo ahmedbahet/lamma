@@ -112,7 +112,13 @@ export const liveCopy = {
       SPEAKER: 'متحدث',
       LISTENER: 'مستمع',
     },
-    reasons: { spam: 'رسائل مزعجة', harassment: 'مضايقة', unsafe: 'محتوى مؤذٍ', other: 'سبب تاني' },
+    reasons: {
+      spam: 'رسائل مزعجة', harassment: 'مضايقة', threats: 'تهديدات',
+      impersonation: 'انتحال شخصية', scam: 'احتيال', sexual_harassment: 'تحرش جنسي',
+      suspected_underage: 'اشتباه في مستخدم أقل من السن', prohibited_media: 'وسائط محظورة',
+      dangerous_behavior: 'سلوك خطير', privacy_violation: 'انتهاك الخصوصية',
+      hate_or_abuse: 'كراهية أو إساءة', cheating: 'غش', unsafe: 'محتوى مؤذٍ', other: 'سبب تاني',
+    },
   },
   en: {
     rooms: 'Rooms',
@@ -227,6 +233,12 @@ export const liveCopy = {
       SPEAKER: 'Speaker',
       LISTENER: 'Listener',
     },
-    reasons: { spam: 'Spam', harassment: 'Harassment', unsafe: 'Unsafe content', other: 'Other' },
+    reasons: {
+      spam: 'Spam', harassment: 'Harassment', threats: 'Threats',
+      impersonation: 'Impersonation', scam: 'Scam', sexual_harassment: 'Sexual harassment',
+      suspected_underage: 'Suspected underage user', prohibited_media: 'Prohibited media',
+      dangerous_behavior: 'Dangerous behavior', privacy_violation: 'Privacy violation',
+      hate_or_abuse: 'Hate or abuse', cheating: 'Cheating', unsafe: 'Unsafe content', other: 'Other',
+    },
   },
 } as const;

@@ -5,6 +5,8 @@ const device = { viewport: { width: 390, height: 844 } };
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 const field = (page: Page, name: string) => page.locator('input[name="' + name + '"]');
+const signInForm = (page: Page, submit: string) =>
+  page.locator('form').filter({ has: button(page, submit) });
 test('Arabic account journey with recovery and another active browser', async ({
   page,
   browser,
@@ -15,10 +17,17 @@ test('Arabic account journey with recovery and another active browser', async ({
   const password = randomBytes(18).toString('hex');
   async function signIn(p: Page, value: string) {
     await p.goto('/login');
-    await field(p, 'phone').fill(phone);
-    await field(p, 'password').fill(value);
+    const form = signInForm(p, 'تسجيل الدخول');
+    await form.locator('input[name="phone"]').fill(phone);
+    await form.locator('input[name="password"]').fill(value);
     await button(p, 'تسجيل الدخول').click();
     await p.waitForURL('**/home');
+  }
+  async function openDevices() {
+    await link(page, 'الملف الشخصي').click();
+    await link(page, 'الإعدادات').click();
+    await link(page, 'الأمان').click();
+    await link(page, 'الأجهزة ومفاتيح المرور').click();
   }
   async function confirm() {
     await expect(page.getByText(/ما تبعتش الكود/)).toBeVisible({ timeout: 20000 });
@@ -54,16 +63,14 @@ test('Arabic account journey with recovery and another active browser', async ({
   await button(page, 'تأكيد برسالة تجريبية').click();
   await expect(page.getByText('تم تأكيد الإيميل')).toBeVisible();
   await link(page, 'تخطي والذهاب للرئيسية').click();
-  await link(page, 'الملف الشخصي').click();
-  await link(page, 'الأجهزة المتصلة').click();
+  await openDevices();
   await button(page, 'تسجيل الخروج').click({ timeout: 20000 });
   await page.waitForURL('**/welcome');
   await signIn(page, password);
   const other = await browser.newPage(device);
   try {
     await signIn(other, password);
-    await link(page, 'الملف الشخصي').click();
-    await link(page, 'الأجهزة المتصلة').click();
+    await openDevices();
     await button(page, 'إنهاء الجلسة').click();
     await expect(page.getByText('تم إنهاء الجلسة')).toBeVisible();
     await other.goto('/settings/sessions');
@@ -98,8 +105,7 @@ test('Arabic account journey with recovery and another active browser', async ({
       },
     });
     try {
-      await link(page, 'الملف الشخصي').click();
-      await link(page, 'الأجهزة المتصلة').click();
+      await openDevices();
       await field(page, 'password').fill(replacement);
       await button(page, 'إضافة مفتاح مرور').click();
       await expect(page.getByText('تم حفظ مفتاح المرور')).toBeVisible({ timeout: 30000 });
@@ -108,8 +114,7 @@ test('Arabic account journey with recovery and another active browser', async ({
       await link(page, 'تسجيل الدخول').click();
       await button(page, 'الدخول بمفتاح مرور').click();
       await page.waitForURL('**/home', { timeout: 30000 });
-      await link(page, 'الملف الشخصي').click();
-      await link(page, 'الأجهزة المتصلة').click();
+      await openDevices();
       await expect(page.getByText('الجهاز ده')).toBeVisible();
     } finally {
       await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
@@ -133,6 +138,6 @@ test('missing proof, offline, English and retry states', async ({ page, context 
   await page.route('**/api/v1/auth/bootstrap*', (route) => route.abort(), { times: 1 });
   await page.goto('/login');
   await button(page, 'Try again').click();
-  await expect(field(page, 'password')).toBeVisible();
+  await expect(signInForm(page, 'Sign in').locator('input[name="password"]')).toBeVisible();
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
 });

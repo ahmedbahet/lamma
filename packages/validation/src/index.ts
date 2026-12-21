@@ -1,4 +1,13 @@
 import { competitionPaths } from './competition';
+export * from './reporting';
+import { moderationPaths } from './moderation';
+export * from './moderation';
+import { supportPaths } from './support';
+export * from './support';
+import { interactionSettingsPaths } from './interaction-settings';
+export * from './interaction-settings';
+import { privacyRightsPaths } from './privacy-rights';
+export * from './privacy-rights';
 import { paymentPaths } from './payments';
 import { datingPaths } from './dating';
 export * from './dating';
@@ -64,6 +73,10 @@ export const openApi = {
   openapi: '3.1.0',
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
+    ...moderationPaths,
+    ...supportPaths,
+    ...interactionSettingsPaths,
+    ...privacyRightsPaths,
     ...friendPaths,
     ...discoveryPaths,
     ...communityPaths,

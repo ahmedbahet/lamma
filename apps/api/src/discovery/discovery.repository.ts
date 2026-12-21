@@ -59,7 +59,10 @@ export async function discover(tx: Transaction, id: string, q: DiscoveryQuery) {
     ), eligible AS (
       SELECT p.user_id, p.username, p.display_name,
         CASE WHEN v.fields->>'interests'='PUBLIC' THEN p.interests ELSE ARRAY[]::text[] END AS interests,
-        COALESCE(v.fields->>'friendsList','PRIVATE')='PUBLIC' AS show_mutual
+        (COALESCE(v.fields->>'friendsList','PRIVATE')='PUBLIC'
+          OR (v.fields->>'friendsList'='FRIENDS' AND EXISTS (
+            SELECT 1 FROM my_friends mf WHERE mf.friend_id=p.user_id
+          ))) AS show_mutual
       FROM user_profiles p JOIN users u ON u.id=p.user_id
       LEFT JOIN user_privacy_settings v ON v.user_id=p.user_id LEFT JOIN discovery_preferences d ON d.user_id=p.user_id
       WHERE p.user_id<>${id}::uuid AND u.state IN ('ACTIVE','RESTRICTED') AND COALESCE(v.audience::text,'PUBLIC')='PUBLIC'

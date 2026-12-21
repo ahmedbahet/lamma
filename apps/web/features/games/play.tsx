@@ -7,6 +7,10 @@ import {
   gameDelivery,
   gameSubmit,
   gameReconnect,
+  gameReportStatusRequest,
+  gameReportStatus,
+  reportReason,
+  type VisibleSubmission,
   partyView,
   impostorView,
   drawingView,
@@ -27,6 +31,7 @@ import { SimilaritySummary } from './similarity';
 import { DrawingControls } from './drawing';
 import { ImpostorControls } from './impostor';
 import { SkillControls } from './skill';
+import { ReportSubmission } from './report-submission';
 export function uuid() {
   const time = Date.now().toString(16).padStart(12, '0'),
     id = crypto.randomUUID();
@@ -65,13 +70,16 @@ export function Play({ room }: { room: RoomView }) {
     [bluffFailed, setBluffFailed] = useState(false),
     [skillFailed, setSkillFailed] = useState(false),
     [drawingPending, setDrawingPending] = useState(false),
-    [offline, setOffline] = useState(false);
+    [offline, setOffline] = useState(false),
+    [reportState, setReportState] = useState<{ id: string; round: number; status: 'pending' | 'recorded' | 'not_recorded' }>();
   const bluffSubmission = useRef<string | null>(null);
   const skillSubmission = useRef<string | null>(null);
   const drawingSubmission = useRef<{
     event: ReturnType<typeof gameSubmit.parse>;
     round: number;
   } | null>(null);
+  const reportRef = useRef(reportState);
+  reportRef.current = reportState;
   useEffect(() => {
     if (!socket) return;
     const sync = () => {
@@ -89,6 +97,11 @@ export function Play({ room }: { room: RoomView }) {
         return;
       const p = parsed.data.payload;
       if (p.scope !== 'match') return;
+      const waiting = reportRef.current;
+      if (waiting?.status === 'pending' && p.phase !== 'ROUND_ACTIVE' && socket.connected)
+        socket.emit(e.reportStatusRequest, gameReportStatusRequest.parse(
+          envelope(e.reportStatusRequest, id, { reportId: waiting.id, round: waiting.round }),
+        ));
       if (p.actionId && p.actionId === bluffSubmission.current) {
         bluffSubmission.current = null;
         setBluffFailed(false);
@@ -124,7 +137,14 @@ export function Play({ room }: { room: RoomView }) {
           last && last.stateVersion >= p.stateVersion ? last : { ...p, view: v.data },
         );
     };
+    const receiveReport = (raw: unknown) => {
+      const parsed = gameReportStatus.safeParse(raw);
+      if (!parsed.success || parsed.data.aggregateId !== id) return;
+      setReportState((current) => current?.status === 'pending' && current.id === parsed.data.payload.reportId && parsed.data.payload.status !== 'pending'
+        ? { ...current, status: parsed.data.payload.status } : current);
+    };
     socket.onAny(receive);
+    socket.on(e.reportStatus, receiveReport);
     socket.on('connect', sync);
     socket.on('disconnect', sync);
     sync();
@@ -134,10 +154,22 @@ export function Play({ room }: { room: RoomView }) {
       clearInterval(timer);
       clearInterval(retry);
       socket.offAny(receive);
+      socket.off(e.reportStatus, receiveReport);
       socket.off('connect', sync);
       socket.off('disconnect', sync);
     };
   }, [socket, id, router, room.slug]);
+  useEffect(() => {
+    if (!socket || !reportState || reportState.status !== 'pending') return;
+    const poll = () => {
+      if (socket.connected) socket.emit(e.reportStatusRequest, gameReportStatusRequest.parse(
+        envelope(e.reportStatusRequest, id, { reportId: reportState.id, round: reportState.round }),
+      ));
+    };
+    poll();
+    const timer = setInterval(poll, 2000);
+    return () => clearInterval(timer);
+  }, [socket, id, reportState]);
   useEffect(() => {
     const submission = drawingSubmission.current;
     if (!submission || !frame) return;
@@ -162,6 +194,17 @@ export function Play({ room }: { room: RoomView }) {
   const challenge = 'challenge' in view ? view.challenge : undefined;
   const v = 'challenge' in view ? { ...view.challenge.view, scores: view.scores } : view;
   const activeGame = challenge?.slug ?? room.slug;
+  const report = (submission: VisibleSubmission, reason: (typeof reportReason.options)[number]) => {
+    if (!socket?.connected || reportState?.status === 'pending') return;
+    const event = gameSubmit.parse(envelope(e.submit, id, {
+      action: { kind: 'report_submission', submission, reason }, stateVersion,
+    }));
+    setReportState({ id: event.eventId, round, status: 'pending' });
+    socket.emit(e.submit, event);
+  };
+  const reportFeedback = reportState && <p role="status">{
+    reportState.status === 'pending' ? c.reportPending : reportState.status === 'recorded' ? c.reportSaved : c.reportNotSaved
+  }</p>;
   const send = (action: object) => {
     if (!socket?.connected) return;
     const event = gameSubmit.parse(envelope(e.submit, id, { action, stateVersion }));
@@ -223,6 +266,7 @@ export function Play({ room }: { room: RoomView }) {
           <span role="timer">{Math.ceil(Math.max(0, (deadline ?? 0) - now) / 1000)}</span>
         )}
         {skillFailed && <p role="alert">{c.skillRejected}</p>}
+        {reportFeedback}
         <DrawingControls
           key={round}
           view={v.drawing}
@@ -246,6 +290,7 @@ export function Play({ room }: { room: RoomView }) {
           {v.scores[me]} {c.points}
         </p>
         {skillFailed && <p role="alert">{c.skillRejected}</p>}
+        {reportFeedback}
         {phase === 'ROUND_ACTIVE' && (
           <span role="timer">{Math.ceil(Math.max(0, (deadline ?? 0) - now) / 1000)}</span>
         )}
@@ -255,6 +300,9 @@ export function Play({ room }: { room: RoomView }) {
           locale={locale}
           active={phase === 'ROUND_ACTIVE' && pending !== stateVersion}
           send={send}
+          ownSeat={v.impostor.ownSeat ?? [...room.members].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).findIndex((member) => member.id === me) + 1}
+          reportDisabled={reportState?.status === 'pending'}
+          report={report}
         />
       </Card>
     );
@@ -308,6 +356,7 @@ export function Play({ room }: { room: RoomView }) {
           </span>
         )}
       </div>
+      {reportFeedback}
       {active && (
         <>
           <progress value={remaining} max={room.settings.timerMs} aria-label={c.round} />
@@ -373,14 +422,19 @@ export function Play({ room }: { room: RoomView }) {
               </Button>
             ))}
             {options?.map((o) => (
+              <div key={o.id}>
               <Button
                 className={v.correct === o.id ? 'answer' : ''}
-                key={o.id}
                 disabled={locked || ('disabled' in o && o.disabled === true)}
                 onClick={() => send({ option: o.id })}
               >
                 <bdi>{o.label}</bdi>
               </Button>
+              {v.bluff?.stage === 'vote' && !('disabled' in o && o.disabled) && (
+                <ReportSubmission locale={locale} submission={{ kind: 'bluff', optionId: o.id }}
+                  disabled={!active || reportState?.status === 'pending'} send={report} />
+              )}
+              </div>
             ))}
           </div>
           {!v.social && (!options || v.bluff?.stage === 'bluff') && (

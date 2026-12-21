@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { featureEnabled } from '@lamma/config';
 import type { database, Transaction } from '@lamma/database';
-import { allows } from '@lamma/permissions';
+import { allows, mayUseFeature } from '@lamma/permissions';
 import {
   lockSpeedDatingMembership,
   retireSpeedDatingAccess,
@@ -52,6 +52,32 @@ export class DatingService {
     readonly db: ReturnType<typeof database>,
     readonly provider: AgeAssuranceProvider | null,
   ) {}
+
+  async chatMatch(tx: Transaction, id: string, matchId: string, check = true) {
+    const existing = await ownDatingMatch(tx, matchId, id);
+    if (!existing) throw Error('NOT_FOUND');
+    const peerId = existing.lowId === id ? existing.highId : existing.lowId;
+    await lockDatingPair(tx, id, peerId);
+    const match = await ownDatingMatch(tx, matchId, id);
+    if (!match) throw Error('NOT_FOUND');
+    if (check) {
+      if (match.closedAt) throw Error('NOT_FOUND');
+      const now = new Date();
+      await this.requireCandidate(tx, id, peerId, now);
+      const actor = await datingAccount(tx, id);
+      const peer = await datingAccount(tx, peerId);
+      if (
+        !actor?.datingEnrollment ||
+        !peer?.datingEnrollment ||
+        !mayUseFeature(actor, 'messages') ||
+        !mayUseFeature(peer, 'messages') ||
+        match.createdAt < actor.datingEnrollment.optedInAt ||
+        match.createdAt < peer.datingEnrollment.optedInAt
+      )
+        throw Error('NOT_FOUND');
+    }
+    return match;
+  }
 
   requireFeature() {
     if (!featureEnabled('dating') || !this.provider) throw Error('NOT_FOUND');

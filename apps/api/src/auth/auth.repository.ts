@@ -291,4 +291,44 @@ export class AuthRepository extends ChallengeRepository {
       });
     });
   }
+  startEmailChange(s: Session, email: string, code: string) {
+    requireActor(s);
+    return this.issue(s.id, 'email_change', email.toLowerCase(), digest(code));
+  }
+
+  async completeEmailChange(s: Session, input: AuthInput<'email/change/complete'>, passwords: PasswordService) {
+    const userId = requireActor(s);
+    const credential = await this.db.passwordCredential.findUnique({ where: { userId }, select: { hash: true } });
+    if (!(await passwords.matches(input.password, credential?.hash)) || !credential)
+      throw Error('AUTH_FAILED');
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+      const [account] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT u.id FROM users u JOIN password_credentials p ON p.user_id = u.id
+        WHERE u.id = ${userId}::uuid AND u.state IN ('ACTIVE', 'RESTRICTED')
+          AND p.hash = ${credential.hash} FOR UPDATE OF p
+      `;
+      if (!account) throw Error('AUTH_FAILED');
+      const now = new Date();
+      const [claimed] = await tx.verificationChallenge.updateManyAndReturn({
+        where: {
+          id: input.id, purpose: 'email_change', sessionId: s.id, codeHash: digest(input.code),
+          consumedAt: null, expiresAt: { gt: now },
+          session: { userId, revokedAt: null, expiresAt: { gt: now } },
+        },
+        data: { consumedAt: now, verifiedAt: now },
+        select: { target: true },
+      });
+      if (!claimed) throw Error('VERIFICATION_FAILED');
+      await tx.authIdentity.upsert({
+        where: { userId_kind: { userId, kind: 'email' } },
+        create: { userId, kind: 'email', value: claimed.target, verifiedAt: now },
+        update: { value: claimed.target, verifiedAt: now },
+      });
+      await tx.session.updateMany({
+        where: { userId, id: { not: s.id }, revokedAt: null }, data: { revokedAt: now },
+      });
+      return this.rotate(tx, s, userId);
+    });
+  }
 }

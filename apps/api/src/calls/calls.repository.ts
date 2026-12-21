@@ -7,6 +7,7 @@ import type { CallAction, CallStart } from '@lamma/validation';
 import { randomUUIDv7 } from 'node:crypto';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { roomActor } from '../social-rooms/social-rooms.repository';
+import { acceptsInteraction } from '../settings/interaction-settings.repository';
 
 export const callRingMs = 30000;
 export const callMediaName = (id: string) => 'call-' + id;
@@ -135,6 +136,8 @@ export async function startCall(tx: Transaction, initiatorId: string, input: Cal
     select: { id: true },
   });
   if (existing) return existing;
+  const allowed = await Promise.all(input.invitees.map((id) => acceptsInteraction(tx, initiatorId, id, 'incomingCalls')));
+  if (allowed.some((value) => !value)) throw Error('NOT_FOUND');
   const now = new Date();
   const call = await tx.call.create({
     data: {
@@ -264,6 +267,7 @@ export async function changeCall(tx: Transaction, userId: string, id: string, { 
 }
 
 export async function callGrant(tx: Transaction, media: LiveKit, userId: string, id: string) {
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR SHARE`;
   const { call, member } = await callContext(tx, userId, id, true);
   if (!canJoinCallMedia(call.state, member.state)) throw Error('DENIED');
   if (
@@ -275,6 +279,37 @@ export async function callGrant(tx: Transaction, media: LiveKit, userId: string,
   const room = callMediaName(id);
   await media.prepare(room, call.participants.length);
   return media.join(room, userId, call.mode === 'VIDEO' ? 'video' : 'audio');
+}
+
+export async function disconnectAccountCalls(tx: Transaction, userId: string, now: Date) {
+  const calls = await tx.call.findMany({
+    where: {
+      state: { in: [...openStates] },
+      participants: { some: { userId, state: { in: ['ACCEPTED', 'INVITED'] } } },
+    },
+    orderBy: { id: 'asc' },
+    select: { id: true },
+  });
+  for (const { id } of calls) {
+    const call = await findCall(tx, id, true);
+    if (!call || !openStates.some((state) => state === call.state)) continue;
+    const member = call.participants.find((person) => person.userId === userId);
+    if (member?.state !== 'ACCEPTED' && member?.state !== 'INVITED') continue;
+    const peers = call.participants.filter((person) => person.userId !== userId);
+    if (call.initiatorId === userId || (member.state === 'ACCEPTED' &&
+        peers.filter((person) => person.state === 'ACCEPTED').length < 2)) {
+      await finishCall(tx, call, 'ENDED', now);
+    } else {
+      await tx.callParticipant.update({
+        where: { callId_userId: { callId: id, userId } },
+        data: { state: member.state === 'ACCEPTED' ? 'LEFT' : 'DECLINED', answeredAt: now },
+      });
+      if (member.state === 'ACCEPTED') {
+        await enqueueMediaControl(tx, id, { op: 'remove', room: callMediaName(id), identity: userId });
+      }
+    }
+    await notifyCall(tx, call.participants.map((person) => person.userId));
+  }
 }
 
 export async function maintainCalls(db: ReturnType<typeof database>) {

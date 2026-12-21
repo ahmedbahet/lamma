@@ -36,7 +36,7 @@ it('publishes lobby changes, authorizes socket actions and personalizes reconnec
     gateway = attach(server, db, redisUrl),
     cache = new Redis(redisUrl);
   let now = Date.now();
-  const runtime = new Runtime(db, cache, () => now),
+  const runtime = new Runtime(db, cache, () => now, 60_000),
     inbox = commands(runtime);
   await inbox.ready;
   const [a, b, outsider] = await Promise.all([f.account(), f.account(), f.account()]);
@@ -81,38 +81,59 @@ it('publishes lobby changes, authorizes socket actions and personalizes reconnec
     payload,
   });
   let updates: ReturnType<typeof gameStream> | undefined;
+  const socketWait = { timeout: 15_000 };
   try {
     await Promise.all(
       sockets.map((s) => new Promise<void>((r) => (s.connected ? r() : s.once('connect', r)))),
     );
     const peer = (await (await b.request(path, 'POST', { op: 'join' })).json()).data;
-    await expect.poll(() => messages[0]!.some((m) => m.eventType === e.joined)).toBe(true);
+    await expect.poll(() => messages[0]!.some((m) => m.eventType === e.joined), socketWait).toBe(true);
     for (const s of [sa, sb]) s.emit(e.ready, send(e.ready, roomId, { ready: true }));
-    await expect.poll(() => db.gameRoomMember.count({ where: { roomId, ready: true } })).toBe(2);
+    await expect.poll(() => db.gameRoomMember.count({ where: { roomId, ready: true } }), socketWait).toBe(2);
     const id = (await (await a.request(path, 'POST', { op: 'start' })).json()).data.matchId;
     updates = gameStream(db, redisUrl, id);
     await runtime.acquire(id);
     now += 3000;
     await runtime.advance(id);
-    await expect.poll(() => messages[0]!.some((m) => m.eventType === e.started)).toBe(true);
+    await expect.poll(() => messages[0]!.some((m) => m.eventType === e.started), socketWait).toBe(true);
     const action = send(e.submit, id, { action: 'play', stateVersion: 1 });
     sx.emit(e.submit, action);
     sa.emit(e.submit, { ...action, payload: { ...(action.payload as object), score: 100 } });
     await new Promise((r) => setTimeout(r, 150));
     expect((await db.gameMatch.findUniqueOrThrow({ where: { id } })).stateVersion).toBe(1);
     sa.emit(e.submit, action);
-    await expect.poll(() => messages[0]!.some((m) => m.eventType === e.accepted)).toBe(true);
+    await expect.poll(() => messages[0]!.some((m) => m.eventType === e.accepted), socketWait).toBe(true);
     sa.emit(e.submit, action);
     const reconnect = send(e.reconnect, id, { stateVersion: 0 });
     for (const s of sockets) s.emit(e.reconnect, reconnect);
     for (const [i, me] of [room.memberId, peer.memberId].entries()) {
       await expect
-        .poll(() => messages[i]!.find((m) => m.correlationId === reconnect.eventId)?.payload)
+        .poll(() => messages[i]!.find((m) => m.correlationId === reconnect.eventId)?.payload, socketWait)
         .toMatchObject({ stateVersion: 2, view: { me } });
     }
     expect(messages[2]).toHaveLength(0);
     expect(JSON.stringify(messages)).not.toContain('hidden');
     expect(await db.gameAction.count({ where: { id: action.eventId } })).toBe(1);
+    const reportId = randomUUIDv7();
+    const reportRound = await db.gameRound.findUniqueOrThrow({
+      where: { matchId_number: { matchId: id, number: 1 } },
+    });
+    await db.visibleGameReport.create({ data: {
+      id: reportId, roundId: reportRound.id, reporterId: a.id,
+      targetKind: 'clue', targetKey: '2', reason: 'harassment',
+    } });
+    async function reportStatus(socket: typeof sa, index: number, status: string) {
+      const request = send(e.reportStatusRequest, id, { reportId, round: 1 });
+      socket.emit(e.reportStatusRequest, request);
+      await expect.poll(() => messages[index]!.find((m) => m.correlationId === request.eventId)?.payload, socketWait)
+        .toEqual({ reportId, status });
+    }
+    await reportStatus(sa, 0, 'pending');
+    now += 60000;
+    await runtime.advance(id);
+    await reportStatus(sa, 0, 'recorded');
+    await reportStatus(sb, 1, 'not_recorded');
+    expect(messages[2]).toHaveLength(0);
   } finally {
     sockets.forEach((s) => s.close());
     await stream.close();
@@ -124,4 +145,4 @@ it('publishes lobby changes, authorizes socket actions and personalizes reconnec
     await c.close();
     await f.close();
   }
-}, 40000);
+}, 90000);

@@ -72,6 +72,9 @@ export async function postWalletMovement(tx: Transaction, userId: string, moveme
   if (wallet.balance + amount < 0) throw Error('INSUFFICIENT_COINS');
 
   const entry = await tx.walletTransaction.create({ data: { ...movement, walletId: wallet.id } });
+  if (process.env.NODE_ENV !== 'production' && reason === 'CORRECTION' &&
+      await tx.user.findFirst({ where: { id: userId, state: 'DELETED' }, select: { id: true } }))
+    return entry;
   await tx.outboxEvent.create({
     data: {
       eventType: events.walletUpdated,

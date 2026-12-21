@@ -10,11 +10,49 @@ import { enrollmentState } from '../dating/dating.policy';
 import { canQueueBlindDate } from '../dating/blind-date.repository';
 import { visiblePage, type PageQuery } from '../social-pagination';
 import { eligibleRoomAdult, isRoomStaff } from './social-rooms.policy';
+import { enqueueReport } from '../safety/reports.repository';
+import { acceptsInteraction } from '../settings/interaction-settings.repository';
 
 export const maxRoomListeners = 100;
 export const maxRoomSpeakers = 12;
 export const roomMediaName = (id: string) => 'room-' + id;
 export const activeRoomMember = { joinedAt: { not: null }, leftAt: null } as const;
+
+export async function endModeratedRoom(tx: Transaction, id: string, now: Date) {
+  const ended = await tx.socialRoom.updateMany({ where: { id, endedAt: null }, data: { endedAt: now } });
+  if (!ended.count) return;
+  await tx.socialRoomMember.updateMany({ where: { roomId: id, ...activeRoomMember }, data: { leftAt: now } });
+  await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: id } });
+  await enqueueMediaControl(tx, id, { op: 'close', room: roomMediaName(id) });
+}
+
+export async function disconnectAccountRooms(
+  tx: Transaction, userId: string, now: Date, datingOnly: boolean,
+) {
+  const rooms = await tx.socialRoom.findMany({
+    where: {
+      endedAt: null,
+      ...(datingOnly ? { kind: 'SPEED_DATING' } : {}),
+      OR: [{ ownerId: userId }, { members: { some: { userId, ...activeRoomMember } } }],
+    },
+    orderBy: { id: 'asc' },
+    select: { id: true, ownerId: true },
+  });
+  for (const { id, ownerId } of rooms) {
+    await tx.$queryRaw`SELECT id FROM social_rooms WHERE id = ${id}::uuid FOR UPDATE`;
+    if (userId === ownerId) {
+      await endModeratedRoom(tx, id, now);
+      continue;
+    }
+    const members = await tx.socialRoomMember.updateMany({
+      where: { roomId: id, ...activeRoomMember, userId },
+      data: { leftAt: now },
+    });
+    if (!members.count) continue;
+    await tx.socialRoomSpeakingRequest.deleteMany({ where: { roomId: id, userId } });
+    await enqueueMediaControl(tx, id, { op: 'remove', room: roomMediaName(id), identity: userId });
+  }
+}
 
 const accountFields = {
   id: true,
@@ -303,6 +341,7 @@ export async function inviteToRoom(tx: Transaction, userId: string, id: string, 
     !allows(actor, 'invites', { ownerId: targetId, blocked })
   )
     throw Error('NOT_FOUND');
+  if (!(await acceptsInteraction(tx, userId, targetId, 'roomInvitations'))) throw Error('NOT_FOUND');
   const invitedAt = new Date();
   await tx.socialRoomMember.upsert({
     where,
@@ -322,6 +361,7 @@ export async function joinRoom(
     await lockSpeedDatingMembership(tx);
     await lockDatingAccount(tx, userId);
   }
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR SHARE`;
   const context = await roomContext(tx, userId, id, true, scope);
   const { room, member } = context;
   const now = new Date();
@@ -381,6 +421,10 @@ export async function reportRoom(
   await tx.socialRoomReport.createMany({
     data: [{ roomId: id, reporterId: userId, reason }],
     skipDuplicates: true,
+  });
+  await enqueueReport(tx, {
+    source: 'room', sourceKey: id + ':' + userId, reporterId: userId,
+    subjectId: id,
   });
 }
 

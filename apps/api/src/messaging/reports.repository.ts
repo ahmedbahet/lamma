@@ -2,6 +2,7 @@ import type { Transaction } from '@lamma/database';
 import type { MessageReportInput } from '@lamma/validation';
 import { visibleHistory } from './history.repository';
 import { context } from './messaging.policy';
+import { enqueueReport } from '../safety/reports.repository';
 
 export async function reportMessage(
   tx: Transaction,
@@ -18,10 +19,13 @@ export async function reportMessage(
     select: { id: true },
   });
   if (!message) throw Error('NOT_FOUND');
-  await tx.messageReport.upsert({
+  const report = await tx.messageReport.upsert({
     where: { reporterId_messageId: { reporterId, messageId } },
     create: { reporterId, messageId, reason: input.reason },
     update: {},
+  });
+  await enqueueReport(tx, {
+    source: 'message', sourceKey: report.id, reporterId, subjectId: messageId,
   });
   return { ok: true } as const;
 }

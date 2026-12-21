@@ -18,6 +18,7 @@ export const events = {
   paymentReceiptRequested: 'payment.receipt.requested',
   objectiveClaimed: 'reward.objective.claimed',
   inventoryChanged: 'inventory.changed',
+  safetyReportSubmitted: 'safety.report.submitted',
   chatTyping: 'chat.typing',
   newLogin: 'auth.login.new',
   verificationUpdated: 'auth.verification.updated',
@@ -46,6 +47,13 @@ export const eventEnvelope = z.strictObject({
   payload: z.json(),
 });
 export const datingMatchNoticeSource = z.strictObject({ matchId: z.uuidv7() });
+export const safetyReportSource = z.strictObject({
+  source: z.enum(['message', 'story', 'room', 'post', 'profile', 'account', 'photo', 'game_submission', 'game_visible']),
+  sourceKey: z.string().min(1).max(100),
+  reporterId: z.uuidv7().optional(),
+  guestSeatId: z.uuidv7().optional(),
+  subjectId: z.uuidv7(),
+}).refine((v) => Boolean(v.reporterId) !== Boolean(v.guestSeatId) && (!v.guestSeatId || v.source === 'game_submission' || v.source === 'game_visible'));
 export const onboardingCompleted = eventEnvelope.extend({
   eventType: z.literal(events.onboardingCompleted),
   schemaVersion: z.literal(1),
@@ -97,6 +105,8 @@ export const gameEvents = {
   ended: 'game.round.ended',
   finished: 'game.finished',
   reconnect: 'game.reconnect',
+  reportStatusRequest: 'game.report.status.request',
+  reportStatus: 'game.report.status',
 } as const;
 export const outgoingGameTypes = [
   gameEvents.joined,

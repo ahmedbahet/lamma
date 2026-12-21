@@ -55,6 +55,8 @@ async function permitted(
       return;
   }
   if (actorId) {
+    const actor = await tx.user.findUnique({ where: { id: actorId }, select: { state: true } });
+    if (actor?.state === 'DELETION_PENDING' || actor?.state === 'DELETED') return;
     const blocked = !!(await tx.userBlock.findFirst({
       where: {
         OR: [

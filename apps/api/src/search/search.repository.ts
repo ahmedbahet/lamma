@@ -59,6 +59,7 @@ export async function search(tx: Transaction, id: string, q: SearchQuery) {
     wanted('rooms') && roomIds.length
       ? await tx.$queryRaw<(Item & { slug: string; ownerId: string })[]>`
     SELECT r.id, d.slug AS label, d.slug,r.creator_id AS "ownerId" FROM game_rooms r JOIN game_configs c ON c.id=r.config_id JOIN game_versions v ON v.id=c.version_id JOIN game_definitions d ON d.id=v.definition_id
+    JOIN users creator ON creator.id = r.creator_id AND creator.state IN ('ACTIVE','RESTRICTED')
     WHERE r.kind='PUBLIC_CASUAL' AND r.phase='LOBBY' AND d.id=ANY(${roomIds}::uuid[]) AND (${cursor}::uuid IS NULL OR r.id>${cursor}::uuid)
       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.owner_id=${id}::uuid AND b.target_id=r.creator_id) OR (b.target_id=${id}::uuid AND b.owner_id=r.creator_id))
       AND NOT EXISTS (SELECT 1 FROM game_room_members m JOIN user_blocks b ON (b.owner_id=${id}::uuid AND b.target_id=m.user_id) OR (b.target_id=${id}::uuid AND b.owner_id=m.user_id) WHERE m.room_id=r.id AND m.left_at IS NULL)

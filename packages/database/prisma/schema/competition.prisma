@@ -113,14 +113,19 @@ model BattleSeat {
 model RiskSignal {
   id          String     @id @default(uuid(7)) @db.Uuid
   kind        String
-  resultId    String     @map("result_id") @db.Uuid
-  result      GameResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
-  lowUserId   String     @map("low_user_id") @db.Uuid
-  highUserId  String     @map("high_user_id") @db.Uuid
+  resultId    String?     @map("result_id") @db.Uuid
+  result      GameResult? @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  lowUserId   String?     @map("low_user_id") @db.Uuid
+  highUserId  String?     @map("high_user_id") @db.Uuid
+  subjectId   String?     @map("subject_id") @db.Uuid
+  subject     User?       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  windowStart DateTime?   @map("window_start") @db.Timestamptz(3)
   sampleSize  Int        @map("sample_size")
   observedAt  DateTime   @default(now()) @map("observed_at") @db.Timestamptz(3)
 
   @@unique([resultId, kind])
+  // One account signal per category and time window.
+  @@unique([subjectId, kind, windowStart])
   // Scan a signal category by time during staff review.
   @@index([kind, observedAt])
   @@map("risk_signals")

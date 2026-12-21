@@ -12,9 +12,9 @@ import {
 } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { social, profiles, games, payments } from '@lamma/api-client';
-import { paymentCopy, socialCopy } from '@lamma/localization';
+import { chatCopy, paymentCopy, socialCopy } from '@lamma/localization';
 import { Button, Card, Input, Skeleton, EmptyState, ErrorState, Toast } from '@lamma/ui';
-import type { CommunityIntent, CommunityPostCreate } from '@lamma/validation';
+import { reportReason, type CommunityIntent, type CommunityPostCreate } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { uploadImage as upload } from '../profile/upload-image';
 import './social.css';
@@ -23,6 +23,7 @@ type Screen =
   | 'discover'
   | 'people'
   | 'friends'
+  | 'blocked'
   | 'requests'
   | 'communities'
   | 'create'
@@ -86,6 +87,8 @@ function Content({
         <People paymentsEnabled={paymentsEnabled} />
       ) : screen === 'friends' ? (
         <Friends />
+      ) : screen === 'blocked' ? (
+        <><h1>{c.blocked}</h1><BlockedAccounts /></>
       ) : screen === 'requests' ? (
         <Requests />
       ) : screen === 'communities' ? (
@@ -312,15 +315,10 @@ function Preferences() {
 function Friends() {
   const c = useCopy(),
     action = useAction();
-  const [cursor, setCursor] = useState<string>(),
-    [blockCursor, setBlockCursor] = useState<string>();
+  const [cursor, setCursor] = useState<string>();
   const q = useQuery({
     queryKey: ['social', 'friends', cursor],
     queryFn: () => social.friends(cursor),
-  });
-  const blocked = useQuery({
-    queryKey: ['social', 'blocks', blockCursor],
-    queryFn: () => social.blocks(blockCursor),
   });
   return (
     <>
@@ -348,12 +346,26 @@ function Friends() {
         )}
       </State>
       <h2>{c.blocked}</h2>
+      <BlockedAccounts />
+    </>
+  );
+}
+function BlockedAccounts() {
+  const c = useCopy(), action = useAction();
+  const [blockCursor, setBlockCursor] = useState<string>();
+  const blocked = useQuery({
+    queryKey: ['social', 'blocks', blockCursor],
+    queryFn: () => social.blocks(blockCursor),
+  });
+  return (
+    <>
+      <Feedback action={action} />
       <State loading={blocked.isLoading} error={blocked.error} retry={() => void blocked.refetch()}>
         {blocked.data?.items.length ? (
           blocked.data.items.map((p) => (
             <Card key={p.userId}>
               <Person id={p.userId} />
-              <Button onClick={() => action.mutate(() => social.unblock(p.userId))}>
+              <Button disabled={action.isPending} onClick={() => action.mutate(() => social.unblock(p.userId))}>
                 {c.unblock}
               </Button>
             </Card>
@@ -1075,6 +1087,7 @@ function SocialPhoto({ id, label }: { id: string; label: string }) {
 function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>['items'][number] }) {
   const c = useCopy(),
     action = useAction();
+  const reportCopy = chatCopy[useContext(LocaleContext)];
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState<string>();
   const details = useQuery({
@@ -1082,7 +1095,9 @@ function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>['items'
     queryFn: () => social.postDetails(post.id, cursor),
     enabled: open,
   });
-  const { register, handleSubmit } = useForm<{ text: string; reason: string }>();
+  const { register, handleSubmit } = useForm<{ text: string; reason: string }>({
+    defaultValues: { reason: 'other' },
+  });
   const payload =
     typeof post.payload === 'object' && post.payload && !Array.isArray(post.payload)
       ? post.payload
@@ -1155,15 +1170,20 @@ function Post({ post }: { post: Awaited<ReturnType<typeof social.posts>>['items'
           </form>
           <form
             onSubmit={handleSubmit((v) => {
+              const reason = reportReason.parse(v.reason);
               const requestId = uuid();
               action.mutate(() =>
-                social.interact(post.id, { op: 'report', requestId, reason: v.reason }),
+                social.interact(post.id, { op: 'report', requestId, reason }),
               );
             })}
           >
             <label>
               {c.reason}
-              <Input required {...register('reason')} />
+              <select className="min-h-11" required {...register('reason')}>
+                {reportReason.options.map((reason) => (
+                  <option key={reason} value={reason}>{reportCopy[reason]}</option>
+                ))}
+              </select>
             </label>
             <Button type="submit">{c.report}</Button>
           </form>

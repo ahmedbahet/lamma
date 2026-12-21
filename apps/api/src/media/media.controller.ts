@@ -12,12 +12,12 @@ export class MediaController {
   start(@Req() req: Request, @Res() res: Response) {
     return respond(this.sessions, req, res, async (owner) => {
       const upload = validated(startUpload, req.body);
-      const { id, storyOnly, updatedAt } = await this.sessions.repo.db.$transaction((tx) =>
+      const { id, updatedAt } = await this.sessions.repo.db.$transaction((tx) =>
         reserve(tx, owner, upload),
       );
       return uploadTicket.parse({
         id,
-        url: await storage().authorize(id, upload.bytes, storyOnly ? updatedAt : undefined),
+        url: await storage().authorize(id, upload.bytes, updatedAt),
       });
     });
   }

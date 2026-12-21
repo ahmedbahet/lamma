@@ -16,6 +16,7 @@ enum VerificationPurpose {
   recovery
   phone_change
   email
+  email_change
 }
 
 enum IdentityKind {
@@ -24,6 +25,11 @@ enum IdentityKind {
 }
 
 model User {
+  timedRestrictions TimedFeatureRestriction[]
+  dataExport DataExportRequest?
+  deletionRequest AccountDeletionRequest?
+  policyAcceptances PolicyAcceptance[]
+  accountRiskSignals RiskSignal[]
   ageAssurance AgeAssuranceRecord?
   datingEnrollment DatingEnrollment?
   datingProfile DatingProfile?
@@ -77,6 +83,17 @@ model User {
   conversationMembers ConversationMember[]
   messages Message[]
   messageReports MessageReport[]
+  safetyReports SafetyReport[]
+  directSafetyReports DirectSafetyReport[]
+  gameSubmissionReports GameSubmissionReport[]
+  visibleGameReports VisibleGameReport[]
+  moderationAssignments ModeratorAssignment[]
+  moderationAuditLogs ModerationAuditLog[]
+  moderationDecisions ModerationDecision[]
+  moderationAppeals Appeal[]
+  interactionSettings UserInteractionSettings?
+  supportTickets SupportTicket[]
+  supportMessages SupportTicketMessage[]
   friendsLow Friendship[] @relation("FriendLow")
   friendsHigh Friendship[] @relation("FriendHigh")
   sentFriendRequests FriendRequest[] @relation("RequestSender")
@@ -151,6 +168,8 @@ model UserProfile {
 }
 
 model Session {
+  moderationGrant ModerationReviewGrant?
+  supportAssignments SupportTicketAssignment[]
   id            String                  @id @default(uuid(7)) @db.Uuid
   userId        String?                 @map("user_id") @db.Uuid
   user          User?                   @relation(fields: [userId], references: [id])

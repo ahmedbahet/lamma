@@ -113,7 +113,7 @@ export class DatingRoomsController {
       validated(empty, req.query);
       const room = validated(socialRoomId, req.params.id);
       const { reason } = validated(socialRoomReport, req.body);
-      await reportRoom(this.dating.db, id, room, reason, 'dating');
+      await this.dating.db.$transaction((tx) => reportRoom(tx, id, room, reason, 'dating'));
       return datingAccepted.parse({ accepted: true });
     });
   }

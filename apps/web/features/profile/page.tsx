@@ -13,13 +13,15 @@ import { useForm } from 'react-hook-form';
 import { profiles } from '@lamma/api-client';
 import {
   profilePatch,
+  reportReason,
   type ProfilePatch,
   type ProfileView,
   type GalleryView,
 } from '@lamma/validation';
-import { economyCopy, load, paymentCopy } from '@lamma/localization';
+import { chatCopy, economyCopy, load, paymentCopy } from '@lamma/localization';
 import { Button, Input, Card, Toast, EmptyState, ErrorState, Skeleton } from '@lamma/ui';
-import { LocaleContext } from '../shell';
+import { LocaleContext, ShellPreferences } from '../shell';
+import { ChatFeedback, clientId, useOnline } from '../messaging/common';
 import dynamic from 'next/dynamic';
 import './profile.css';
 const Editor = dynamic(() => import('./editor'));
@@ -101,7 +103,7 @@ function Content({ screen, username }: Props) {
               }
             >
               {avatar ? (
-                <Photo row={avatar} />
+                <div><Photo row={avatar} />{!p.self && <Report username={p.username} source="photo" photoId={avatar.assetId} />}</div>
               ) : (
                 <bdi className="initial">{Array.from(p.displayName)[0]}</bdi>
               )}
@@ -130,6 +132,7 @@ function Content({ screen, username }: Props) {
               </div>
             )}
             {p.bio && <p dir="auto">{p.bio}</p>}
+            {!p.self && <><Report username={p.username} source="profile" /><Report username={p.username} source="account" /></>}
             <div className="facts">
               {(
                 [
@@ -170,7 +173,7 @@ function Content({ screen, username }: Props) {
                 </Link>
                 <Link href="/profile/gallery">{t('p.manage')}</Link>
                 <Link href="/inventory">{cosmeticsCopy.titles.inventory}</Link>
-                <Link href="/settings/sessions">{t('auth.sessions')}</Link>
+                <Link href="/settings">{t('settings')}</Link>
               </div>
             )}
           </Card>
@@ -181,6 +184,7 @@ function Content({ screen, username }: Props) {
                 <figure key={row.assetId}>
                   <Photo row={row} />
                   <figcaption dir="auto">{row.caption}</figcaption>
+                  {!p.self && <Report username={p.username} source="photo" photoId={row.assetId} />}
                 </figure>
               ))}
             </div>
@@ -192,12 +196,38 @@ function Content({ screen, username }: Props) {
     </div>
   );
 }
+export function Report({ username, source, photoId }: {
+  username: string; source: 'profile' | 'account' | 'photo'; photoId?: string;
+}) {
+  const locale = useContext(LocaleContext);
+  const t = useText();
+  const c = chatCopy[locale];
+  const online = useOnline();
+  const [requestId] = useState(clientId);
+  const [reason, setReason] = useState<(typeof reportReason.options)[number]>('spam');
+  const report = useMutation({
+    mutationFn: () => source === 'photo' && photoId
+      ? profiles.reportPhoto(username, photoId, { requestId, reason })
+      : profiles.reportProfile(username, { source: source === 'account' ? 'account' : 'profile', requestId, reason }),
+  });
+  const label = t(source === 'photo' ? 'p.reportPhoto' : source === 'account' ? 'p.reportAccount' : 'p.reportProfile');
+  if (report.isSuccess) return <Toast>{c.reportSent}</Toast>;
+  return <details><summary>{label}</summary><form onSubmit={(event) => { event.preventDefault(); if (online) report.mutate(); }}>
+    <label>{c.reportReason}<select value={reason} onChange={(event) => setReason(reportReason.parse(event.target.value))}>
+      {reportReason.options.map((value) => <option key={value} value={value}>{c[value]}</option>)}
+    </select></label>
+    <Button type="submit" disabled={!online || report.isPending}>{label}</Button>
+    <ChatFeedback failure={report.error} retry={() => { if (online) report.mutate(); }} />
+  </form></details>;
+}
 export function Photo({ row }: { row: GalleryView[number] }) {
   const t = useText(),
     [failed, setFailed] = useState(false);
+  const compact = useContext(ShellPreferences)?.dataSaver ?? false;
+  const variant = row.slot === 0 ? 'profile' : compact ? 'thumbnail' : 'display';
   const link = useQuery({
-    queryKey: ['profile', 'photo', row.assetId, row.slot === 0],
-    queryFn: () => profiles.link(row.assetId, row.slot ? 'display' : 'profile'),
+    queryKey: ['profile', 'photo', row.assetId, variant],
+    queryFn: () => profiles.link(row.assetId, variant),
     refetchInterval: 90000,
   });
   if (link.error || failed)
@@ -304,7 +334,7 @@ function Edit({ p }: { p: ProfileView }) {
         </label>
       </Card>
       <Card>
-        <h2>{t('p.visibility')}</h2>
+        <h2 id="profile-visibility">{t('p.visibility')}</h2>
         <label>
           {t('p.audience')}
           <select {...register('audience')}>
@@ -322,6 +352,7 @@ function Edit({ p }: { p: ProfileView }) {
             'gallery',
             'joined',
             'friends',
+            'friendsList',
             'games',
             'wins',
             'title',

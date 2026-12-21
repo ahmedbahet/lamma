@@ -18,6 +18,9 @@ import { CallsModule } from './calls/calls.module';
 import { StoriesModule } from './stories/stories.module';
 import { MediaModule } from './media/media.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { ModerationModule } from './safety/moderation.module';
+import { SupportModule } from './support/support.module';
+import { SettingsModule } from './settings/settings.module';
 import { healthResponse } from '@lamma/validation';
 import 'reflect-metadata';
 import { AuthModule } from './auth/auth.module';
@@ -49,6 +52,9 @@ class HealthController {
     DatingModule,
     AuthModule,
     ProfilesModule,
+    ModerationModule,
+    SupportModule,
+    SettingsModule,
     MediaModule,
     StoriesModule,
     HomeModule,

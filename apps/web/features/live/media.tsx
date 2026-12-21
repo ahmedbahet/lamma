@@ -5,9 +5,9 @@ import { calls, dating, liveRooms } from '@lamma/api-client';
 import { Button, Card } from '@lamma/ui';
 import type { Participant, Room, Track } from 'livekit-client';
 import { useLiveCopy } from './common';
+import { captureDefaults, preferredMediaDevices, saveDevice, type DeviceKind } from './device-preferences';
 
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
-type DeviceKind = 'audioinput' | 'audiooutput' | 'videoinput';
 
 function TrackElement({ track, video, muted }: { track: Track; video?: boolean; muted: boolean }) {
   const element = useRef<HTMLMediaElement | null>(null);
@@ -115,7 +115,9 @@ export function MediaPanel({
           ? dating.joinRoom(id)
           : calls.token(id));
       if (closed) return;
-      const instance = (current = new LiveRoom({ adaptiveStream: true, dynacast: true }));
+      const preferred = scope === 'dating' ? {} : await preferredMediaDevices(scope);
+      if (closed) return;
+      const instance = (current = new LiveRoom({ adaptiveStream: true, dynacast: true, ...captureDefaults(preferred) }));
       for (const event of [
         RoomEvent.ParticipantConnected,
         RoomEvent.ParticipantDisconnected,
@@ -141,6 +143,9 @@ export function MediaPanel({
         if (!closed) setStatus('disconnected');
       });
       await instance.connect(grant.url, grant.token);
+      if (closed) return;
+      if (preferred.audiooutput && typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype)
+        await instance.switchActiveDevice('audiooutput', preferred.audiooutput).catch(() => false);
       if (closed) return;
       setRoom(instance);
       setStatus('connected');
@@ -190,6 +195,7 @@ export function MediaPanel({
             const device = event.target.value;
             void ownMedia(async (current) => {
               if (!(await current.switchActiveDevice(kind, device))) throw Error('UNAVAILABLE');
+              if (scope !== 'dating') saveDevice(scope, kind, device);
             });
           }}
         >

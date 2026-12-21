@@ -133,6 +133,21 @@ export class AuthService {
       case 'email/complete':
         await repo.verifyEmail(s, parse(key).code);
         return ok;
+      case 'email/change/start': {
+        if (this.config.NODE_ENV === 'production' || this.config.EMAIL_PROVIDER === 'disabled')
+          throw Error('UNAVAILABLE');
+        const { email } = parse(key);
+        const mockCode = randomBytes(16).toString('base64url');
+        const challenge = await repo.startEmailChange(s, email, mockCode);
+        return { id: challenge.id, mockCode };
+      }
+      case 'email/change/complete': {
+        if (this.config.NODE_ENV === 'production' || this.config.EMAIL_PROVIDER === 'disabled')
+          throw Error('UNAVAILABLE');
+        const changed = await repo.completeEmailChange(s, parse(key), this.passwords);
+        setToken(changed.token);
+        return ok;
+      }
       default:
         throw Error('INVALID_INPUT');
     }

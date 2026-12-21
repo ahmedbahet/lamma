@@ -1,0 +1,148 @@
+model SafetyReport {
+  id String @id @default(uuid(7)) @db.Uuid
+  reporterId String? @map("reporter_id") @db.Uuid
+  reporter User? @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  guestSeatId String? @map("guest_seat_id") @db.Uuid
+  guestSeat GameRoomMember? @relation(fields: [guestSeatId], references: [id], onDelete: Cascade)
+  source String @db.VarChar(24)
+  sourceKey String @map("source_key") @db.VarChar(100)
+  reason String @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  evidence ReportEvidence[]
+  moderationCase ModerationCase?
+
+  @@unique([source, sourceKey])
+  @@map("safety_reports")
+}
+
+enum ModerationCaseState {
+  SUBMITTED
+  TRIAGED
+  UNDER_REVIEW
+  RESOLVED
+  APPEALED
+}
+
+enum ModerationPriority {
+  IMMEDIATE
+  SPECIALIST
+  LIVE
+  STANDARD
+  LOW
+  APPEAL
+}
+
+model ModerationCase {
+  id String @id @default(uuid(7)) @db.Uuid
+  reportId String @unique @map("report_id") @db.Uuid
+  report SafetyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  state ModerationCaseState @default(SUBMITTED)
+  priority ModerationPriority
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  assignment ModeratorAssignment?
+  auditLogs ModerationAuditLog[]
+
+  @@map("moderation_cases")
+}
+
+model ModerationReviewGrant {
+  sessionId String @id @map("session_id") @db.Uuid
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role String @db.VarChar(16)
+  mfaAt DateTime @map("mfa_at") @db.Timestamptz(3)
+  @@map("moderation_review_grants")
+}
+
+model ModeratorAssignment {
+  caseId String @id @map("case_id") @db.Uuid
+  moderationCase ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  moderatorId String @map("moderator_id") @db.Uuid
+  moderator User @relation(fields: [moderatorId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  @@map("moderator_assignments")
+}
+
+model ModerationAuditLog {
+  id String @id @default(uuid(7)) @db.Uuid
+  caseId String @map("case_id") @db.Uuid
+  moderationCase ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actorId String? @map("actor_id") @db.Uuid
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  requestId String @map("request_id") @db.Uuid
+  operation String @db.VarChar(16)
+  request Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  decision ModerationDecision?
+  @@unique([caseId, requestId])
+  @@map("moderation_audit_logs")
+}
+
+model ModerationDecision {
+  id String @id @db.Uuid
+  audit ModerationAuditLog @relation(fields: [id], references: [id], onDelete: Cascade)
+  policyCode String @map("policy_code") @db.VarChar(80)
+  outcome String @db.VarChar(16)
+  subjectUserId String? @map("subject_user_id") @db.Uuid
+  subjectUser User? @relation(fields: [subjectUserId], references: [id], onDelete: SetNull)
+  enforcement EnforcementAction?
+  appeal Appeal?
+  // List appealable decisions for the affected account.
+  @@index([subjectUserId, id])
+  @@map("moderation_decisions")
+}
+
+model Appeal {
+  id String @id @default(uuid(7)) @db.Uuid
+  decisionId String @unique @map("decision_id") @db.Uuid
+  decision ModerationDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  appellantId String @map("appellant_id") @db.Uuid
+  appellant User @relation(fields: [appellantId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  reason String @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@map("appeals")
+}
+
+model EnforcementAction {
+  id String @id @db.Uuid
+  decision ModerationDecision @relation(fields: [id], references: [id], onDelete: Cascade)
+  action String @db.VarChar(16)
+  reversedAt DateTime? @map("reversed_at") @db.Timestamptz(3)
+  @@map("enforcement_actions")
+}
+
+model TimedFeatureRestriction {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature   String   @db.VarChar(32)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@id([userId, feature])
+  // Releases due restrictions in expiry order.
+  @@index([expiresAt])
+  @@map("timed_feature_restrictions")
+}
+
+model ReportEvidence {
+  id String @id @default(uuid(7)) @db.Uuid
+  reportId String @unique @map("report_id") @db.Uuid
+  report SafetyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  subjectId String @map("subject_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("report_evidence")
+}
+
+model DirectSafetyReport {
+  id String @id @default(uuid(7)) @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  source String @db.VarChar(24)
+  subjectId String @map("subject_id") @db.Uuid
+  reason String @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([reporterId, requestId])
+  @@map("direct_safety_reports")
+}

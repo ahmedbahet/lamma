@@ -27,13 +27,17 @@ export async function recoverMessages(
   } as const;
   const audience = await tx.conversationMember.findMany({
     where: { conversationId, removedAt: null, userId: { notIn: [...blocked] } },
-    select: { userId: true, joinedSequence: true, read: true, preference: true },
+    select: {
+      userId: true, joinedSequence: true, read: true, preference: true,
+      user: { select: { interactionSettings: { select: { shareReadReceipts: true } } } },
+    },
   });
   const eligible = new Map(audience.map((candidate) => [candidate.userId, candidate]));
   const rows = await tx.message.findMany({
     where: {
       conversationId,
       sequence: { gte: floor, gt: ascending ? since : undefined, lt: before },
+      sender: { state: { notIn: ['DELETION_PENDING', 'DELETED'] } },
     },
     take: limit + 1,
     orderBy: { sequence: ascending ? 'asc' : 'desc' },
@@ -54,7 +58,10 @@ export async function recoverMessages(
         },
         select: { userId: true, hiddenAt: true, deliveredAt: true },
       },
-      replyTo: { select: { id: true, sequence: true, senderId: true, receipts: visibility } },
+      replyTo: { select: {
+        id: true, sequence: true, senderId: true, receipts: visibility,
+        sender: { select: { state: true } },
+      } },
       reactions: {
         where: { userId: { in: [...eligible.keys()] } },
         select: { userId: true, emoji: true },
@@ -106,7 +113,8 @@ export async function recoverMessages(
               }
             : undefined,
         replyToId:
-          row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length
+          row.replyTo && inView(row.replyTo) && !row.replyTo.receipts.length &&
+          row.replyTo.sender.state !== 'DELETION_PENDING' && row.replyTo.sender.state !== 'DELETED'
             ? row.replyTo.id
             : null,
         createdAt: row.createdAt.toISOString(),
@@ -126,7 +134,8 @@ export async function recoverMessages(
         readBy: own
           ? recipients.filter(
               (peer) =>
-                peer.preference?.shareReads && (peer.read?.sharedSequence ?? 0) >= row.sequence,
+                peer.preference?.shareReads && peer.user.interactionSettings?.shareReadReceipts !== false &&
+                (peer.read?.sharedSequence ?? 0) >= row.sequence,
             ).length
           : null,
       };

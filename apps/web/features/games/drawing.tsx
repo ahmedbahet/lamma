@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { gameCopy } from '@lamma/localization';
-import type { DrawingView } from '@lamma/validation';
+import { chatCopy, gameCopy } from '@lamma/localization';
+import { reportReason, type DrawingView } from '@lamma/validation';
 import { Button, Input } from '@lamma/ui';
 
 const Canvas = dynamic(() => import('./canvas'), { ssr: false });
@@ -21,6 +21,7 @@ export function DrawingControls({
 }) {
   const c = gameCopy[locale];
   const [guess, setGuess] = useState('');
+  const [reason, setReason] = useState<(typeof reportReason.options)[number]>('other');
   return (
     <>
       <p>{c.drawingGame}</p>
@@ -56,9 +57,16 @@ export function DrawingControls({
       )}
       {view.solved && <p role="status">{c.drawingSolved}</p>}
       {!view.drawer && view.batches.length > 0 && !view.reported && (
-        <Button disabled={!active || pending} onClick={() => send({ kind: 'report' })}>
-          {c.drawingReport}
-        </Button>
+        <div>
+          <label>{chatCopy[locale].reportReason}
+            <select value={reason} onChange={(event) => setReason(reportReason.parse(event.target.value))}>
+              {reportReason.options.map((value) => <option key={value} value={value}>{chatCopy[locale][value]}</option>)}
+            </select>
+          </label>
+          <Button disabled={!active || pending} onClick={() => send({ kind: 'report', reason })}>
+            {c.drawingReport}
+          </Button>
+        </div>
       )}
       {view.reported && <p role="status">{c.drawingReported}</p>}
     </>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reportReason } from './reporting';
 import { cosmeticCode } from './cosmetics';
 import { coinPurchase } from './economy';
 import { operation } from './profiles';
@@ -37,7 +38,7 @@ export const chatEmoji = z.enum(['👍', '❤️', '😂', '😮', '😢', '🙌
 export const interactiveMessage = z.enum(['gameInvitation', 'storyReply', 'virtualGift']);
 export const invitationRoom = z.strictObject({ roomId: chatId });
 export const forwardMessage = z.strictObject({ clientId: chatId, destinationId: chatId });
-export const messageReportReason = z.enum(['spam', 'harassment', 'unsafe', 'other']);
+export const messageReportReason = reportReason;
 export const messageReport = z.strictObject({ reason: messageReportReason });
 export type MessageReportInput = z.infer<typeof messageReport>;
 export const chatSearchQuery = z.strictObject({

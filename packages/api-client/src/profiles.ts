@@ -8,9 +8,14 @@ import {
   uploadTicket,
   startUpload,
   deliveryLink,
+  directReportInput,
+  directReportDone,
+  profileReportInput,
   type ProfilePatch,
   type GalleryIntent,
   type MediaVariant,
+  type DirectReportInput,
+  type ProfileReportInput,
 } from '@lamma/validation';
 import { authRequest } from './auth';
 export async function call<T>(
@@ -35,6 +40,10 @@ export const profiles = {
   patch: (data: ProfilePatch) =>
     call('profiles/me', profileView, profilePatch.parse(data), 'PATCH'),
   photos: (username: string) => call('gallery/' + encodeURIComponent(username), galleryView),
+  reportProfile: (username: string, input: ProfileReportInput) =>
+    call('profiles/' + encodeURIComponent(username) + '/report', directReportDone, profileReportInput.parse(input)),
+  reportPhoto: (username: string, photoId: string, input: DirectReportInput) =>
+    call('gallery/' + encodeURIComponent(username) + '/' + encodeURIComponent(photoId) + '/report', directReportDone, directReportInput.parse(input)),
   manage: (data: GalleryIntent) => call('gallery', galleryView, galleryIntent.parse(data)),
   link: (id: string, variant: MediaVariant) =>
     call('media/links/' + id + '?variant=' + variant, deliveryLink),

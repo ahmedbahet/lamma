@@ -26,6 +26,9 @@ it('creates one private room on concurrent retries, grants only invitations and 
     expect(await f.db.socialRoomRole.count({ where: { roomId: id, access: 'HOST' } })).toBe(1);
     expect((await outsider.request(path)).status).toBe(404);
     expect((await outsider.request(path + '/join', 'POST', {})).status).toBe(404);
+    expect((await invited.request('settings/interactions', 'PATCH', { roomInvitations: 'NONE' })).status).toBe(200);
+    expect((await host.request(path + '/invite', 'POST', { userId: invited.id })).status).toBe(404);
+    expect((await invited.request('settings/interactions', 'PATCH', { roomInvitations: 'ANYONE' })).status).toBe(200);
     expect((await host.request(path + '/invite', 'POST', { userId: invited.id })).status).toBe(200);
     const view = await invited.request(path);
     expect(view.status).toBe(200);

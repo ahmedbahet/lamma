@@ -7,10 +7,12 @@
     "./rooms": "./src/games/games.repository.ts",
     "./social-rooms": "./src/social-rooms/activity.repository.ts",
     "./calls": "./src/calls/calls.repository.ts",
+    "./moderation-enforcement": "./src/auth/moderation-enforcement.repository.ts",
     "./competition-ratings": "./src/competition/rating.repository.ts",
     "./competition-tournaments": "./src/competition/tournaments.repository.ts",
     "./economy-rewards": "./src/economy/rewards.repository.ts",
-    "./payments": "./src/payments/settlement.repository.ts"
+    "./payments": "./src/payments/settlement.repository.ts",
+    "./privacy-rights": "./src/settings/privacy-rights.repository.ts"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --import tsx src/main.ts",

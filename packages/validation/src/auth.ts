@@ -64,6 +64,8 @@ export const authRequests = {
     .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'] }),
   'email/start': empty,
   'email/complete': z.strictObject({ code: z.string().regex(/^[\w-]{22}$/) }),
+  'email/change/start': z.strictObject({ email: z.email().max(254) }),
+  'email/change/complete': z.strictObject({ id: z.uuidv7(), code: z.string().regex(/^[\w-]{22}$/), password }),
 };
 const ok = z.strictObject({ ok: z.literal(true) });
 const issued = z.strictObject({
@@ -104,6 +106,8 @@ export const authResponses = {
   'recovery/complete': ok,
   'email/start': z.strictObject({ mockCode: z.string().optional() }),
   'email/complete': ok,
+  'email/change/start': z.strictObject({ id: z.uuidv7(), mockCode: z.string().regex(/^[\w-]{22}$/) }),
+  'email/change/complete': ok,
 };
 export type Operation = keyof typeof authRequests;
 export type AuthInput<K extends Operation> = z.output<(typeof authRequests)[K]>;
