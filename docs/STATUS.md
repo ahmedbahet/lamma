@@ -39,7 +39,7 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 - [ ] P21.1 Implemented nonce CSP, response headers, reviewed cookies and CSRF, CI scans, encrypted identities and challenges with independent lookup keys. Patched effect and ws via overrides. Node 24 field and CSP smoke passed. Audit has one moderate, zero high or critical. Gitleaks redacted history scan passed (6.59 MB). Database and workspace checks pending.
 - [ ] P21.2 OTLP HTTP spans, histograms, process metrics and generic Sentry reports wired into all nine startup scripts. Loopback envelope and redaction smoke passed for nine service names. Thirteen Grafana views provisioned. Business counters, exporter wiring and live dashboard verification pending.
 - [ ] P21.3 Local synthetic Compose rendering passed for production and staging. Added loopback HTTPS and WebSocket edge, nine private services and release-only migrations. Runtime and TLS validation pending.
-- [ ] P21.4 Versioned CI images, staging and e2e, production approval and rollback.
+- [ ] P21.4 Manual main-only workflow gated by verify, private revision images, staging browser smoke, production environment and rollback. Synthetic plan and rejection tests passed. Live deployment prohibited. Protected environments, reviewers and private runners unverified.
 - [ ] P21.5 PostgreSQL PITR, daily dumps, object versioning and scripted restore test.
 - [ ] P21.6 PWA installation, offline page, push and Playwright axe checks.
 - [ ] P21.7 Game, chat and API k6 workloads, planning targets and results.
