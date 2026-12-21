@@ -323,3 +323,5 @@ h1 svg,
   font-weight: 800;
   font-size: 0.8rem;
 }
+
+.install-app { min-block-size: 44px; min-inline-size: 44px; padding-inline: var(--gap); background: var(--action); color: var(--ink); border-radius: var(--radius-sm); }

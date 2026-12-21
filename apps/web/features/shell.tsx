@@ -1,4 +1,5 @@
 'use client';
+import {Install} from './install';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -192,6 +193,7 @@ export function Shell({
             })}
         </nav>
         <main>
+          {path==='/home' && <Install locale={language} />}
           {offline && <OfflineBanner>{t('offline')}</OfflineBanner>}
           {children}
         </main>

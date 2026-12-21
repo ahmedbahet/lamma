@@ -41,7 +41,7 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 - [ ] P21.3 Local synthetic Compose rendering passed for production and staging. Added loopback HTTPS and WebSocket edge, nine private services and release-only migrations. Caddy adapt passed. Live TLS and runtime validation pending.
 - [ ] P21.4 Manual main-only workflow gated by verify, private revision images, staging browser smoke, production environment and rollback. Synthetic plan and rejection tests passed. Live deployment prohibited. Protected environments, reviewers and private runners unverified.
 - [ ] P21.5 Scripted logical restore and PITR passed in a networkless PostgreSQL 17 container. Daily dumps, archive configuration and storage versioning scripts added. External retention, key escrow and recovery objectives unverified.
-- [ ] P21.6 PWA installation, offline page, push and Playwright axe checks.
+- [ ] P21.6 Added localized install UI and bilingual navigation-only offline fallback. Preserved opt-in push. Added @axe-core/playwright for WCAG checks on five main screens. Browser validation pending.
 - [ ] P21.7 Game, chat and API k6 workloads, planning targets and results.
 
 ## P20 completed steps

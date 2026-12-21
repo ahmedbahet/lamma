@@ -8,4 +8,4 @@ export function proxy(request: NextRequest) {
   for(const [name,value] of Object.entries(security)) response.headers.set(name,value);
   return response;
 }
-export const config = {matcher: ['/((?!api/|join/|_next/|sw.js|favicon.ico).*)']};
+export const config = {matcher: ['/((?!api/|offline$|join/|_next/|sw.js|favicon.ico).*)']};

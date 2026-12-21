@@ -1,3 +1,5 @@
+import { performance } from 'node:perf_hooks';
+import {setInterval,clearInterval} from 'node:timers';
 import { channel } from 'node:diagnostics_channel';
 import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
