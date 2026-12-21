@@ -42,7 +42,21 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 - [ ] P21.4 Manual main-only workflow gated by verify, private revision images, staging browser smoke, production environment and rollback. Synthetic plan and rejection tests passed. Live deployment prohibited. Protected environments, reviewers and private runners unverified.
 - [ ] P21.5 Scripted logical restore and PITR passed in a networkless PostgreSQL 17 container. Daily dumps, archive configuration and storage versioning scripts added. External retention, key escrow and recovery objectives unverified.
 - [ ] P21.6 Added localized install UI and bilingual navigation-only offline fallback. Preserved opt-in push. Added @axe-core/playwright for WCAG checks on five main screens. Browser validation pending.
-- [ ] P21.7 Game, chat and API k6 workloads, planning targets and results.
+- [ ] P21.7 Added isolated k6 runner and recorded both runs below. Thresholds failed. This exercises room readiness, session lists, authenticated sockets and real chat writes. Sustained active match traffic remains unverified.
+
+### P21 load evidence
+
+- Node 24.24.0 and k6 2.4.0 on a shared 8 GB Windows host, Docker PostgreSQL 17 in memory and queue/cache Redis on loopback. The harness created synthetic fixtures and invoked the actual Nest app and Socket.IO gateway. A workspace typecheck overlapped part of the planning run.
+- Smoke used 40 accounts and four four-seat rooms. All 110 functional checks passed and all 40 sockets authenticated. p95 times were 1.14 s for session lists, 3.59 s for room readiness and 4.64 s for chat. 17 iterations dropped.
+- Planning attempted 3,000 socket sessions, 3,000 session lists, 900 readiness intents in 225 rooms and six chat writes/s for 60 seconds (500,000/day rounded up). k6 exited 99. 434 sockets authenticated and 1,945 of 4,732 checks passed. 42 of 1,732 HTTP requests failed. 2,529 iterations dropped. p95 was 1.12 s for sessions, 5.69 s for room readiness and 9.99 s for chat. Both the 300 ms API and 500 ms chat objectives failed.
+- Slow chat writes and socket admission were the clearest bottlenecks. A concurrent-query warning from pg and host memory pressure were observed. Attribution requires isolated tracing of the database pool and gateway before sizing. These numbers are local results, not production capacity estimates.
+
+### P21 acceptance and blockers
+
+- Scripted restore passed on synthetic data. The native PostgreSQL WAL drill recovered the selected point and the logical dump restored to an empty database. No external store or production recovery was exercised.
+- Load results recorded. Performance thresholds failed. Dependency scan after installing axe had zero high/critical findings and one moderate. Redacted history scan was clean. Final branch scan pending.
+- BLOCKED local seeding after three attempts. A five-second transaction expired after 5,132 ms, then two runs returned ENOMEM. Migrations succeeded on both isolated databases. Image build stopped during dependency installation due to memory pressure. No deployment, flag enablement or image publication.
+- Workspace lint and incremental typecheck passed. Three focused unit checks and the registration, challenge contention and guest integration tests passed. Both moderation tests passed on rerun with LiveKit restored. Service worker VM cache checks passed. Remaining verification is pending.
 
 ## P20 completed steps
 
