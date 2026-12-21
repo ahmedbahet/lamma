@@ -38,7 +38,7 @@ P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb1
 
 - [x] P20.1 Separate credentials, verified passkey plus single-use TOTP, ten-minute sessions and role matrix. Reused workspace client, validation, permissions, localization, tokens, browser WebAuthn, fonts, Query and forms for the staff UI.
 - [x] P20.2 Added transaction-bound staff session and role guards, navigation and audit logs. Matrix tests cover all eight roles.
-- [ ] P20.3 Sections: overview, users, moderation queue and case view, games and versions, question manager (import, translate, approve `pending_review` content), communities, rooms (emergency end), dating safety, tournaments, economy (catalog, reward rules, reconciliation), payments (orders, refunds), subscriptions, campaigns and featured content, support, analytics, infrastructure health, auth provider health, configuration, feature flags, audit log viewer, staff management.
+- [x] P20.3 Added 21 localized sections with scoped metadata, question review, emergency room end, mock refunds and reconciliation. All 168 HTTP matrix cases passed. Some sections provide read-only oversight.
 - [ ] P20.4 Dual approval for bulk exports, large wallet adjustments and privilege changes.
 - [ ] P20.5 Analytics dashboards from §34.2 using aggregated tables.
 

@@ -5,6 +5,7 @@ import { startAuthentication } from '@simplewebauthn/browser';
 import { staffText } from '@lamma/localization';
 import { staffRequest } from '@lamma/api-client';
 import { staffChallenge, staffLogin, staffOk } from '@lamma/validation';
+import Desk from './desk';
 export default function Staff() {
   const [locale, setLocale] = useState<'ar-EG' | 'en'>('ar-EG'),
     [online, setOnline] = useState(true),
@@ -65,6 +66,7 @@ export default function Staff() {
       </header>
       {!online && <p role="alert">{t.offline}</p>}
       {error && <p role="alert">{t.denied}</p>}
+      {active && <Desk locale={locale} />}
       {!active && (
         <section className="login">
           <h1>{t.login}</h1>

@@ -33,6 +33,13 @@ it('limits staff HTTP access, audits successful reads and revokes access immedia
     expect((await post('session', { role: 'owner' })).status).toBe(400);
     for (const role of staffRoles) {
       await f.db.staffAccount.update({ where: { id }, data: { role } });
+      for (const section of staffSections) {
+        const response = await post('section', { section });
+        expect(response.status, role + ' ' + section).toBe(staffScope(role, section) ? 200 : 403);
+        expect(await response.text()).not.toMatch(
+          /ciphertext|privateName|messageBody|publicKey|credentialId/,
+        );
+      }
       const result = await post('session');
       expect(result.status).toBe(200);
       expect((await result.json()).data.sections).toEqual(

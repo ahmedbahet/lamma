@@ -1,3 +1,7 @@
+import { staffSections } from '@lamma/permissions';
+import { staffQuery, staffCommand, staffRows } from '@lamma/validation';
+import { sectionRows } from './sections.repository';
+import { operationSections, execute, finishPayment } from './commands.repository';
 import { privileged, navigation } from './guard.repository';
 import { staffNavigation } from '@lamma/validation';
 import { Controller, Inject, Module, Post, Req, Res } from '@nestjs/common';
@@ -86,6 +90,38 @@ class AdminController {
         undefined,
         async (_, actor) => staffNavigation.parse(navigation(actor)),
       );
+    });
+  }
+  @Post('section')
+  section(@Req() req: Request, @Res() res: Response) {
+    return respond(req, res, async () => {
+      const hash = sessionKey(req);
+      limit('section:' + hash, 300);
+      const q = validated(staffQuery, req.body);
+      const section = staffSections.find((s) => s === q.section);
+      if (!section) throw Error('DENIED');
+      return privileged(this.sessions.repo.db, hash, section, 'read', q.id, async (tx, actor) =>
+        staffRows.parse(await sectionRows(tx, actor, section, q)),
+      );
+    });
+  }
+  @Post('command')
+  command(@Req() req: Request, @Res() res: Response) {
+    return respond(req, res, async () => {
+      const hash = sessionKey(req);
+      limit('command:' + hash, 60);
+      const c = validated(staffCommand, req.body);
+      const db = this.sessions.repo.db;
+      const userId = await privileged(
+        db,
+        hash,
+        operationSections[c.op],
+        c.op,
+        'id' in c ? c.id : undefined,
+        (tx, actor) => execute(tx, actor, c),
+      );
+      await finishPayment(db, c, userId);
+      return staffOk.parse({ ok: true });
     });
   }
   @Post('challenge')
