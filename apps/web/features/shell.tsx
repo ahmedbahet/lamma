@@ -68,6 +68,9 @@ export function Shell({
   devicePreferences?: { reduceMotion: boolean; largeText: boolean; dataSaver: boolean };
 }) {
   const path = usePathname();
+  const titleKey = (['home', 'games', 'discover', 'chats'] as const).find(
+    (key) => path === '/' + key,
+  );
   const [language, setLanguage] = useState(locale);
   const [mode, setMode] = useState(theme);
   const [reduceMotion, setReduceMotion] = useState(devicePreferences?.reduceMotion ?? false);
@@ -101,6 +104,7 @@ export function Shell({
   }
   return (
     <LocaleContext.Provider value={language}>
+      {titleKey && <title>{`${t(titleKey)} · ${t('brand')}`}</title>}
       <ShellPreferences.Provider value={{
         mode, setTheme: changeTheme, setLocale: changeLocale, reduceMotion, largeText, dataSaver,
         setReduceMotion(value) {

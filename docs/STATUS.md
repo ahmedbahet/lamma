@@ -53,6 +53,8 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 
 ### P21 acceptance and blockers
 
+- P21.6 title fix passed on Home, Games, Discover and Chats in mobile Edge with Node 24. Playwright checked the Arabic document-title rule and exact Arabic and English titles. Focused lint and typecheck passed. On Chats the create-group link intercepted the language switch tap, so the English check used keyboard activation. The overlap remains open.
+
 - Scripted restore passed on synthetic data. The native PostgreSQL WAL drill recovered the selected point and the logical dump restored to an empty database. No external store or production recovery was exercised.
 - Load results recorded. Performance thresholds failed. Dependency scan after installing axe had zero high/critical findings and one moderate. Redacted history scan was clean. A second redacted Gitleaks scan of all P21 patches through 67a8cb1 passed.
 - Local seeding passed unchanged outside the sandbox after a 5,132 ms transaction timeout and two Windows profile lookup failures (ENOMEM). Migrations succeeded on both isolated databases. Image build stopped during dependency installation due to memory pressure. No deployment, flag enablement or image publication.
