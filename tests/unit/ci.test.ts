@@ -25,3 +25,13 @@ it('installs the pinned package manager before resolving workspace dependencies'
     /npm install --global .*packageManager[\s\S]+pnpm install --frozen-lockfile/,
   );
 });
+
+it('gates private promotion on the exact main revision and staging checks', () => {
+  const workflow = readFileSync('.github/workflows/release.yml', 'utf8').replaceAll('\r', '');
+  expect(workflow).toContain('on:\n  workflow_dispatch:\n');
+  expect(workflow).toContain('branch=main&event=push&head_sha=$GITHUB_SHA');
+  expect(workflow).toContain('test "$result" = success');
+  expect(workflow).toMatch(/package:[\s\S]+needs: verify/);
+  expect(workflow).toMatch(/staging:[\s\S]+needs: package[\s\S]+playwright test/);
+  expect(workflow).toMatch(/production:\n {4}needs: \[package, staging\][\s\S]+environment: production/);
+});

@@ -36,12 +36,12 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation only. No live deployments or provider changes.
 
-- [ ] P21.1 Implemented nonce CSP, response headers, reviewed cookies and CSRF, CI scans, encrypted identities and challenges with independent lookup keys. Patched effect and ws via overrides. Node 24 field and CSP smoke passed. Audit has one moderate, zero high or critical. Gitleaks redacted history scan passed (6.59 MB). Database and workspace checks pending.
+- [x] P21.1 Implemented nonce CSP, response headers, reviewed cookies and CSRF, CI scans, encrypted identities and challenges with independent lookup keys. Patched effect and ws via overrides. Node 24 field and CSP smoke passed. Audit has one moderate, zero high or critical. Gitleaks redacted history scan passed (6.59 MB). Registration, challenge and guest integration, independent synthetic backfill and idempotent rerun passed.
 - [ ] P21.2 OTLP HTTP spans, histograms, process metrics and generic Sentry reports wired into all nine startup scripts. Loopback envelope and redaction smoke passed for nine service names. Thirteen Grafana views provisioned. Business counters, exporter wiring and live dashboard verification pending.
-- [ ] P21.3 Local synthetic Compose rendering passed for production and staging. Added loopback HTTPS and WebSocket edge, nine private services and release-only migrations. Caddy adapt passed. Live TLS and runtime validation pending.
-- [ ] P21.4 Manual main-only workflow gated by verify, private revision images, staging browser smoke, production environment and rollback. Synthetic plan and rejection tests passed. Live deployment prohibited. Protected environments, reviewers and private runners unverified.
-- [ ] P21.5 Scripted logical restore and PITR passed in a networkless PostgreSQL 17 container. Daily dumps, archive configuration and storage versioning scripts added. External retention, key escrow and recovery objectives unverified.
-- [ ] P21.6 Added localized install UI and bilingual navigation-only offline fallback. Preserved opt-in push. Added @axe-core/playwright for WCAG checks on five main screens. Browser validation pending.
+- [x] P21.3 Local synthetic Compose rendering passed for production and staging. Added loopback HTTPS and WebSocket edge, nine private services and release-only migrations. Caddy adapt passed. Live TLS and runtime validation pending.
+- [ ] P21.4 Separate manual main-only workflow gated by successful same-revision push CI, private revision images, staging browser smoke, production environment and rollback. Synthetic plan and rejection tests passed. Live deployment prohibited. Protected environments, reviewers and private runners unverified.
+- [x] P21.5 Scripted logical restore and PITR passed in a networkless PostgreSQL 17 container. Daily dumps, archive configuration and storage versioning scripts added. External retention, key escrow and recovery objectives unverified.
+- [ ] P21.6 Added localized install UI and bilingual navigation-only offline fallback. Preserved opt-in push. Added @axe-core/playwright for WCAG checks on five main screens. Mobile Edge axe found no violations on the offline route. Registration from a synthetic page using the web CSP and subsequent offline navigation passed with only the fallback cached. Main-screen axe, install and push journeys unverified.
 - [ ] P21.7 Added isolated k6 runner and recorded both runs below. Thresholds failed. This exercises room readiness, session lists, authenticated sockets and real chat writes. Sustained active match traffic remains unverified.
 
 ### P21 load evidence
@@ -54,9 +54,17 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 ### P21 acceptance and blockers
 
 - Scripted restore passed on synthetic data. The native PostgreSQL WAL drill recovered the selected point and the logical dump restored to an empty database. No external store or production recovery was exercised.
-- Load results recorded. Performance thresholds failed. Dependency scan after installing axe had zero high/critical findings and one moderate. Redacted history scan was clean. Final branch scan pending.
-- BLOCKED local seeding after three attempts. A five-second transaction expired after 5,132 ms, then two runs returned ENOMEM. Migrations succeeded on both isolated databases. Image build stopped during dependency installation due to memory pressure. No deployment, flag enablement or image publication.
-- Workspace lint and incremental typecheck passed. Three focused unit checks and the registration, challenge contention and guest integration tests passed. Both moderation tests passed on rerun with LiveKit restored. Service worker VM cache checks passed. Remaining verification is pending.
+- Load results recorded. Performance thresholds failed. Dependency scan after installing axe had zero high/critical findings and one moderate. Redacted history scan was clean. A second redacted Gitleaks scan of all P21 patches through 67a8cb1 passed.
+- Local seeding passed unchanged outside the sandbox after a 5,132 ms transaction timeout and two Windows profile lookup failures (ENOMEM). Migrations succeeded on both isolated databases. Image build stopped during dependency installation due to memory pressure. No deployment, flag enablement or image publication.
+- Workspace lint and incremental typecheck passed. Three focused unit checks and the registration, challenge contention and guest integration tests passed. Both moderation tests passed on rerun with LiveKit restored. Service worker VM cache checks passed. The full integration, build and browser suites remain outstanding.
+
+- Full unit run passed 308, skipped two and failed one CI trigger assertion. Separated manual releases from CI without weakening that assertion. Both original CI tests and the new promotion gate test passed on rerun. The complete suite was not rerun. Playwright listed six PWA and two release journeys. These were not executed.
+- The local P21 containers were stopped. The in-memory database was disposed of. No changes were made to the original checkout.
+
+### Resume P21
+
+- Keep the phase open. Complete telemetry coverage, verify the private release build, finish accessibility and browser journeys, investigate the load failures and run remaining checks. No PR until ready.
+- The isolated load harness needs a fresh loopback database named lamma_p21_load and mock providers. The local tests used an ephemeral PostgreSQL 17 container on port 15432. Recreate it and reapply migrations before resuming.
 
 ## P20 completed steps
 

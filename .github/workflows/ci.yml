@@ -1,14 +1,13 @@
 name: Foundation
 on:
-  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: foundation-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -64,58 +63,3 @@ jobs:
       - run: pnpm build
       - if: always() && hashFiles('.env') != ''
         run: docker compose down --volumes
-  package:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: verify
-    runs-on: [self-hosted, lamma-builder]
-    permissions:
-      contents: read
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - id: build
-        run: |
-          set -eu
-          docker build --build-arg REVISION="$GITHUB_SHA" -t "lamma:$GITHUB_SHA" .
-          image=$(docker image inspect --format '{{.Id}}' "lamma:$GITHUB_SHA")
-          echo "image=$image" >> "$GITHUB_OUTPUT"
-          docker image save -o "/private/releases/$GITHUB_RUN_ID.tar" "lamma:$GITHUB_SHA"
-  staging:
-    needs: package
-    runs-on: [self-hosted, lamma-staging]
-    environment: staging
-    env:
-      CONFIG_ROOT: /private/config/staging
-      WEB_HOST: ${{ vars.WEB_HOST }}
-      ADMIN_HOST: ${{ vars.ADMIN_HOST }}
-      RELEASE_ID: ${{ needs.package.outputs.image }}
-      SCHEMA_COMPATIBLE: ${{ vars.SCHEMA_COMPATIBLE }}
-      LAMMA_APPROVED_STAGE: staging
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - run: node ops/import-image.mjs
-      - run: node ops/release.mjs staging promote "$GITHUB_SHA" --apply
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright test --config tests/release/playwright.config.ts
-  production:
-    needs: [package, staging]
-    runs-on: [self-hosted, lamma-production]
-    environment: production
-    env:
-      CONFIG_ROOT: /private/config/production
-      WEB_HOST: ${{ vars.WEB_HOST }}
-      ADMIN_HOST: ${{ vars.ADMIN_HOST }}
-      RELEASE_ID: ${{ needs.package.outputs.image }}
-      SCHEMA_COMPATIBLE: ${{ vars.SCHEMA_COMPATIBLE }}
-      LAMMA_APPROVED_STAGE: production
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - run: node ops/import-image.mjs
-      - run: node ops/release.mjs production promote "$GITHUB_SHA" --apply
