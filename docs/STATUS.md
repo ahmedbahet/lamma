@@ -37,7 +37,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation only. No live deployments or provider changes.
 
 - [ ] P21.1 Implemented nonce CSP, response headers, reviewed cookies and CSRF, CI scans, encrypted identities and challenges with independent lookup keys. Patched effect and ws via overrides. Node 24 field and CSP smoke passed. Audit has one moderate, zero high or critical. Database and workspace checks pending.
-- [ ] P21.2 OpenTelemetry traces and metrics in all apps, Prometheus, Grafana §32.1, Sentry and redaction tests.
+- [ ] P21.2 OTLP HTTP spans, histograms, process metrics and generic Sentry reports wired into all nine startup scripts. Loopback envelope and redaction smoke passed for nine service names. Thirteen Grafana views provisioned. Business counters, exporter wiring and live dashboard verification pending.
 - [ ] P21.3 Production Compose, HTTPS and WebSocket Caddy, independent staging and release migrations.
 - [ ] P21.4 Versioned CI images, staging and e2e, production approval and rollback.
 - [ ] P21.5 PostgreSQL PITR, daily dumps, object versioning and scripted restore test.

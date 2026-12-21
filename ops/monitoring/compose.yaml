@@ -1,0 +1,35 @@
+name: lamma-monitoring
+services:
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.136.0
+    environment:
+      TRACE_STORE: ${TRACE_STORE:?private trace backend required}
+    volumes:
+      - ./collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks: [default, telemetry]
+  prometheus:
+    image: prom/prometheus:v3.6.0
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+    secrets: [grafana]
+    volumes:
+      - ./dashboards.yaml:/etc/grafana/provisioning/dashboards/lamma.yaml:ro
+      - ./datasources.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro
+      - ./dashboards:/etc/grafana/lamma:ro
+      - grafana:/var/lib/grafana
+volumes:
+  metrics:
+  grafana:
+networks:
+  telemetry:
+    external: true
+    name: ${TELEMETRY_NETWORK:?environment-specific private network required}
+secrets:
+  grafana:
+    file: ${GRAFANA_PASSWORD_FILE:?mounted credential required}
