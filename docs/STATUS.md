@@ -46,6 +46,16 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 
 ### P21 load evidence
 
+#### Checklist item 3 · 2026-12-22 · BLOCKED before traffic
+
+- On 39bd257, Node 24.24.0 and k6 2.4.0 were available. The unchanged harness binds Nest HTTP and Socket.IO to ephemeral 127.0.0.1 ports. Preflight GET http://127.0.0.1:62275/health returned 200. Disposable PostgreSQL 17 on 127.0.0.1:25432 had 85 migrations and zero users. Both Redis 7.4 instances on 127.0.0.1 ports 26379 and 26380 returned PONG. Providers were mocked.
+- Baseline before smoke on four logical CPUs: 3–21% host CPU, 2,098–2,147 MiB available RAM, 60–61% committed, disk queue zero, 16–98% disk idle, 0–1 KiB/s network receive. C and E had 45.7 and 151.5 GiB free. No concurrent typecheck, browser suite, download or catalog scan was detected.
+- The monitor stopped the launcher at 00:20:06 UTC+02 during the first smoke attempt. Defender (MsMpEng) reached 57 on the Windows per-process CPU counter (100 per logical CPU), exceeding the conservative background activity limit of 35. This does not establish a scheduled scan. Host CPU peaked at 68%, available memory bottomed at 1,962 MiB, and disk queue stayed zero. The user’s processes and protection settings were unchanged.
+- After stopping, the synthetic user count was still zero. k6 produced no traffic summary. Chat p95 (target <500 ms), authenticated sockets (target 3,000), retention, errors and dropped iterations are all **unmeasured**. No planning run or retry. Stopped the three temporary containers.
+- Intended sequential stages: smoke with 40 users (4 socket VUs × 10, 35 ms spacing, 4 s hold), 40 session reads on 2 VUs, 16 room intents on 2 VUs and 6 chats/s for 5 s. Planning with 3,000 users (10 socket VUs × 300, 80 ms spacing, 45 s hold), 3,000 reads on 6 VUs, 900 intents across 225 rooms on 4 VUs and 6 chats/s for 60 s. Scenarios run together within each stage. Both chat schedules allocate 3–8 VUs. All original thresholds stand, including zero drops.
+
+#### Earlier mixed-load runs
+
 - Node 24.24.0 and k6 2.4.0 on a shared 8 GB Windows host, Docker PostgreSQL 17 in memory and queue/cache Redis on loopback. The harness created synthetic fixtures and invoked the actual Nest app and Socket.IO gateway. A workspace typecheck overlapped part of the planning run.
 - Smoke used 40 accounts and four four-seat rooms. All 110 functional checks passed and all 40 sockets authenticated. p95 times were 1.14 s for session lists, 3.59 s for room readiness and 4.64 s for chat. 17 iterations dropped.
 - Planning attempted 3,000 socket sessions, 3,000 session lists, 900 readiness intents in 225 rooms and six chat writes/s for 60 seconds (500,000/day rounded up). k6 exited 99. 434 sockets authenticated and 1,945 of 4,732 checks passed. 42 of 1,732 HTTP requests failed. 2,529 iterations dropped. p95 was 1.12 s for sessions, 5.69 s for room readiness and 9.99 s for chat. Both the 300 ms API and 500 ms chat objectives failed.
