@@ -40,7 +40,7 @@ P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb1
 - [x] P20.2 Added transaction-bound staff session and role guards, navigation and audit logs. Matrix tests cover all eight roles.
 - [x] P20.3 Added 21 localized sections with scoped metadata, question review, emergency room end, mock refunds and reconciliation. All 168 HTTP matrix cases passed. Some sections provide read-only oversight.
 - [x] P20.4 Concurrent role approval commits once, returns DENIED on replay and revokes prior sessions. Fixed the wallet UUID and verified a single correction and aggregate-only export.
-- [ ] P20.5 Verification pending.  Added daily aggregate snapshots refreshed on access, with observed participation and retention, safety and mock commerce measures. Availability and attribution remain partial.
+- [x] P20.5 Synthetic counts and cache refresh passed in a rolled-back transaction. Live availability and causal invitation attribution remain partial.
 
 ### P20 verification checkpoint
 
