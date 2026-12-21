@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P19 — DONE_WITH_ISSUES
+Current phase: P20 — IN_PROGRESS
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -28,13 +28,19 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
-| P20 | Admin control center | TODO | |
+| P20 | Admin control center | IN_PROGRESS | |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
 
-P19 — DONE_WITH_ISSUES. Both acceptance checks passed locally. Production erasure remains off pending owner approvals. P20 has not started.
+P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb11.
+
+- [ ] P20.1 `apps/admin` auth: separate staff accounts, mandatory MFA (TOTP + passkey), short privileged sessions, role matrix from §17.2 in `packages/permissions`.
+- [ ] P20.2 Admin API namespace with role-specific guards; every privileged action written to `audit_logs`.
+- [ ] P20.3 Sections: overview, users, moderation queue and case view, games and versions, question manager (import, translate, approve `pending_review` content), communities, rooms (emergency end), dating safety, tournaments, economy (catalog, reward rules, reconciliation), payments (orders, refunds), subscriptions, campaigns and featured content, support, analytics, infrastructure health, auth provider health, configuration, feature flags, audit log viewer, staff management.
+- [ ] P20.4 Dual approval for bulk exports, large wallet adjustments and privilege changes.
+- [ ] P20.5 Analytics dashboards from §34.2 using aggregated tables.
 
 ## P19 completed steps
 
