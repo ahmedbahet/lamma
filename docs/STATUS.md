@@ -28,7 +28,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
-| P20 | Admin control center | IN_PROGRESS | |
+| P20 | Admin control center | IN_PROGRESS | All five steps pushed. Finish checks incomplete at the time limit. |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
@@ -41,6 +41,14 @@ P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb1
 - [x] P20.3 Added 21 localized sections with scoped metadata, question review, emergency room end, mock refunds and reconciliation. All 168 HTTP matrix cases passed. Some sections provide read-only oversight.
 - [ ] P20.4 Verification pending.  Two distinct authorized staff required for account-status aggregate exports, all earned-coin corrections and staff role changes. Sessions and assignments revoked on a change.
 - [ ] P20.5 Verification pending.  Added daily aggregate snapshots refreshed on access, with observed participation and retention, safety and mock commerce measures. Availability and attribution remain partial.
+
+### P20 verification checkpoint
+
+- P19 merged in #21. P20 only, using local synthetic staff and mock providers. Migrations applied locally. Staff credential and assignment provisioning remains external.
+- Full lint and typecheck passed on Node 24 before the final approval integration fixture. Eleven focused tests passed including the eight-role matrix and 168 section requests after splitting the rate-limit counters.
+- Permissions acceptance passed on the section API before adding approval and KPI handlers. Staff responses use projected metadata only. The HTTP matrix checked for sensitive fields. Browser verification and final write-path coverage remain open.
+- Approval concurrency and aggregate checks encountered a PostgreSQL connection timeout. The retry passed both unit tests and hit a five-second transaction timeout in the approval integration test. Full unit, integration and build commands launched, with final results unconfirmed at this checkpoint. No P20 E2E journey listed.
+- Remaining work includes verifying full suites, role changes, wallet corrections and refunds, reviewing read-only sections, and completing live presence, service availability and invitation attribution. Export is restricted to aggregate account counts. No production approvals were changed.
 
 ## P19 completed steps
 
