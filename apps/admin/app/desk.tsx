@@ -1,4 +1,5 @@
 'use client';
+import { ApprovalForm } from './approval';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useMutation } from '@tanstack/react-query';
 import { staffRequest } from '@lamma/api-client';
@@ -65,6 +66,9 @@ function Workspace({ locale }: Props) {
         ))}
       </nav>
       <section key={section}>
+        {manage && ['staff', 'economy'].includes(section) && (
+          <ApprovalForm section={section} locale={locale} />
+        )}
         <h1>{label(section)}</h1>
         {(rows.isLoading || session.isLoading || mutation.isPending) && (
           <p role="status">{t.loading}</p>
@@ -132,6 +136,9 @@ function Workspace({ locale }: Props) {
           <div className="records">
             {rows.data?.map(({ key, value, id, detail }, index) => (
               <article key={id ?? index}>
+                {key === 'review' && id && (
+                  <ApprovalForm section={section} locale={locale} reviewId={id} />
+                )}
                 <strong>{label(key)}</strong>
                 <h2>
                   <bdi>{typeof value === 'boolean' ? label(value ? 'yes' : 'no') : value}</bdi>

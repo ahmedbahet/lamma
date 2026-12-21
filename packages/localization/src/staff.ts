@@ -92,3 +92,39 @@ export const staffLabels: Record<string, [string, string]> = {
   review: ['مراجعة', 'Review'],
   submit: ['إرسال', 'Submit'],
 };
+
+Object.assign(staffLabels, {
+  target: ['معرّف الحساب', 'Account ID'],
+  role: ['الدور', 'Role'],
+  export: ['طلب تصدير إحصاءات الحسابات', 'Request account status export'],
+  adjust: ['تعديل العملات', 'Coin adjustment'],
+  failed: ['تعذّر التنفيذ', 'Operation failed'],
+  submitted: ['تم تسجيل العملية', 'Recorded'],
+});
+
+Object.assign(staffLabels, {
+  newUsers: ['تسجيلات اليوم', 'New today'],
+  verifiedUsers: ['حسابات موثّقة', 'Verified registrations'],
+  activation: ['مشاركون في نشاط اجتماعي', 'Social participants'],
+  d1: ['العودة بعد يوم ٪', 'D1 return %'],
+  d7: ['العودة بعد أسبوع ٪', 'D7 return %'],
+  d30: ['العودة بعد شهر ٪', 'D30 return %'],
+  gamesPerPlayer: ['ألعاب مكتملة لكل لاعب', 'Completed games per player'],
+  invited: ['ضيوف بدعوة', 'Invited participants'],
+  hosts: ['ضيوف استضافوا لاحقًا', 'Invited participants later hosting'],
+  friends: ['صداقات', 'Friendships'],
+  chats: ['محادثات متبادلة', 'Reciprocal conversations'],
+  creators: ['صنّاع القصص', 'Story creators'],
+  viewers: ['مشاهدون', 'Story viewers'],
+  reactions: ['تفاعلات القصص', 'Story reactions'],
+  participants: ['مشاركو الغرف', 'Room participants'],
+  duration: ['متوسط مدة الحضور بالثواني', 'Mean attendance in seconds'],
+  matches: ['توافق متبادل · ٥ فأكثر', 'Mutual consent · 5 or more'],
+  payers: ['مشترون', 'Paying users'],
+  revenue: ['صافي الإيراد بالقروش', 'Net revenue in minor units'],
+  churn: ['الإلغاءات', 'Cancellations'],
+  failures: ['مدفوعات فاشلة', 'Failed payments'],
+  response: ['متوسط الاستجابة بالثواني', 'Mean response in seconds'],
+  resolvedAppeals: ['تظلمات منتهية', 'Resolved appeals'],
+  interactions: ['تفاعلات اجتماعية', 'Meaningful interactions'],
+});

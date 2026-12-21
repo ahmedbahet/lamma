@@ -65,7 +65,37 @@ export const staffCommand = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('reconcile') }),
 ]);
 export type StaffCommand = z.infer<typeof staffCommand>;
+const proposal = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('export') }),
+  z.strictObject({
+    op: z.literal('adjust'),
+    target: z.uuidv7(),
+    amount: z
+      .int()
+      .min(-1000000)
+      .max(1000000)
+      .refine((n) => n !== 0),
+  }),
+  z.strictObject({
+    op: z.literal('role'),
+    target: z.uuidv7(),
+    role: z.enum([
+      'owner',
+      'admin',
+      'moderator',
+      'games',
+      'support',
+      'finance',
+      'analyst',
+      'devops',
+    ]),
+  }),
+]);
+export const staffApproval = z.strictObject({ id: z.uuidv7(), proposal: proposal.optional() });
+export type Approval = z.infer<typeof staffApproval>;
+export const proposed = proposal;
 export const staffPaths = {
+  '/api/v1/admin/approval': { post: operation('staffApproval', staffRows, staffApproval) },
   '/api/v1/admin/section': { post: operation('staffSection', staffRows, staffQuery) },
   '/api/v1/admin/command': { post: operation('staffCommand', staffOk, staffCommand) },
   '/api/v1/admin/challenge': { post: operation('staffChallenge', staffChallenge, blank) },

@@ -1,3 +1,5 @@
+import { review, pending } from './approvals.repository';
+import { staffApproval } from '@lamma/validation';
 import { staffSections } from '@lamma/permissions';
 import { staffQuery, staffCommand, staffRows } from '@lamma/validation';
 import { sectionRows } from './sections.repository';
@@ -101,7 +103,10 @@ class AdminController {
       const section = staffSections.find((s) => s === q.section);
       if (!section) throw Error('DENIED');
       return privileged(this.sessions.repo.db, hash, section, 'read', q.id, async (tx, actor) =>
-        staffRows.parse(await sectionRows(tx, actor, section, q)),
+        staffRows.parse([
+          ...(await sectionRows(tx, actor, section, q)),
+          ...(['economy', 'staff'].includes(section) ? await pending(tx, actor, section) : []),
+        ]),
       );
     });
   }
@@ -122,6 +127,22 @@ class AdminController {
       );
       await finishPayment(db, c, userId);
       return staffOk.parse({ ok: true });
+    });
+  }
+  @Post('approval')
+  approval(@Req() req: Request, @Res() res: Response) {
+    return respond(req, res, async () => {
+      const hash = sessionKey(req);
+      limit('approval:' + hash, 20);
+      const input = validated(staffApproval, req.body);
+      return privileged(
+        this.sessions.repo.db,
+        hash,
+        'session',
+        input.proposal ? 'request.' + input.proposal.op : 'approve',
+        input.id,
+        async (tx, actor) => staffRows.parse(await review(tx, actor, input)),
+      );
     });
   }
   @Post('challenge')

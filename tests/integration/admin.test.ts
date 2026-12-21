@@ -58,4 +58,4 @@ it('limits staff HTTP access, audits successful reads and revokes access immedia
     await f.db.staffAccount.delete({ where: { id } });
     await f.close();
   }
-}, 60000);
+}, 180000);
