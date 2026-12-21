@@ -1,0 +1,23 @@
+model StaffAccount {
+  id String @id @default(uuid(7)) @db.Uuid
+  role String
+  enabled Boolean @default(false)
+  credentialId String @unique @map("credential_id")
+  publicKey Bytes @map("public_key")
+  counter BigInt @default(0)
+  lastStep BigInt @default(-1) @map("last_step")
+  sessions StaffSession[]
+  @@map("staff_accounts")
+}
+model StaffSession {
+  hash String @id
+  staffId String @map("staff_id") @db.Uuid
+  staff StaffAccount @relation(fields:[staffId], references:[id],onDelete:Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  @@map("staff_sessions")
+}
+model StaffChallenge {
+  challenge String @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  @@map("staff_challenges")
+}

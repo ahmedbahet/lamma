@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P19 — DONE_WITH_ISSUES
+Current phase: P20 — DONE_WITH_ISSUES
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -28,13 +28,35 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P17 | Payments and Lamma Plus | DONE_WITH_ISSUES | [Draft PR #19](https://github.com/ahmedbahet/lamma/pull/19) · Mock acceptance passed. Live Paymob processing and receipt delivery remain open. |
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
-| P20 | Admin control center | TODO | |
+| P20 | Admin control center | DONE_WITH_ISSUES | Both acceptance checks passed. Staff provisioning, live availability and invitation attribution remain open. |
 | P21 | Hardening and deployment | TODO | |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
 
-P19 — DONE_WITH_ISSUES. Both acceptance checks passed locally. Production erasure remains off pending owner approvals. P20 has not started.
+P20 — DONE_WITH_ISSUES. P19 merged in #21. Local and remote main verified at b53cb11.
+
+- [x] P20.1 Separate credentials, verified passkey plus single-use TOTP, ten-minute sessions and role matrix. Reused workspace client, validation, permissions, localization, tokens, browser WebAuthn, fonts, Query and forms for the staff UI.
+- [x] P20.2 Added transaction-bound staff session and role guards, navigation and audit logs. Matrix tests cover all eight roles.
+- [x] P20.3 Added 21 localized sections with scoped metadata, question review, emergency room end, mock refunds and reconciliation. All 168 HTTP matrix cases passed. Some sections provide read-only oversight.
+- [x] P20.4 Concurrent role approval commits once, returns DENIED on replay and revokes prior sessions. Fixed the wallet UUID and verified a single correction and aggregate-only export.
+- [x] P20.5 Synthetic counts and cache refresh passed in a rolled-back transaction. Live availability and causal invitation attribution remain partial.
+
+### P20 acceptance
+
+- **Role isolation passed.** All 168 combinations of eight roles and 21 sections, navigation, 45 forbidden command combinations and 24 proposal combinations were checked. Unassigned account reads returned no records. Staff sessions, origin checks, revocation and access audit checks passed.
+- **Private message isolation passed.** The mobile Arabic Edge journey used a virtual passkey and TOTP, opened all 21 sections and one message case, checked for synthetic plaintext, conversation ID and ciphertext, verified audit coverage and signed out. The test uses the built admin UI and local mock API. Run with `pnpm exec playwright test --config tests/admin/playwright.config.ts`.
+- **Approval diagnosis.** The first run lost a database connection. The retry reached Prisma commit at 5,243 ms under concurrent build and test load. The unchanged focused test passed in 2.85 seconds. Repeated concurrency checks explicitly require DENIED on the losing transaction. There is no evidence of a persistent lock. The exact source of the original delay was not instrumented. Production deadlines and MFA are unchanged.
+- **Analytics.** A repeatable-read test forced snapshot invalidation, checked caching and verified exact deltas for two users, one friendship, one reciprocal chat and two meaningful interactions. The synthetic transaction rolled back. No identifying fields were returned.
+
+### P20 finish checks
+
+- Node 24 workspace lint and typecheck passed, followed by lint of the changed files and an incremental typecheck. All nine builds passed (two cached), then the affected API rebuilt successfully. The unit run passed 306 tests and skipped two FFmpeg checks. Both passed separately with synthetic media.
+- The initial integration run passed 70, failed 37 and skipped two. The original development database had one game definition, payment tests lacked an explicit database URL and several tests timed out. The expanded admin HTTP test passed separately. All other 36 failures passed when selected by name against a freshly migrated and seeded local database with explicit mock configuration. Four already passing cases in those files were excluded. Across runs, 112 distinct integration cases passed including the three new cases below.
+- The two skipped financial privacy and restore tests passed in separate disposable databases. Three new approval and metrics integration tests passed. A separate local mock checkout, refund replay and reconciliation returned one refund and two audited requests.
+- Playwright passed one mobile Edge journey against the built admin application. The first run matched an alert outside the application. The final check scopes alerts to the admin main element.
+
+- Staff enrollment and object assignments require provisioning. Some sections are read-only. Live availability and invitation attribution remain partial. Exports are restricted to account-status totals. Production provider approvals and flags are unchanged.
 
 ## P19 completed steps
 

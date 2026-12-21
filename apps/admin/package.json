@@ -12,7 +12,17 @@
     "@lamma/config": "workspace:*",
     "next": "^16.2.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@lamma/localization": "workspace:*",
+    "@lamma/validation": "workspace:*",
+    "@lamma/design-tokens": "workspace:*",
+    "@lamma/permissions": "workspace:*",
+    "@lamma/api-client": "workspace:*",
+    "@simplewebauthn/browser": "^13",
+    "@tanstack/react-query": "^5",
+    "react-hook-form": "^7",
+    "@fontsource-variable/cairo": "^5",
+    "@fontsource-variable/inter": "^5"
   },
   "devDependencies": {
     "@types/react": "^19",

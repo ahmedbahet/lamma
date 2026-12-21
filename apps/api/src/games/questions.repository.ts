@@ -71,6 +71,14 @@ export async function importQuestions(
     })
   )
     throw Error('DENIED');
+  return storeQuestions(tx, id, input, game);
+}
+export async function storeQuestions(
+  tx: Transaction,
+  id: string,
+  input: ImportInput,
+  game: { id: string },
+) {
   const data = typeof input.data === 'string' ? parseCSV(input.data) : input.data;
   const keyed = data.map(({ category, difficulty, source, ...content }) => ({
     category,

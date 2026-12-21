@@ -1,3 +1,4 @@
+export * from './admin';
 export function ownsResource(actorId: string, ownerId: string | null) {
   return Boolean(actorId) && actorId === ownerId;
 }

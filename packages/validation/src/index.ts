@@ -1,3 +1,4 @@
+import {staffPaths} from './staff';
 import { competitionPaths } from './competition';
 export * from './reporting';
 import { moderationPaths } from './moderation';
@@ -74,6 +75,7 @@ export const openApi = {
   info: { title: 'Lamma', version: '1.0.0' },
   paths: {
     ...moderationPaths,
+    ...staffPaths,
     ...supportPaths,
     ...interactionSettingsPaths,
     ...privacyRightsPaths,
@@ -113,3 +115,4 @@ export const openApi = {
     },
   },
 };
+export * from './staff';
