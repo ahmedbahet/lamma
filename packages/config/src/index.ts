@@ -1,3 +1,4 @@
+export {pageHeaders} from './headers';
 import { z } from 'zod';
 export { experienceLevel } from './progression';
 export const ports = {

@@ -1,3 +1,4 @@
+import { phoneIndex, protectPhone } from './phone';
 import { database, type Session, type Transaction } from '@lamma/database';
 import type { PasswordService } from './password.service';
 import { events } from '@lamma/event-contracts';
@@ -51,7 +52,7 @@ export class AuthRepository extends ChallengeRepository {
         throw Error('AUTH_FAILED');
       await tx.authIdentity.update({
         where: { userId_kind: { userId, kind: 'phone' } },
-        data: { value: phone, verifiedAt: new Date() },
+        data: { ...protectPhone(phone), verifiedAt: new Date() },
       });
       await tx.session.updateMany({
         where: { userId, id: { not: s.id }, revokedAt: null },
@@ -121,7 +122,7 @@ export class AuthRepository extends ChallengeRepository {
   identity(tx: Transaction, value: string) {
     return tx.authIdentity.findFirst({
       where: {
-        value,
+        value: phoneIndex(value),
         kind: 'phone',
         verifiedAt: { not: null },
         user: { state: { in: ['ACTIVE', 'RESTRICTED'] } },
@@ -137,7 +138,7 @@ export class AuthRepository extends ChallengeRepository {
           state: registrationState(),
           identities: {
             create: [
-              { kind: 'phone', value: phone, verifiedAt: new Date() },
+              { kind: 'phone', ...protectPhone(phone), verifiedAt: new Date() },
               { kind: 'email', value: input.email.toLowerCase() },
             ],
           },

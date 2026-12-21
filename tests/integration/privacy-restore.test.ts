@@ -1,3 +1,4 @@
+import { protectPhone, openPhone } from '../../apps/api/src/auth/phone';
 import { randomUUIDv7 } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { database } from '../../packages/database/src';
@@ -39,7 +40,7 @@ it.skipIf(!/^\/lamma_p19_(privacy|restore)_[a-f0-9]{12}$/.test(target.pathname))
       const identities = [];
       for (const userId of [owner.id, pending.id]) {
         const phone = '+1999' + String(BigInt('0x' + randomUUIDv7().slice(-12)) % 10000000000n).padStart(10, '0');
-        identities.push(await db.authIdentity.create({ data: { userId, kind: 'phone', value: phone, verifiedAt: new Date() } }));
+        identities.push(await db.authIdentity.create({ data: { userId, kind: 'phone', ...protectPhone(phone), verifiedAt: new Date() } }));
         await db.passwordCredential.create({ data: { userId, hash } });
         expect((await login(f.base, phone, password)).status).toBe(200);
       }
@@ -123,7 +124,7 @@ it.skipIf(!/^\/lamma_p19_(privacy|restore)_[a-f0-9]{12}$/.test(target.pathname))
         const viewer = await reopened.account();
         const restored = reopened.db;
         for (const identity of snapshot.identities) {
-          const denied = await login(reopened.base, identity.value, password);
+          const denied = await login(reopened.base, openPhone(identity.value, identity.phoneCipher), password);
           expect(denied.status).toBe(400);
           expect((await denied.json()).error.code).toBe('AUTH_FAILED');
         }

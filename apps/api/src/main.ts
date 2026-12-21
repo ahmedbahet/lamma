@@ -1,3 +1,5 @@
+import { phoneKeys } from './auth/phone';
+import type { ServerResponse, IncomingMessage } from 'node:http';
 import { AdminModule } from './admin/admin.module';
 import { CompetitionModule } from './competition/competition.module';
 import { EconomyModule } from './economy/economy.module';
@@ -69,9 +71,17 @@ class HealthController {
 })
 class ApiModule {}
 export async function createApi() {
+  if(process.env.NODE_ENV === 'production') phoneKeys();
   const app = await NestFactory.create<NestExpressApplication>(ApiModule, {
     rawBody: true,
     logger: ['error', 'warn'],
+  });
+  app.disable('x-powered-by');
+  app.use((_req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Referrer-Policy','no-referrer');
+    next();
   });
   app.useBodyParser('json', { type: ['application/json', 'application/webhook+json'] });
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });

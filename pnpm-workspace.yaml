@@ -9,3 +9,6 @@ allowBuilds:
   prisma: true
   '@prisma/client': false
   msgpackr-extract: false
+overrides:
+  effect@3.20.0: 3.22.1
+  ws@8.21.3: 8.23.2

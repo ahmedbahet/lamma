@@ -1,3 +1,4 @@
+import { phoneIndex } from '../auth/phone';
 import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
 import { empty, gameId, moderationDone, moderationMutation, moderationQueueQuery,
   moderationQueueView, moderationEvidenceView, moderationAppealInput, myModerationDecisionsView,
@@ -110,7 +111,7 @@ class ModerationDecisionsController {
     const risk = new RiskService(new RiskRepository(db));
     const attempt = await risk.reserve('login', session, phone);
     const identity = await db.authIdentity.findFirst({
-      where: { kind: 'phone', value: phone, verifiedAt: { not: null }, user: { state: 'SUSPENDED' } },
+      where: { kind: 'phone', value: phoneIndex(phone), verifiedAt: { not: null }, user: { state: 'SUSPENDED' } },
       select: { userId: true, user: { select: { password: { select: { hash: true } } } } },
     });
     if (!(await this.passwords.matches(password, identity?.user.password?.hash)) || !identity)

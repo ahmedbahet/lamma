@@ -36,7 +36,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation only. No live deployments or provider changes.
 
-- [ ] P21.1 Review §25.1 controls, CSP, headers, CSRF, cookies, dependency and secret scanning, phone encryption.
+- [ ] P21.1 Implemented nonce CSP, response headers, reviewed cookies and CSRF, CI scans, encrypted identities and challenges with independent lookup keys. Patched effect and ws via overrides. Node 24 field and CSP smoke passed. Audit has one moderate, zero high or critical. Database and workspace checks pending.
 - [ ] P21.2 OpenTelemetry traces and metrics in all apps, Prometheus, Grafana §32.1, Sentry and redaction tests.
 - [ ] P21.3 Production Compose, HTTPS and WebSocket Caddy, independent staging and release migrations.
 - [ ] P21.4 Versioned CI images, staging and e2e, production approval and rollback.

@@ -1,3 +1,4 @@
+import {phoneIndex} from '../../apps/api/src/auth/phone';
 import { expect, it } from 'vitest';
 import { randomBytes, randomUUIDv7 } from 'node:crypto';
 import { fixture } from './profile-fixture';
@@ -123,7 +124,7 @@ it('binds a private seat to its anonymous session and claims it once after verif
       marketing: false,
     });
     expect(response.status).toBe(200);
-    const { userId } = await db.authIdentity.findFirstOrThrow({ where: { value: phone } });
+    const { userId } = await db.authIdentity.findFirstOrThrow({ where: { value: phoneIndex(phone) } });
     await Promise.all([1, 2].map(() => publishStream(db, async () => {}, userId)));
     expect(await db.gameRoomMember.findUnique({ where: { id: seats[0] } })).toMatchObject({
       userId,
@@ -135,7 +136,7 @@ it('binds a private seat to its anonymous session and claims it once after verif
     await db.gameGuest.deleteMany({ where: { id: guest.id } });
     await db.verificationChallenge.deleteMany({ where: { sessionId: guest.id } });
     await db.session.deleteMany({ where: { id: guest.id } });
-    const identity = await db.authIdentity.findFirst({ where: { value: phone } });
+    const identity = await db.authIdentity.findFirst({ where: { value: phoneIndex(phone) } });
     if (identity) {
       const where = { userId: identity.userId };
       await db.session.deleteMany({ where });
