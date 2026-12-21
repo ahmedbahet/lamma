@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P20 — DONE_WITH_ISSUES
+Current phase: P21 — IN_PROGRESS
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -29,10 +29,22 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P18 | Dating and crushes | DONE_WITH_ISSUES | [PR #20](https://github.com/ahmedbahet/lamma/pull/20) · Synthetic acceptance passed. Production dating is disabled pending age-assurance, legal and moderation approvals. |
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
 | P20 | Admin control center | DONE_WITH_ISSUES | Both acceptance checks passed. Staff provisioning, live availability and invitation attribution remain open. |
-| P21 | Hardening and deployment | TODO | |
+| P21 | Hardening and deployment | IN_PROGRESS | Local preparation only |
 | P22 | Integration and acceptance | TODO | |
 
 ## Current phase
+
+P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation only. No live deployments or provider changes.
+
+- [ ] P21.1 Review §25.1 controls, CSP, headers, CSRF, cookies, dependency and secret scanning, phone encryption.
+- [ ] P21.2 OpenTelemetry traces and metrics in all apps, Prometheus, Grafana §32.1, Sentry and redaction tests.
+- [ ] P21.3 Production Compose, HTTPS and WebSocket Caddy, independent staging and release migrations.
+- [ ] P21.4 Versioned CI images, staging and e2e, production approval and rollback.
+- [ ] P21.5 PostgreSQL PITR, daily dumps, object versioning and scripted restore test.
+- [ ] P21.6 PWA installation, offline page, push and Playwright axe checks.
+- [ ] P21.7 Game, chat and API k6 workloads, planning targets and results.
+
+## P20 completed steps
 
 P20 — DONE_WITH_ISSUES. P19 merged in #21. Local and remote main verified at b53cb11.
 
