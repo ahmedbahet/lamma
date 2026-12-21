@@ -42,6 +42,7 @@ jobs:
       - run: node scripts/test-telemetry.mjs
       - run: node ops/check-compose.mjs
       - run: node ops/test-release.mjs
+      - run: node ops/backup/test-restore.mjs
       - name: Start loopback development services
         run: |
           docker compose up -d
