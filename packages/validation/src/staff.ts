@@ -1,3 +1,6 @@
+import { operation } from './profiles';
+import { z as schema } from 'zod';
+const blank = schema.strictObject({});
 import { z } from 'zod';
 export const staffChallenge = z.strictObject({
   challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
@@ -20,3 +23,11 @@ export const staffLogin = staffChallenge.extend({
   }),
 });
 export const staffOk = z.strictObject({ ok: z.literal(true) });
+
+export const staffNavigation = z.strictObject({ role: z.string(), sections: z.array(z.string()) });
+export const staffPaths = {
+  '/api/v1/admin/challenge': { post: operation('staffChallenge', staffChallenge, blank) },
+  '/api/v1/admin/login': { post: operation('staffLogin', staffOk, staffLogin) },
+  '/api/v1/admin/logout': { post: operation('staffLogout', staffOk, blank) },
+  '/api/v1/admin/session': { post: operation('staffSession', staffNavigation, blank) },
+};

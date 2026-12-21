@@ -1,3 +1,5 @@
+import { privileged, navigation } from './guard.repository';
+import { staffNavigation } from '@lamma/validation';
 import { Controller, Inject, Module, Post, Req, Res } from '@nestjs/common';
 import { randomUUIDv7 } from 'node:crypto';
 import { staffChallenge, staffLogin, staffOk, empty } from '@lamma/validation';
@@ -70,6 +72,22 @@ async function respond(req: Request, res: Response, run: () => Promise<unknown>)
 @Controller('admin')
 class AdminController {
   constructor(@Inject(SessionService) readonly sessions: SessionService) {}
+  @Post('session')
+  access(@Req() req: Request, @Res() res: Response) {
+    return respond(req, res, async () => {
+      const hash = sessionKey(req);
+      limit(hash, 120);
+      validated(empty, req.body);
+      return privileged(
+        this.sessions.repo.db,
+        hash,
+        'session',
+        'read',
+        undefined,
+        async (_, actor) => staffNavigation.parse(navigation(actor)),
+      );
+    });
+  }
   @Post('challenge')
   challenge(@Req() req: Request, @Res() res: Response) {
     return respond(req, res, async () => {
