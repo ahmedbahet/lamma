@@ -42,13 +42,17 @@ P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb1
 - [x] P20.4 Concurrent role approval commits once, returns DENIED on replay and revokes prior sessions. Fixed the wallet UUID and verified a single correction and aggregate-only export.
 - [x] P20.5 Synthetic counts and cache refresh passed in a rolled-back transaction. Live availability and causal invitation attribution remain partial.
 
-### P20 verification checkpoint
+### P20 acceptance
 
-- P19 merged in #21. P20 only, using local synthetic staff and mock providers. Migrations applied locally. Staff credential and assignment provisioning remains external.
-- Full lint and typecheck passed on Node 24 before the final approval integration fixture. Eleven focused tests passed including the eight-role matrix and 168 section requests after splitting the rate-limit counters.
-- Permissions acceptance passed on the section API before adding approval and KPI handlers. Staff responses use projected metadata only. The HTTP matrix checked for sensitive fields. Browser verification and final write-path coverage remain open.
-- Approval concurrency and aggregate checks encountered a PostgreSQL connection timeout. The retry passed both unit tests and hit a five-second transaction timeout in the approval integration test. Full unit, integration and build commands launched, with final results unconfirmed at this checkpoint. No P20 E2E journey listed.
-- Remaining work includes verifying full suites, role changes, wallet corrections and refunds, reviewing read-only sections, and completing live presence, service availability and invitation attribution. Export is restricted to aggregate account counts. No production approvals were changed.
+- **Role isolation passed.** All 168 combinations of eight roles and 21 sections, navigation, 45 forbidden command combinations and 24 proposal combinations were checked. Unassigned account reads returned no records. Staff sessions, origin checks, revocation and access audit checks passed.
+- **Private message isolation passed.** The mobile Arabic Edge journey used a virtual passkey and TOTP, opened all 21 sections and one message case, checked for synthetic plaintext, conversation ID and ciphertext, verified audit coverage and signed out. The test uses the built admin UI and local mock API. Run with `pnpm exec playwright test --config tests/admin/playwright.config.ts`.
+- **Approval diagnosis.** The first run lost a database connection. The retry reached Prisma commit at 5,243 ms under concurrent build and test load. The unchanged focused test passed in 2.85 seconds. Repeated concurrency checks explicitly require DENIED on the losing transaction. There is no evidence of a persistent lock. The exact source of the original delay was not instrumented. Production deadlines and MFA are unchanged.
+- **Analytics.** A repeatable-read test forced snapshot invalidation, checked caching and verified exact deltas for two users, one friendship, one reciprocal chat and two meaningful interactions. The synthetic transaction rolled back. No identifying fields were returned.
+
+### P20 finish checks
+
+- Local lint, typecheck, 306 unit tests and nine builds passed at the first checkpoint. Two unit tests skipped. Changed files passed focused lint and incremental typecheck. Integration reruns and the affected API build remain to be recorded.
+- Staff enrollment and object assignments require provisioning. Some sections are read-only. Live availability and invitation attribution remain partial. Exports are restricted to account-status totals. Production provider approvals and flags are unchanged.
 
 ## P19 completed steps
 
