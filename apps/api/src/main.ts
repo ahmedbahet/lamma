@@ -1,3 +1,4 @@
+import { AdminModule } from './admin/admin.module';
 import { CompetitionModule } from './competition/competition.module';
 import { EconomyModule } from './economy/economy.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -39,6 +40,7 @@ class HealthController {
 @Module({
   controllers: [HealthController],
   imports: [
+    AdminModule,
     GamesModule,
     FriendshipsModule,
     MessagingModule,

@@ -1,0 +1,83 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: var(--body)/1.6 var(--arabic);
+}
+[lang='en'] {
+  font-family: var(--latin);
+}
+main {
+  max-width: 78rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
+}
+header,
+nav,
+form {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+  padding-block-end: 1rem;
+}
+section {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-block: 1.5rem;
+}
+.login {
+  max-width: 28rem;
+  margin: 12vh auto;
+}
+.login label,
+.login input,
+.login button {
+  width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  min-height: var(--touch);
+  max-width: 100%;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:hover,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+button[type='submit'],
+button[aria-current='true'] {
+  background: var(--action);
+  color: var(--ink);
+}
+strong {
+  color: var(--accent);
+}
+[role='alert'] {
+  color: var(--rewards);
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}

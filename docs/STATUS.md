@@ -36,7 +36,7 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 P20 — IN_PROGRESS. P19 merged in #21. Local and remote main verified at b53cb11.
 
-- [ ] P20.1 `apps/admin` auth: separate staff accounts, mandatory MFA (TOTP + passkey), short privileged sessions, role matrix from §17.2 in `packages/permissions`.
+- [x] P20.1 Separate credentials, verified passkey plus single-use TOTP, ten-minute sessions and role matrix. Reused workspace client, validation, permissions, localization, tokens, browser WebAuthn, fonts, Query and forms for the staff UI.
 - [ ] P20.2 Admin API namespace with role-specific guards; every privileged action written to `audit_logs`.
 - [ ] P20.3 Sections: overview, users, moderation queue and case view, games and versions, question manager (import, translate, approve `pending_review` content), communities, rooms (emergency end), dating safety, tournaments, economy (catalog, reward rules, reconciliation), payments (orders, refunds), subscriptions, campaigns and featured content, support, analytics, infrastructure health, auth provider health, configuration, feature flags, audit log viewer, staff management.
 - [ ] P20.4 Dual approval for bulk exports, large wallet adjustments and privilege changes.
