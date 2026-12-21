@@ -53,6 +53,8 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 
 ### P21 acceptance and blockers
 
+- P21.6 item 2 passed on /notifications with Node 24 and one mobile Edge worker. A mocked inbox verified one visible h1 and its localized accessible name during Arabic loading and denial, then English denial and empty results after retry. Axe page-has-heading-one, empty-heading and heading-order passed in both locales. Focused lint and typecheck passed.
+
 - P21.6 title fix passed on Home, Games, Discover and Chats in mobile Edge with Node 24. Playwright checked the Arabic document-title rule and exact Arabic and English titles. Focused lint and typecheck passed. On Chats the create-group link intercepted the language switch tap, so the English check used keyboard activation. The overlap remains open.
 
 - Scripted restore passed on synthetic data. The native PostgreSQL WAL drill recovered the selected point and the logical dump restored to an empty database. No external store or production recovery was exercised.

@@ -13,6 +13,19 @@ import { useInbox } from '../realtime/provider';
 import './notices.css';
 
 export default function Center() {
+  const { t } = load(useContext(LocaleContext));
+  return (
+    <div className="noticeCenter">
+      <h1>
+        <Bell aria-hidden />
+        {t('notifications')}
+      </h1>
+      <InboxContent />
+    </div>
+  );
+}
+
+function InboxContent() {
   const locale = useContext(LocaleContext),
     { t } = load(locale);
   const query = useInbox(),
@@ -31,11 +44,7 @@ export default function Center() {
   if (!first) return <Skeleton label={t('loading')} />;
   const items = query.data!.pages.flatMap((p) => p.items);
   return (
-    <div className="noticeCenter">
-      <h1>
-        <Bell aria-hidden />
-        {t('notifications')}
-      </h1>
+    <>
       <details>
         <summary>
           <SlidersHorizontal aria-hidden />
@@ -94,7 +103,7 @@ export default function Center() {
           {t('n.more')}
         </Button>
       )}
-    </div>
+    </>
   );
 }
 const clock = (min: number) => new Date(min * 60000).toISOString().slice(11, 16);
