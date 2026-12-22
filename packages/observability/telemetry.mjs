@@ -10,6 +10,20 @@ const domains = new Map(Object.entries({
   'social-rooms':'rooms', calls:'rooms', media:'media', stories:'stories', dating:'dating',
   economy:'economy', payments:'payments', moderation:'moderation',
 }));
+// The match result is a constant. Never use path segments as metric labels.
+const operations = [
+  ['GET', /^\/api\/v1\/dating\/enrollment$/, 'eligibility'],
+  ['POST', /^\/api\/v1\/dating\/interactions$/, 'matching'],
+  ['POST', /^\/api\/v1\/dating\/(?:matches\/[^/]+\/chat|rooms\/[^/]+)\/report$/, 'safety_report'],
+  ['POST', /^\/api\/v1\/social-rooms\/[^/]+\/join$/, 'voice_join'],
+  ['POST', /^\/api\/v1\/economy\/claims$/, 'reward_claim'],
+  ['POST', /^\/api\/v1\/auth\/verification\/complete$/, 'verification'],
+  ['POST', /^\/api\/v1\/webhooks\/whatsapp$/, 'provider_callback'],
+];
+const allowedEvents = new Set([
+  'verification_accepted', 'verification_rejected', 'round_failure',
+  'reconnect_sent', 'reconnect_failed', 'reward_failure',
+]);
 const attr = (key, stringValue) => ({key, value:{stringValue}});
 const id = size => randomBytes(size).toString('hex');
 const nano = ms => String(BigInt(ms) * 1000000n);
@@ -23,6 +37,12 @@ export function observe(service, config = process.env) {
   const scope = { name:'lamma.http' };
   const started = nano(Date.now());
   const totals = new Map();
+  const events = channel('lamma.business');
+  const counts = new Map();
+  function count(event) {
+    if (allowedEvents.has(event)) counts.set(event, (counts.get(event) ?? 0) + 1);
+  }
+  if (endpoint) events.subscribe(count);
   const boundaries = [25,50,100,200,300,500,1000,2500,5000];
   const pending = [];
   let nextReport = 0;
@@ -49,12 +69,14 @@ export function observe(service, config = process.env) {
     const mark = performance.now();
     // Read only a fixed category. Never serialize URLs, headers, query strings or payloads.
     const domain = domains.get(/^\/api\/v1\/([a-z-]+)(?:[/?]|$)/.exec(request.url)?.[1]) ?? 'platform';
+    const path = request.url.split('?', 1)[0];
+    const operation = operations.find(([method, pattern]) => request.method === method && pattern.test(path))?.[2] ?? 'other';
     response.once('finish',()=>{
       const status = String(Math.floor(response.statusCode/100))+'xx';
       if(status==='5xx') report();
       if (!endpoint) return;
-      const attributes = [attr('domain',domain),attr('status',status)];
-      const key = domain+status;
+      const attributes = [attr('domain',domain),attr('status',status),attr('operation',operation)];
+      const key = domain+status+operation;
       const point = totals.get(key) ?? {attributes,startTimeUnixNano:started,count:0,sum:0,explicitBounds:boundaries,bucketCounts:Array(boundaries.length+1).fill(0)};
       const ms = performance.now()-mark;
       point.count++;
@@ -81,6 +103,15 @@ export function observe(service, config = process.env) {
         {name:'lamma_process_rss_bytes',gauge:{dataPoints:[{timeUnixNano,asInt:String(memory.rss)}]}},
         {name:'lamma_process_cpu_seconds',sum:{aggregationTemporality:2,isMonotonic:true,dataPoints:[{startTimeUnixNano:started,timeUnixNano,asDouble:process.cpuUsage().user/1e6}]}},
       ];
+      if (counts.size) metrics.push({
+        name: 'lamma_business_events',
+        sum: {
+          aggregationTemporality: 2, isMonotonic: true,
+          dataPoints: [...counts].map(([event, value]) => ({
+            attributes: [attr('event', event)], startTimeUnixNano: started, timeUnixNano, asInt: String(value),
+          })),
+        },
+      });
       const sends=[post(endpoint+'/v1/metrics',JSON.stringify({resourceMetrics:[{resource,scopeMetrics:[{scope,metrics}]}]}))];
       if(pending.length) sends.push(post(endpoint+'/v1/traces',JSON.stringify({resourceSpans:[{resource,scopeSpans:[{scope,spans:pending.splice(0)}]}]})));
       await Promise.all(sends);
@@ -88,6 +119,6 @@ export function observe(service, config = process.env) {
   }
   const timer=setInterval(flush,10000);
   timer.unref();
-  return {flush,close(){requests.unsubscribe(record);clearInterval(timer);}};
+  return {flush,close(){requests.unsubscribe(record);events.unsubscribe(count);clearInterval(timer);}};
 }
 if (services.has(basename(process.cwd()))) observe(basename(process.cwd()));

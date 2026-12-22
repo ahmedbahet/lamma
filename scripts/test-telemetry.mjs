@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
+import {channel} from 'node:diagnostics_channel';
 import {once} from 'node:events';
 import {observe} from '../packages/observability/telemetry.mjs';
 const received=[];
@@ -21,6 +22,15 @@ try {
     const monitor=observe(service,{OTEL_EXPORTER_OTLP_ENDPOINT:base,SENTRY_DSN:base.replace('://','://synthetic@')+'/1'});
     try {
       await fetch(base+'/api/v1/chats/private-marker?code=private-marker',{method:'POST',body:'private-marker',headers:{cookie:'private-marker'}});
+      const business = channel('lamma.business');
+      business.publish('private-marker');
+      business.publish({ event: 'verification_accepted', token: 'private-marker' });
+      business.publish('verification_accepted');
+      business.publish('verification_accepted');
+      business.publish('round_failure');
+      await fetch(base+'/api/v1/dating/matches/private-marker/chat/report?token=private-marker',{method:'POST'});
+      await fetch(base+'/api/v1/dating/rooms/private-marker/report',{method:'POST'});
+      await fetch(base+'/api/v1/dating/enrollment');
       await monitor.flush();
       for(let i=0;i<40 && received.length<3;i++) await new Promise(r=>setTimeout(r,25));
       assert.equal(received.length,3);
@@ -28,6 +38,17 @@ try {
       const payloads=received.map(body=>JSON.parse(body.split('\n')[0]));
       assert.ok(payloads.some(p=>p.event_id));
       assert.ok(payloads.some(p=>p.resourceMetrics?.[0].scopeMetrics[0].metrics[0].histogram.dataPoints[0].count===1));
+      const metrics = payloads.find(p => p.resourceMetrics).resourceMetrics[0].scopeMetrics[0].metrics;
+      const events = metrics.find(m => m.name === 'lamma_business_events').sum;
+      assert.equal(events.isMonotonic, true);
+      assert.deepEqual(events.dataPoints.map(p => [p.attributes[0].value.stringValue,p.asInt]),
+        [['verification_accepted','2'],['round_failure','1']]);
+      const operations = metrics[0].histogram.dataPoints
+        .filter(p => p.attributes.some(a => a.key === 'domain' && a.value.stringValue === 'dating'))
+        .map(p => [
+        p.attributes.find(a => a.key === 'operation').value.stringValue, p.count,
+      ]);
+      assert.deepEqual(operations,[['safety_report',2],['eligibility',1]]);
       assert.ok(payloads.some(p=>p.resourceSpans?.[0].scopeSpans[0].spans[0].name==='HTTP messaging'));
     } finally {monitor.close();}
   }

@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { randomUUIDv7 } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import type { Redis } from 'ioredis';
@@ -29,7 +30,8 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
       const room = await roomAction(tx, userId ?? sessionId, id, { op: 'view' }, !userId);
       return { scope: 'room', memberId: event.payload.memberId, room };
     });
-    if (socket.connected) socket.emit(event.eventType, gameDelivery.parse({ ...event, payload }));
+    if (!socket.connected) return false;
+    return socket.emit(event.eventType, gameDelivery.parse({ ...event, payload }));
   }
   async function fanout(message: string) {
     const event = gameNotice.parse(JSON.parse(message));
@@ -93,16 +95,17 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
         payload: { reportId: request.payload.reportId, status },
       }));
     });
-    handle(gameEvents.reconnect, (raw) => {
+    handle(gameEvents.reconnect, async (raw) => {
       const event = gameReconnect.parse(raw);
-      return send(socket, {
+      const sent = await send(socket, {
         ...event,
         eventId: randomUUIDv7(),
         occurredAt: new Date().toISOString(),
         correlationId: event.eventId,
         eventType: gameEvents.updated,
         payload: { scope: 'match', stateVersion: event.payload.stateVersion },
-      });
+      }).catch(() => false);
+      channel('lamma.business').publish(sent ? 'reconnect_sent' : 'reconnect_failed');
     });
   });
   return { ready, close: () => feed.disconnect() };

@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { randomUUIDv7 } from 'node:crypto';
 import { track } from '@lamma/analytics';
 import { events, gameMetrics } from '@lamma/event-contracts';
@@ -354,7 +355,13 @@ export class Runtime {
         if (!this.owners.has(id)) await loadGame(this.db, roomId);
         if (!(await this.acquire(id))) continue;
         if (phase === 'MATCH_FINISHED') await this.persist(id);
-        else if (deadline && deadline.getTime() <= this.clock()) await this.advance(id);
+        else if (deadline && deadline.getTime() <= this.clock()) {
+          try {
+            await this.advance(id);
+          } catch {
+            channel('lamma.business').publish('round_failure');
+          }
+        }
       } catch {
         /* A bad or unavailable module must not stall other matches. */
       }
