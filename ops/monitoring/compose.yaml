@@ -7,6 +7,33 @@ services:
     volumes:
       - ./collector.yaml:/etc/otelcol-contrib/config.yaml:ro
     networks: [default, telemetry]
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    # Private DB address only. Use a dedicated monitoring login with no application table grants.
+    command:
+      - --web.listen-address=:9187
+      - --datasource.uri-file=/run/secrets/pg_metrics_uri
+      - --datasource.user-file=/run/secrets/pg_metrics_user
+      - --datasource.pass-file=/run/secrets/pg_metrics_password
+    secrets: [pg_metrics_uri, pg_metrics_user, pg_metrics_password]
+    networks: [default, telemetry]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    # Container-visible metrics only. No host root mount, host PID or host network.
+    command:
+      - --web.listen-address=:9100
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.netdev
+    networks: [default]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
   prometheus:
     image: prom/prometheus:v3.6.0
     volumes:
@@ -31,5 +58,11 @@ networks:
     external: true
     name: ${TELEMETRY_NETWORK:?environment-specific private network required}
 secrets:
+  pg_metrics_uri:
+    file: ${PG_METRICS_URI_FILE:?private database URI file required}
+  pg_metrics_user:
+    file: ${PG_METRICS_USER_FILE:?monitoring login file required}
+  pg_metrics_password:
+    file: ${PG_METRICS_PASSWORD_FILE:?monitoring password file required}
   grafana:
     file: ${GRAFANA_PASSWORD_FILE:?mounted credential required}
