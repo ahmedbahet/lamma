@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { PrismaClient, type Prisma } from './generated/client';
 export type {
   Session,
@@ -71,7 +72,10 @@ import { PrismaPg } from '@prisma/adapter-pg';
 export { registerDeletion } from './privacy-register';
 export function database(connectionString = process.env.DATABASE_URL) {
   if (!connectionString) throw new Error('DATABASE_URL required');
-  return new PrismaClient({
+  const metrics = channel('lamma.business');
+  const client = new PrismaClient({
+    // No stdout logging. The counter never reads the query text or parameters.
+    log: metrics.hasSubscribers ? [{ level: 'query', emit: 'event' }] : [],
     adapter: new PrismaPg({
       connectionString, connectionTimeoutMillis: 5000,
       // Keep a shared lease for the lifetime of every application pool connection.
@@ -87,4 +91,6 @@ export function database(connectionString = process.env.DATABASE_URL) {
       },
     }),
   });
+  if (metrics.hasSubscribers) client.$on('query', () => metrics.publish('db_query'));
+  return client;
 }

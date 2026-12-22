@@ -279,5 +279,6 @@ export async function mutateModerationCase(
     where: { id: caseId },
     data: { state, ...(input.op === 'triage' ? { priority: input.priority } : {}) },
   });
+  if (input.op === 'triage') return { ok: true, triageMs: now.getTime() - current.createdAt.getTime() } as const;
   return { ok: true } as const;
 }

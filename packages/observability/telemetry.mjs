@@ -22,11 +22,13 @@ const operations = [
 ];
 const allowedEvents = new Set([
   'verification_accepted', 'verification_rejected', 'round_failure',
-  'delivery_ack', 'recovery_gap', 'upload_accepted', 'upload_rejected',
+  'db_query', 'delivery_ack', 'recovery_gap', 'upload_accepted', 'upload_rejected',
   'payment_captured', 'refund_applied', 'mock_reconciled', 'mock_reconcile_failed',
   'reconnect_sent', 'reconnect_failed', 'reward_failure',
 ]);
 const allowedGauges = new Set([
+  'moderation_open_immediate', 'moderation_open_specialist', 'moderation_open_live',
+  'moderation_open_standard', 'moderation_open_low', 'moderation_open_appeal',
   'active_matches', 'media_pending', 'story_expirations', 'story_purge_due',
 ]);
 const attr = (key, stringValue) => ({key, value:{stringValue}});
@@ -44,6 +46,23 @@ export function observe(service, config = process.env) {
   const totals = new Map();
   const events = channel('lamma.business');
   const counts = new Map();
+  const timings = channel('lamma.duration');
+  const durations = new Map();
+  const timeBounds = [100, 500, 1000, 2500, 5000, 10000, 30000, 60000, 300000, 900000, 3600000, 86400000, 604800000];
+  function duration(message) {
+    const { name, ms } = message ?? {};
+    if (name !== 'provider_delivery' && name !== 'moderation_triage') return;
+    if (!Number.isSafeInteger(ms) || ms < 0 || ms > 365 * 86400000) return;
+    const point = durations.get(name) ?? {
+      attributes: [attr('operation', name)], startTimeUnixNano: started,
+      count: 0, sum: 0, explicitBounds: timeBounds, bucketCounts: Array(timeBounds.length + 1).fill(0),
+    };
+    const index = timeBounds.findIndex(bound => ms <= bound);
+    point.bucketCounts[index < 0 ? timeBounds.length : index]++;
+    point.count++;
+    point.sum += ms;
+    durations.set(name, point);
+  }
   const samples = channel('lamma.gauge');
   const gauges = new Map();
   function count(message) {
@@ -61,6 +80,7 @@ export function observe(service, config = process.env) {
   if (endpoint) {
     events.subscribe(count);
     samples.subscribe(sample);
+    timings.subscribe(duration);
   }
   const boundaries = [25,50,100,200,300,500,1000,2500,5000];
   const pending = [];
@@ -122,6 +142,10 @@ export function observe(service, config = process.env) {
         {name:'lamma_process_rss_bytes',gauge:{dataPoints:[{timeUnixNano,asInt:String(memory.rss)}]}},
         {name:'lamma_process_cpu_seconds',sum:{aggregationTemporality:2,isMonotonic:true,dataPoints:[{startTimeUnixNano:started,timeUnixNano,asDouble:process.cpuUsage().user/1e6}]}},
       ];
+      if (durations.size) metrics.push({
+        name: 'lamma_business_duration_ms',
+        histogram: {aggregationTemporality: 2, dataPoints: [...durations.values()].map(p => ({...p, timeUnixNano}))},
+      });
       if (counts.size) metrics.push({
         name: 'lamma_business_events',
         sum: {
@@ -143,6 +167,6 @@ export function observe(service, config = process.env) {
   }
   const timer=setInterval(flush,10000);
   timer.unref();
-  return {flush,close(){requests.unsubscribe(record);events.unsubscribe(count);samples.unsubscribe(sample);clearInterval(timer);}};
+  return {flush,close(){requests.unsubscribe(record);events.unsubscribe(count);samples.unsubscribe(sample);timings.unsubscribe(duration);clearInterval(timer);}};
 }
 if (services.has(basename(process.cwd()))) observe(basename(process.cwd()));

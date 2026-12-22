@@ -1,3 +1,6 @@
+import { createHmac } from 'node:crypto';
+import { WhatsAppCloudAdapter } from '../../auth-gateway/src/providers';
+import { sectionRows } from './admin/sections.repository';
 import { channel } from 'node:diagnostics_channel';
 import { expect, it, vi } from 'vitest';
 import { finish } from './media/media.repository';
@@ -105,4 +108,44 @@ it('derives gauges from game and retention jobs without publishing identifiers',
     await purgeStories(db);
   })).toEqual([{ name: 'active_matches', value: 1 }, { name: 'story_expirations', value: 3 },
     { name: 'story_purge_due', value: 0 }]);
+});
+
+it('measures only accepted provider messages carrying a usable signed timestamp', async () => {
+  const provider = new WhatsAppCloudAdapter('synthetic', 'synthetic');
+  const messages = ['1700000000', undefined, 'bad', '1800000000', '1700000001'].map((timestamp, i) => ({
+    id: String(i), from: '12025550101', type: 'text', timestamp,
+    text: { body: 'LAMMA LOGIN\n\nVerification: LM-' + 'a'.repeat(22) + '\n\nI requested this login myself.' },
+  }));
+  const raw = Buffer.from(JSON.stringify({ object: 'whatsapp_business_account', entry: [{
+    changes: [{ field: 'messages', value: { metadata: { phone_number_id: 'synthetic' }, messages } }],
+  }] }));
+  const signature = 'sha256=' + createHmac('sha256', 'synthetic').update(raw).digest('hex');
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1700000002500);
+  try {
+    expect(await observe('lamma.duration', async () => {
+      expect(await provider.receive({ raw, signature }, async m => m.messageId !== '4')).toBe(4);
+    })).toEqual([{ name: 'provider_delivery', ms: 2500 }]);
+  } finally {
+    now.mockRestore();
+  }
+});
+
+it('keeps the overview total and emits zeroes for priorities absent from the snapshot', async () => {
+  const model = { count: async () => 0 };
+  const tx = {
+    user: model, session: model, socialRoom: model, gameMatch: model, outboxEvent: model,
+    moderationCase: { groupBy: vi.fn(async () => [
+      { priority: 'IMMEDIATE', _count: { _all: 2 } }, { priority: 'LIVE', _count: { _all: 3 } },
+    ]) },
+  };
+  const points = await observe('lamma.gauge', async () => {
+    const rows = await sectionRows(tx as never, { id: 'private', role: 'analyst' }, 'overview', { section: 'overview' });
+    expect(rows).toContainEqual({ key: 'cases', value: 5 });
+  });
+  expect(tx.moderationCase.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+    where: { state: { not: 'RESOLVED' } },
+  }));
+  expect(points).toHaveLength(6);
+  expect(points).toContainEqual({ name: 'moderation_open_immediate', value: 2 });
+  expect(points).toContainEqual({ name: 'moderation_open_appeal', value: 0 });
 });

@@ -49,6 +49,48 @@
           "expr": "histogram_quantile(0.95, sum by (le) (rate(lamma_http_duration_ms_bucket{domain=\"moderation\"}[5m])))"
         }
       ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Open cases by priority at staff overview refresh",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (priority) (label_replace({__name__=~\"lamma_moderation_open_(immediate|specialist|live|standard|low|appeal)\"}, \"priority\", \"$1\", \"__name__\", \"lamma_moderation_open_(.*)\"))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Case submission to first triage p95 (seconds)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(lamma_business_duration_ms_bucket{operation=\"moderation_triage\"}[24h]))) / 1000"
+        }
+      ]
     }
   ]
 }
