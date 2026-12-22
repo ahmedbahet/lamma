@@ -68,7 +68,7 @@ export function Shell({
   devicePreferences?: { reduceMotion: boolean; largeText: boolean; dataSaver: boolean };
 }) {
   const path = usePathname();
-  const titleKey = (['home', 'games', 'discover', 'chats'] as const).find(
+  const titleKey = (['home', 'games', 'discover', 'chats', 'notifications'] as const).find(
     (key) => path === '/' + key,
   );
   const [language, setLanguage] = useState(locale);

@@ -71,6 +71,7 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 
 - P21.6 title fix passed on Home, Games, Discover and Chats in mobile Edge with Node 24. Playwright checked the Arabic document-title rule and exact Arabic and English titles. Focused lint and typecheck passed.
 - P21.6 Chats mobile overlap fixed by keeping the inbox toolbar out of the fixed shell header styles. Node 24 + Edge at 390×844, one worker, page-titles.spec.ts --grep /chats passed both pointer language switches (RTL and LTR) and Create Group navigation. Focused ESLint and TypeScript diagnostics passed.
+- P21.6 IN_PROGRESS — Direct synthetic PWA run on 6d3196f completed with 4 passed and 2 failed in 5.4 minutes (`test-results/lamma-p21-pwa-082605/pwa.log`). Games, Discover and Chats accessibility and install/offline passed. Home timed out after 60 seconds during `browserContext.newPage` before assertions. Notifications failed axe `document-title`. Added Notifications to the localized shell title and page title regression. Browser verification pending.
 
 - Scripted restore passed on synthetic data. The native PostgreSQL WAL drill recovered the selected point and the logical dump restored to an empty database. No external store or production recovery was exercised.
 - Load results recorded. Performance thresholds failed. Dependency scan after installing axe had zero high/critical findings and one moderate. Redacted history scan was clean. A second redacted Gitleaks scan of all P21 patches through 67a8cb1 passed.

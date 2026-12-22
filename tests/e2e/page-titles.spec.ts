@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { load } from '../../packages/localization/src';
 
-for (const route of ['home', 'games', 'discover', 'chats'] as const) {
+for (const route of ['home', 'games', 'discover', 'chats', 'notifications'] as const) {
   test(`localized document title on /${route}`, async ({ page }) => {
     await page.goto('/' + route);
     const ar = load('ar-EG').t;
