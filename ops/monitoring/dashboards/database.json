@@ -46,7 +46,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(pg_replication_lag)"
+          "expr": "max(pg_replication_lag_seconds)"
         }
       ]
     }
