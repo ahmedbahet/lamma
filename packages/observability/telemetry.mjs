@@ -22,7 +22,12 @@ const operations = [
 ];
 const allowedEvents = new Set([
   'verification_accepted', 'verification_rejected', 'round_failure',
+  'delivery_ack', 'recovery_gap', 'upload_accepted', 'upload_rejected',
+  'payment_captured', 'refund_applied', 'mock_reconciled', 'mock_reconcile_failed',
   'reconnect_sent', 'reconnect_failed', 'reward_failure',
+]);
+const allowedGauges = new Set([
+  'active_matches', 'media_pending', 'story_expirations', 'story_purge_due',
 ]);
 const attr = (key, stringValue) => ({key, value:{stringValue}});
 const id = size => randomBytes(size).toString('hex');
@@ -39,10 +44,24 @@ export function observe(service, config = process.env) {
   const totals = new Map();
   const events = channel('lamma.business');
   const counts = new Map();
-  function count(event) {
-    if (allowedEvents.has(event)) counts.set(event, (counts.get(event) ?? 0) + 1);
+  const samples = channel('lamma.gauge');
+  const gauges = new Map();
+  function count(message) {
+    const event = typeof message === 'string' ? message : message?.event;
+    const amount = typeof message === 'string' ? 1 : message?.amount;
+    if (!allowedEvents.has(event) || !Number.isSafeInteger(amount) || amount <= 0) return;
+    const total = (counts.get(event) ?? 0) + amount;
+    if (Number.isSafeInteger(total)) counts.set(event, total);
   }
-  if (endpoint) events.subscribe(count);
+  function sample(message) {
+    const { name, value } = message ?? {};
+    if (allowedGauges.has(name) && Number.isSafeInteger(value) && value >= 0)
+      gauges.set(name, { value, at: Date.now() });
+  }
+  if (endpoint) {
+    events.subscribe(count);
+    samples.subscribe(sample);
+  }
   const boundaries = [25,50,100,200,300,500,1000,2500,5000];
   const pending = [];
   let nextReport = 0;
@@ -112,6 +131,11 @@ export function observe(service, config = process.env) {
           })),
         },
       });
+      // Let stalled workers' observations expire instead of replaying a stale backlog.
+      for (const [name, {value, at}] of gauges) {
+        if (Date.now() - at > 120000) continue;
+        metrics.push({name: 'lamma_' + name, gauge: {dataPoints: [{timeUnixNano, asInt: String(value)}]}});
+      }
       const sends=[post(endpoint+'/v1/metrics',JSON.stringify({resourceMetrics:[{resource,scopeMetrics:[{scope,metrics}]}]}))];
       if(pending.length) sends.push(post(endpoint+'/v1/traces',JSON.stringify({resourceSpans:[{resource,scopeSpans:[{scope,spans:pending.splice(0)}]}]})));
       await Promise.all(sends);
@@ -119,6 +143,6 @@ export function observe(service, config = process.env) {
   }
   const timer=setInterval(flush,10000);
   timer.unref();
-  return {flush,close(){requests.unsubscribe(record);events.unsubscribe(count);clearInterval(timer);}};
+  return {flush,close(){requests.unsubscribe(record);events.unsubscribe(count);samples.unsubscribe(sample);clearInterval(timer);}};
 }
 if (services.has(basename(process.cwd()))) observe(basename(process.cwd()));

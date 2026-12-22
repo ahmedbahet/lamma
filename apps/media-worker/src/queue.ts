@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { Queue, Worker } from 'bullmq';
 import type { database } from '@lamma/database';
 import { startStoryJobs } from './story-queue';
@@ -69,6 +70,7 @@ export function startMedia(db: ReturnType<typeof database>, url: string, name = 
       take: 50,
       select: { id: true },
     });
+    channel('lamma.gauge').publish({ name: 'media_pending', value: rows.length });
     for (const row of rows) await queue.add('media.process-image', row, { jobId: row.id });
   }
   let running: Promise<void> | undefined;

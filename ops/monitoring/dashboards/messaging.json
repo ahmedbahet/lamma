@@ -49,6 +49,48 @@
           "expr": "histogram_quantile(0.95, sum by (le) (rate(lamma_http_duration_ms_bucket{domain=\"messaging\"}[5m])))"
         }
       ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "New delivery receipts committed per second",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event) (rate(lamma_business_events_total{event=~\"delivery_ack\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Social recovery pages with sequence discontinuities per second (includes removed senders)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event) (rate(lamma_business_events_total{event=~\"recovery_gap\"}[5m]))"
+        }
+      ]
     }
   ]
 }

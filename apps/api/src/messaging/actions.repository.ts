@@ -188,5 +188,5 @@ export async function acknowledge(
     }
   }
   if (shared || receipts?.count) await chatChanged(tx, id, userId, blocked);
-  return ok;
+  return { ...ok, delivered: receipts?.count ?? 0 };
 }

@@ -91,6 +91,27 @@
           "expr": "sum by (event) (rate(lamma_business_events_total{event=\"round_failure\"}[5m]))"
         }
       ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Active matches excluding finished matches",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(lamma_active_matches)"
+        }
+      ]
     }
   ]
 }

@@ -28,6 +28,14 @@ try {
       business.publish('verification_accepted');
       business.publish('verification_accepted');
       business.publish('round_failure');
+      business.publish({ event: 'delivery_ack', amount: 3 });
+      const samples = channel('lamma.gauge');
+      samples.publish({ name: 'media_pending', value: 0 });
+      samples.publish({ name: 'private-marker', value: 9 });
+      for (const value of [NaN, Infinity, -1, 0.5, 2 ** 54, 'private-marker', null]) {
+        business.publish({ event: 'delivery_ack', amount: value });
+        samples.publish({ name: 'media_pending', value });
+      }
       await fetch(base+'/api/v1/dating/matches/private-marker/chat/report?token=private-marker',{method:'POST'});
       await fetch(base+'/api/v1/dating/rooms/private-marker/report',{method:'POST'});
       await fetch(base+'/api/v1/dating/enrollment');
@@ -42,7 +50,8 @@ try {
       const events = metrics.find(m => m.name === 'lamma_business_events').sum;
       assert.equal(events.isMonotonic, true);
       assert.deepEqual(events.dataPoints.map(p => [p.attributes[0].value.stringValue,p.asInt]),
-        [['verification_accepted','2'],['round_failure','1']]);
+        [['verification_accepted','2'],['round_failure','1'],['delivery_ack','3']]);
+      assert.equal(metrics.find(m => m.name === 'lamma_media_pending').gauge.dataPoints[0].asInt, '0');
       const operations = metrics[0].histogram.dataPoints
         .filter(p => p.attributes.some(a => a.key === 'domain' && a.value.stringValue === 'dating'))
         .map(p => [

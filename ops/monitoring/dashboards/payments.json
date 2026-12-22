@@ -49,6 +49,48 @@
           "expr": "histogram_quantile(0.95, sum by (le) (rate(lamma_http_duration_ms_bucket{domain=\"payments\"}[5m])))"
         }
       ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "New captures and refunds committed per second",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event) (rate(lamma_business_events_total{event=~\"payment_captured|refund_applied\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Mock events reconciled and failed attempts per second",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event) (rate(lamma_business_events_total{event=~\"mock_reconciled|mock_reconcile_failed\"}[5m]))"
+        }
+      ]
     }
   ]
 }

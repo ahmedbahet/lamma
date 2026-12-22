@@ -347,6 +347,11 @@ export class Runtime {
       },
       select: { id: true, roomId: true, deadline: true, phase: true },
     });
+    const gauges = channel('lamma.gauge');
+    if (gauges.hasSubscribers) gauges.publish({
+      name: 'active_matches',
+      value: matches.reduce((n, match) => n + Number(match.phase !== 'MATCH_FINISHED'), 0),
+    });
     const active = new Set(matches.map((m) => m.id));
     for (const id of this.owners.keys()) if (!active.has(id)) await this.drop(id);
     for (const { id, roomId, deadline, phase } of matches) {

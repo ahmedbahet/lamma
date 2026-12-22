@@ -1,13 +1,16 @@
+import { channel } from 'node:diagnostics_channel';
 import type { database } from '@lamma/database';
 import { mediaLimits } from '@lamma/config/media-limits';
 import { storage } from '@lamma/config/storage';
 
 type Db = ReturnType<typeof database>;
-export function expireStories(db: Db, now = new Date()) {
-  return db.story.updateMany({
+export async function expireStories(db: Db, now = new Date()) {
+  const result = await db.story.updateMany({
     where: { expiresAt: { lte: now }, expiredAt: null, deletedAt: null },
     data: { expiredAt: now },
   });
+  channel('lamma.gauge').publish({ name: 'story_expirations', value: result.count });
+  return result;
 }
 
 export async function purgeStories(db: Db, now = new Date()) {
@@ -37,6 +40,7 @@ export async function purgeStories(db: Db, now = new Date()) {
     orderBy: [{ deleteAt: 'asc' }, { id: 'asc' }],
     take: 10,
   });
+  channel('lamma.gauge').publish({ name: 'story_purge_due', value: rows.length });
   for (const { id, media } of rows) {
     if (media) {
       const store = storage();

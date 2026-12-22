@@ -49,6 +49,27 @@
           "expr": "histogram_quantile(0.95, sum by (le) (rate(lamma_http_duration_ms_bucket[5m])))"
         }
       ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP responses without 5xx over 30 days (%)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - (sum(increase(lamma_http_duration_ms_count{status=\"5xx\"}[30d])) or vector(0)) / sum(increase(lamma_http_duration_ms_count[30d])))"
+        }
+      ]
     }
   ]
 }
