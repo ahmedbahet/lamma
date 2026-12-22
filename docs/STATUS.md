@@ -65,7 +65,8 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 
 - P21.6 item 2 passed on /notifications with Node 24 and one mobile Edge worker. A mocked inbox verified one visible h1 and its localized accessible name during Arabic loading and denial, then English denial and empty results after retry. Axe page-has-heading-one, empty-heading and heading-order passed in both locales. Focused lint and typecheck passed.
 
-- P21.6 title fix passed on Home, Games, Discover and Chats in mobile Edge with Node 24. Playwright checked the Arabic document-title rule and exact Arabic and English titles. Focused lint and typecheck passed. On Chats the create-group link intercepted the language switch tap, so the English check used keyboard activation. The overlap remains open.
+- P21.6 title fix passed on Home, Games, Discover and Chats in mobile Edge with Node 24. Playwright checked the Arabic document-title rule and exact Arabic and English titles. Focused lint and typecheck passed.
+- P21.6 Chats mobile overlap fixed by keeping the inbox toolbar out of the fixed shell header styles. Node 24 + Edge at 390×844, one worker, page-titles.spec.ts --grep /chats passed both pointer language switches (RTL and LTR) and Create Group navigation. Focused ESLint and TypeScript diagnostics passed.
 
 - Scripted restore passed on synthetic data. The native PostgreSQL WAL drill recovered the selected point and the logical dump restored to an empty database. No external store or production recovery was exercised.
 - Load results recorded. Performance thresholds failed. Dependency scan after installing axe had zero high/critical findings and one moderate. Redacted history scan was clean. A second redacted Gitleaks scan of all P21 patches through 67a8cb1 passed.
