@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
 import {
   empty,
@@ -15,6 +16,7 @@ import {
   socialRoomKey,
   socialRoomPage,
   socialRoomReport,
+  socialRoomQuality,
 } from '@lamma/validation';
 import { AuthModule } from '../auth/auth.module';
 import { SessionService } from '../auth/session.service';
@@ -24,6 +26,8 @@ import { respond, validated, type Request, type Response } from '../profiles/pri
 import { moderateRoom } from './moderation.repository';
 import { joinRoomGame, readRoomActivity } from './activity.repository';
 import {
+  activeMember,
+  roomContext,
   createRoom,
   inviteToRoom,
   joinRoom,
@@ -34,7 +38,7 @@ import {
 } from './social-rooms.repository';
 
 @Controller('social-rooms')
-class SocialRoomsController {
+export class SocialRoomsController {
   constructor(@Inject(SessionService) private readonly sessions: SessionService) {}
 
   private viewList(req: Request, res: Response, list: 'live' | 'scheduled' | 'history') {
@@ -120,6 +124,18 @@ class SocialRoomsController {
       const id = validated(socialRoomId, req.params.id);
       const { userId } = validated(socialRoomInvite, req.body);
       await this.sessions.repo.db.$transaction((tx) => inviteToRoom(tx, actor, id, userId));
+      return socialRoomDone.parse({ ok: true });
+    });
+  }
+
+  @Post('quality')
+  quality(@Req() req: Request, @Res() res: Response) {
+    return respond(this.sessions, req, res, async (actor) => {
+      if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
+      validated(empty, req.query);
+      const { roomId, peakJitterMs, lossBps } = validated(socialRoomQuality, req.body);
+      activeMember(await roomContext(this.sessions.repo.db, actor, roomId));
+      channel('lamma.room_audio').publish({ peakJitterMs, lossBps });
       return socialRoomDone.parse({ ok: true });
     });
   }

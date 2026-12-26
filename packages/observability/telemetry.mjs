@@ -64,6 +64,26 @@ export function observe(service, config = process.env) {
     point.sum += ms;
     durations.set(name, point);
   }
+  const audio = channel('lamma.room_audio');
+  const quality = new Map();
+  function recordQuality(message) {
+    const { peakJitterMs, lossBps } = message ?? {};
+    if (!Number.isInteger(peakJitterMs) || peakJitterMs < 0 || peakJitterMs > 10000 ||
+        !Number.isInteger(lossBps) || lossBps < 0 || lossBps > 10000) return;
+    for (const [name, value, bounds] of [
+      ['lamma_room_audio_peak_jitter_ms', peakJitterMs, [0, 5, 10, 20, 30, 50, 100, 200, 500, 1000, 10000]],
+      ['lamma_room_audio_loss_bps', lossBps, [0, 10, 25, 50, 100, 200, 500, 1000, 2500, 5000, 10000]],
+    ]) {
+      const point = quality.get(name) ?? {
+        startTimeUnixNano: started, explicitBounds: bounds,
+        count: 0, sum: 0, bucketCounts: Array(bounds.length + 1).fill(0),
+      };
+      point.bucketCounts[bounds.findIndex(bound => value <= bound)]++;
+      point.count++;
+      point.sum += value;
+      quality.set(name, point);
+    }
+  }
   const samples = channel('lamma.gauge');
   const gauges = new Map();
   function count(message) {
@@ -79,6 +99,7 @@ export function observe(service, config = process.env) {
       gauges.set(name, { value, at: Date.now() });
   }
   if (endpoint) {
+    if (service === 'api') audio.subscribe(recordQuality);
     events.subscribe(count);
     samples.subscribe(sample);
     timings.subscribe(duration);
@@ -143,6 +164,9 @@ export function observe(service, config = process.env) {
         {name:'lamma_process_rss_bytes',gauge:{dataPoints:[{timeUnixNano,asInt:String(memory.rss)}]}},
         {name:'lamma_process_cpu_seconds',sum:{aggregationTemporality:2,isMonotonic:true,dataPoints:[{startTimeUnixNano:started,timeUnixNano,asDouble:process.cpuUsage().user/1e6}]}},
       ];
+      for (const [name, point] of quality) {
+        metrics.push({name, histogram: {aggregationTemporality: 2, dataPoints: [{...point, timeUnixNano}]}});
+      }
       if (durations.size) metrics.push({
         name: 'lamma_business_duration_ms',
         histogram: {aggregationTemporality: 2, dataPoints: [...durations.values()].map(p => ({...p, timeUnixNano}))},
@@ -168,6 +192,6 @@ export function observe(service, config = process.env) {
   }
   const timer=setInterval(flush,10000);
   timer.unref();
-  return {flush,close(){requests.unsubscribe(record);events.unsubscribe(count);samples.unsubscribe(sample);timings.unsubscribe(duration);clearInterval(timer);}};
+  return {flush,close(){requests.unsubscribe(record);audio.unsubscribe(recordQuality);events.unsubscribe(count);samples.unsubscribe(sample);timings.unsubscribe(duration);clearInterval(timer);}};
 }
 if (services.has(basename(process.cwd()))) observe(basename(process.cwd()));

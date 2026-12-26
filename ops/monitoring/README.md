@@ -10,3 +10,9 @@ Alert on sustained p95 above 300 ms, missing targets or errors consuming the 99.
 Use the environment's private application network for `TELEMETRY_NETWORK` so the Compose names `web`, `api` and `realtime` resolve there. Keep port 9115 unpublished. Every 15 seconds Prometheus scrapes the exporter, which checks each service's `/health` concurrently with a two-second deadline. A 200 response must identify the expected service with status `ok`. Redirects, invalid responses and unreachable services score zero. The `core` sample is one only when all three checks pass together.
 
 The platform dashboard shows the percentage of successful samples retained within the last 30 days. Inspect the exporter scrape panel for missing observations. Monitoring downtime is unknown. These checks measure private HTTP liveness only. Public reachability, database readiness, socket delivery and the monthly 99.9% target require separate evidence. For a local synthetic test, run `node --test scripts/test-availability.mjs`.
+
+## Social-room audio quality
+
+The Rooms panels summarize client reports from connected social-room members. Calls and dating are excluded. Every 30 seconds the client checks up to 12 unmuted remote audio tracks. It reports the largest sampled jitter across those tracks in milliseconds and the fraction of lost packets across comparable inbound streams since the previous sample, in basis points (100 = 1%). The API uses the room ID for authorization and exports only the two numeric histograms. No peer IDs, stream IDs, media or raw WebRTC reports are exported.
+
+Each panel is a five-minute mean weighted equally by report. A gap in reports is unknown. These are client observations, unsuitable for enforcement or estimating a mean opinion score (MOS). The metrics do not measure active participant counts.

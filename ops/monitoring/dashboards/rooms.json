@@ -70,6 +70,48 @@
           "expr": "sum by (status) (rate(lamma_http_duration_ms_count{operation=\"voice_join\"}[5m]))"
         }
       ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Client-reported inbound audio jitter (mean of per-report peaks, ms)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(lamma_room_audio_peak_jitter_ms_sum[5m])) / sum(rate(lamma_room_audio_peak_jitter_ms_count[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Client-reported inbound audio packet loss (mean per report, %)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(lamma_room_audio_loss_bps_sum[5m])) / sum(rate(lamma_room_audio_loss_bps_count[5m])) / 100"
+        }
+      ]
     }
   ]
 }

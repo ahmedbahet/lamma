@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { calls, dating, liveRooms } from '@lamma/api-client';
 import { Button, Card } from '@lamma/ui';
 import type { Participant, Room, Track } from 'livekit-client';
+import { monitorRoomAudio } from './room-audio';
 import { useLiveCopy } from './common';
 import { captureDefaults, preferredMediaDevices, saveDevice, type DeviceKind } from './device-preferences';
 
@@ -165,6 +166,11 @@ export function MediaPanel({
       void current?.disconnect(true).catch(() => {});
     };
   }, [scope, id, attempt]);
+
+  useEffect(() => {
+    if (scope !== 'room' || status !== 'connected' || !room) return;
+    return monitorRoomAudio(room, (sample) => liveRooms.quality({ roomId: id, ...sample }));
+  }, [scope, id, status, room]);
 
   async function ownMedia(update: (current: Room) => Promise<unknown>) {
     if (!room || busy) return;
