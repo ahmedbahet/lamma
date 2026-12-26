@@ -69,11 +69,17 @@ export const socialRoomDetail = socialRoomCard.extend({
 });
 export const socialRoomPage = paginated(socialRoomCard);
 export const socialRoomKey = z.strictObject({ id: socialRoomId });
-export const socialRoomQuality = z.strictObject({
-  roomId: socialRoomId,
-  peakJitterMs: z.int().min(0).max(10000),
-  lossBps: z.int().min(0).max(10000),
-});
+const participants = z.int().min(1).max(112); // 100 listeners and 12 speakers
+export const socialRoomQuality = z.union([
+  z.strictObject({ roomId: socialRoomId, participants }),
+  z.strictObject({
+    roomId: socialRoomId,
+    participants: participants.optional(),
+    peakJitterMs: z.int().min(0).max(10000),
+    lossBps: z.int().min(0).max(10000),
+    rttMs: z.int().min(1).max(10000).optional(),
+  }),
+]);
 export type SocialRoomQuality = z.infer<typeof socialRoomQuality>;
 export const socialRoomDone = z.strictObject({ ok: z.literal(true) });
 export const mediaCredentials = z.strictObject({

@@ -38,7 +38,12 @@ try {
       timings.publish({ name: 'private-marker', ms: 100 });
       timings.publish({ name: 'provider_delivery', ms: 2500 });
       const audio = channel('lamma.room_audio');
-      audio.publish({ peakJitterMs: 20, lossBps: 100, identity: 'private-marker' });
+      audio.publish({ peakJitterMs: 20, lossBps: 100, rttMs: 50, participants: 2, identity: 'private-marker' });
+      audio.publish({ participants: 1 });
+      audio.publish({ participants: 113 });
+      audio.publish({ participants: 0 });
+      audio.publish({ peakJitterMs: 20, lossBps: 100, rttMs: 0 });
+      audio.publish({ peakJitterMs: 20, lossBps: 100, rttMs: 10001 });
       audio.publish({ peakJitterMs: 0, lossBps: 0 });
       audio.publish({ peakJitterMs: 10001, lossBps: 0 });
       audio.publish({ peakJitterMs: 0, lossBps: 10001 });
@@ -48,6 +53,8 @@ try {
       for (const value of [NaN, Infinity, -1, 0.5, 2 ** 54, 'private-marker', null]) {
         business.publish({ event: 'delivery_ack', amount: value });
         audio.publish({ peakJitterMs: value, lossBps: 100 });
+        audio.publish({ peakJitterMs: 20, lossBps: 100, rttMs: value });
+        audio.publish({ participants: value });
         audio.publish({ peakJitterMs: 20, lossBps: value });
         samples.publish({ name: 'media_pending', value });
         timings.publish({ name: 'provider_delivery', ms: value });
@@ -79,6 +86,21 @@ try {
         assert.equal(point.sum, sum);
         assert.equal(point.bucketCounts[0], 1);
         assert.equal(point.bucketCounts[point.explicitBounds.indexOf(sum)], 1);
+      }
+      const mos = metrics.find(m => m.name === 'lamma_room_audio_estimated_mos');
+      const participants = metrics.find(m => m.name === 'lamma_room_visible_participants');
+      if (service === 'api') {
+        const [estimate] = mos.histogram.dataPoints;
+        assert.equal(estimate.count, 1);
+        assert.equal(estimate.attributes, undefined);
+        assert.equal(estimate.sum.toFixed(6), '4.292446');
+        const [count] = participants.histogram.dataPoints;
+        assert.equal(count.attributes, undefined);
+        assert.equal(count.sum, 3);
+        assert.equal(count.count, 2);
+      } else {
+        assert.equal(mos, undefined);
+        assert.equal(participants, undefined);
       }
       const [duration] = metrics.find(m => m.name === 'lamma_business_duration_ms').histogram.dataPoints;
       assert.equal(duration.count, 1);

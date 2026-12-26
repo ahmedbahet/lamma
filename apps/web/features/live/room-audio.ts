@@ -1,7 +1,27 @@
 import type { Room, Track } from 'livekit-client';
 
-type Counters = { id: string; timestamp: number; received: number; lost: number };
-type Sample = { peakJitterMs: number; lossBps: number };
+type Timing = { pairId: string; totalSeconds: number; responses: number };
+type Counters = { id: string; timestamp: number; received: number; lost: number; timing?: Timing };
+function selectedTiming(report: RTCStatsReport, transportId: string): Timing | undefined {
+  const transport = report.get(transportId);
+  if (transport?.type !== 'transport' || !transport.selectedCandidatePairId) return;
+  const pair = report.get(transport.selectedCandidatePairId);
+  if (
+    pair?.type !== 'candidate-pair' ||
+    pair.state !== 'succeeded' ||
+    !Number.isFinite(pair.totalRoundTripTime) ||
+    pair.totalRoundTripTime < 0 ||
+    !Number.isSafeInteger(pair.responsesReceived) ||
+    pair.responsesReceived < 0
+  )
+    return;
+  return {
+    pairId: transport.selectedCandidatePairId,
+    totalSeconds: pair.totalRoundTripTime,
+    responses: pair.responsesReceived,
+  };
+}
+type Sample = { peakJitterMs: number; lossBps: number; rttMs?: number };
 
 // Only compare consecutive reports for the same inbound stream. Keep identifiers local.
 export function audioSampler() {
@@ -11,6 +31,8 @@ export function audioSampler() {
     let received = 0;
     let lost = 0;
     let peakJitterMs = 0;
+    let maxRttMs = 0;
+    let completeTiming = true;
     await Promise.all(
       tracks.slice(0, 12).map(async (track) => {
         const report = await track.getRTCStatsReport().catch(() => undefined);
@@ -30,7 +52,8 @@ export function audioSampler() {
           )
             return;
           const before = previous.get(track);
-          next.set(track, { id, timestamp, received: packetsReceived, lost: packetsLost });
+          const timing = selectedTiming(report, stat.transportId);
+          next.set(track, { id, timestamp, received: packetsReceived, lost: packetsLost, timing });
           if (
             !before ||
             before.id !== id ||
@@ -47,6 +70,20 @@ export function audioSampler() {
             delivered + missing > 100000
           )
             return;
+          // Do not substitute a default delay or reuse lifetime RTT when STUN samples are absent.
+          const prior = before.timing;
+          if (
+            timing &&
+            prior &&
+            timing.pairId === prior.pairId &&
+            timing.responses > prior.responses
+          ) {
+            const ms =
+              (1000 * (timing.totalSeconds - prior.totalSeconds)) /
+              (timing.responses - prior.responses);
+            if (ms > 0 && ms <= 10000) maxRttMs = Math.max(maxRttMs, Math.round(ms));
+            else completeTiming = false;
+          } else completeTiming = false;
           received += delivered;
           lost += missing;
           peakJitterMs = Math.max(peakJitterMs, Math.round(jitter * 1000));
@@ -55,15 +92,24 @@ export function audioSampler() {
     );
     previous = next;
     if (received + lost === 0) return;
-    return { peakJitterMs, lossBps: Math.round((10000 * lost) / (received + lost)) };
+    return {
+      peakJitterMs,
+      lossBps: Math.round((10000 * lost) / (received + lost)),
+      ...(completeTiming && maxRttMs > 0 ? { rttMs: maxRttMs } : {}),
+    };
   };
 }
 
-export function monitorRoomAudio(room: Room, send: (sample: Sample) => Promise<unknown>) {
+export function monitorRoomAudio(
+  room: Room,
+  send: (
+    sample: { participants: number } | (Sample & { participants: number }),
+  ) => Promise<unknown>,
+) {
   const sample = audioSampler();
   let closed = false;
   let busy = false;
-  async function tick() {
+  async function tick(baseline = false) {
     if (busy || closed) return;
     busy = true;
     try {
@@ -76,14 +122,16 @@ export function monitorRoomAudio(room: Room, send: (sample: Sample) => Promise<u
         if (tracks.length === 12) break;
       }
       const result = await sample(tracks);
-      if (result && !closed) await send(result);
+      if (baseline || closed || room.state !== 'connected') return;
+      const participants = room.remoteParticipants.size + 1;
+      if (participants <= 112) await send({ participants, ...result });
     } catch {
       // Optional diagnostics must never interrupt media or retry a failed submission.
     } finally {
       busy = false;
     }
   }
-  void tick();
+  void tick(true);
   const timer = setInterval(tick, 30000);
   return () => {
     closed = true;

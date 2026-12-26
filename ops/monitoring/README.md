@@ -13,6 +13,8 @@ The platform dashboard shows the percentage of successful samples retained withi
 
 ## Social-room audio quality
 
-The Rooms panels summarize client reports from connected social-room members. Calls and dating are excluded. Every 30 seconds the client checks up to 12 unmuted remote audio tracks. It reports the largest sampled jitter across those tracks in milliseconds and the fraction of lost packets across comparable inbound streams since the previous sample, in basis points (100 = 1%). The API uses the room ID for authorization and exports only the two numeric histograms. No peer IDs, stream IDs, media or raw WebRTC reports are exported.
+The Rooms panels summarize client reports from connected social-room members. Calls and dating are excluded. Every 30 seconds the client checks up to 12 unmuted remote audio tracks. It reports the largest sampled jitter across those tracks in milliseconds and the fraction of lost packets across comparable inbound streams since the previous sample, in basis points (100 = 1%). The API uses the room ID for authorization and exports only numeric histograms. No peer IDs, stream IDs, media or raw WebRTC reports are exported.
 
-Each panel is a five-minute mean weighted equally by report. A gap in reports is unknown. These are client observations, unsuitable for enforcement or estimating a mean opinion score (MOS). The metrics do not measure active participant counts.
+The API estimates network MOS only when each contributing stream has a fresh round-trip measurement on the same selected ICE pair as its previous sample. See the [model and limits](../../docs/decisions/0042-room-quality.md). A missing score means unknown. A connected client can report visible participant count alone during silence, including itself and excluding other rooms.
+
+Each quality panel shows a five-minute mean weighted equally by qualifying report. Client-reported occupancy overrepresents larger rooms and cannot establish unique attendance. These estimates are unsuitable for enforcement.

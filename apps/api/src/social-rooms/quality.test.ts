@@ -86,7 +86,18 @@ it('accepts only bounded reports from an active authorized social room member', 
     const send = () => liveRooms.quality(input);
     await expect(send()).resolves.toEqual({ ok: true });
     expect(limit).toHaveBeenCalledOnce();
+    const timed = { ...input, participants: 2, rttMs: 50 };
+    const countOnly = { roomId: room.id, participants: 1 };
+    await expect(liveRooms.quality(timed)).resolves.toEqual({ ok: true });
+    await expect(liveRooms.quality(countOnly)).resolves.toEqual({ ok: true });
     for (const extra of [
+      { rttMs: 0 },
+      { rttMs: 10001 },
+      { rttMs: 1.5 },
+      { mos: 4 },
+      { participants: 0 },
+      { participants: 113 },
+      { participants: 2.5 },
       { lossBps: 10001 },
       { peakJitterMs: -1 },
       { lossBps: 0.5 },
@@ -108,17 +119,24 @@ it('accepts only bounded reports from an active authorized social room member', 
     block.mockResolvedValueOnce({ ownerId: 'blocked' });
     await expect(send()).rejects.toThrow('NOT_FOUND');
     member.leftAt = new Date();
+    await expect(liveRooms.quality(countOnly)).rejects.toThrow('NOT_FOUND');
     await expect(send()).rejects.toThrow('NOT_FOUND');
     member.leftAt = null;
     room.endedAt = new Date();
     await expect(send()).rejects.toThrow('NOT_FOUND');
     room.endedAt = null;
     room.kind = 'SPEED_DATING';
+    await expect(liveRooms.quality(timed)).rejects.toThrow('NOT_FOUND');
+    await expect(liveRooms.quality(countOnly)).rejects.toThrow('NOT_FOUND');
     await expect(send()).rejects.toThrow('NOT_FOUND');
     room.kind = 'PUBLIC';
     config.enabled = false;
     await expect(send()).rejects.toThrow('NOT_FOUND');
-    expect(observed).toEqual([{ peakJitterMs: 25, lossBps: 125 }]);
+    expect(observed).toEqual([
+      { peakJitterMs: 25, lossBps: 125 },
+      { peakJitterMs: 25, lossBps: 125, participants: 2, rttMs: 50 },
+      { participants: 1 },
+    ]);
   } finally {
     config.enabled = true;
     audio.unsubscribe(record);

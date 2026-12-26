@@ -133,9 +133,9 @@ export class SocialRoomsController {
     return respond(this.sessions, req, res, async (actor) => {
       if (!configuredLiveKit('voice_rooms')) throw Error('NOT_FOUND');
       validated(empty, req.query);
-      const { roomId, peakJitterMs, lossBps } = validated(socialRoomQuality, req.body);
+      const { roomId, ...sample } = validated(socialRoomQuality, req.body);
       activeMember(await roomContext(this.sessions.repo.db, actor, roomId));
-      channel('lamma.room_audio').publish({ peakJitterMs, lossBps });
+      channel('lamma.room_audio').publish(sample);
       return socialRoomDone.parse({ ok: true });
     });
   }

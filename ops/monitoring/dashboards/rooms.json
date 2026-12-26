@@ -112,6 +112,48 @@
           "expr": "sum(rate(lamma_room_audio_loss_bps_sum[5m])) / sum(rate(lamma_room_audio_loss_bps_count[5m])) / 100"
         }
       ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Estimated network MOS (mean of timed audio reports)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(lamma_room_audio_estimated_mos_sum[5m])) / sum(rate(lamma_room_audio_estimated_mos_count[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Visible voice participants (mean per connected client report)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(lamma_room_visible_participants_sum[5m])) / sum(rate(lamma_room_visible_participants_count[5m]))"
+        }
+      ]
     }
   ]
 }

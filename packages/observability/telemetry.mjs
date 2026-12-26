@@ -67,13 +67,30 @@ export function observe(service, config = process.env) {
   const audio = channel('lamma.room_audio');
   const quality = new Map();
   function recordQuality(message) {
-    const { peakJitterMs, lossBps } = message ?? {};
-    if (!Number.isInteger(peakJitterMs) || peakJitterMs < 0 || peakJitterMs > 10000 ||
-        !Number.isInteger(lossBps) || lossBps < 0 || lossBps > 10000) return;
-    for (const [name, value, bounds] of [
-      ['lamma_room_audio_peak_jitter_ms', peakJitterMs, [0, 5, 10, 20, 30, 50, 100, 200, 500, 1000, 10000]],
-      ['lamma_room_audio_loss_bps', lossBps, [0, 10, 25, 50, 100, 200, 500, 1000, 2500, 5000, 10000]],
-    ]) {
+    const { peakJitterMs, lossBps, rttMs, participants } = message ?? {};
+    const bounded = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+    const observations = [];
+    if (participants !== undefined) {
+      if (!bounded(participants, 1, 112)) return;
+      observations.push(['lamma_room_visible_participants', participants, [1, 2, 5, 10, 20, 50, 100, 112]]);
+    }
+    if (peakJitterMs !== undefined || lossBps !== undefined || rttMs !== undefined) {
+      if (!bounded(peakJitterMs, 0, 10000) || !bounded(lossBps, 0, 10000)) return;
+      observations.push(
+        ['lamma_room_audio_peak_jitter_ms', peakJitterMs, [0, 5, 10, 20, 30, 50, 100, 200, 500, 1000, 10000]],
+        ['lamma_room_audio_loss_bps', lossBps, [0, 10, 25, 50, 100, 200, 500, 1000, 2500, 5000, 10000]],
+      );
+      if (rttMs !== undefined) {
+        if (!bounded(rttMs, 1, 10000)) return;
+        // Network-only PingPlotter approximation, see docs/decisions/0042-room-quality.md.
+        const delay = rttMs + 2 * peakJitterMs + 10;
+        const penalty = delay < 160 ? delay / 40 : (delay - 120) / 10;
+        const r = Math.max(0, 93.2 - penalty - lossBps / 40);
+        const mos = Math.max(1, 1 + 0.035 * r + 0.000007 * r * (r - 60) * (100 - r));
+        observations.push(['lamma_room_audio_estimated_mos', mos, [1, 2, 3, 3.5, 4, 4.5]]);
+      }
+    }
+    for (const [name, value, bounds] of observations) {
       const point = quality.get(name) ?? {
         startTimeUnixNano: started, explicitBounds: bounds,
         count: 0, sum: 0, bucketCounts: Array(bounds.length + 1).fill(0),

@@ -50,11 +50,75 @@ it('skips missing, stale, reset, replaced, invalid and non-audio stats and caps 
   expect(await sample([a.track])).toBeUndefined();
 });
 
+it('uses only fresh selected-pair RTT deltas and skips estimates after ICE changes or resets', async () => {
+  const { stats } = receiver();
+  const transport = { type: 'transport', selectedCandidatePairId: 'pair' };
+  const pair = {
+    type: 'candidate-pair',
+    state: 'succeeded',
+    totalRoundTripTime: 0.5,
+    responsesReceived: 5,
+  };
+  const track = {
+    getRTCStatsReport: async () =>
+      new Map<string, unknown>([
+        ['audio', { ...stats, transportId: 'transport' }],
+        ['transport', transport],
+        [transport.selectedCandidatePairId, pair],
+      ]),
+  } as unknown as Track;
+  const sample = audioSampler();
+  expect(await sample([track])).toBeUndefined();
+  async function next(total: number, responses: number) {
+    stats.timestamp += 30000;
+    stats.packetsReceived += 99;
+    stats.packetsLost++;
+    Object.assign(pair, { totalRoundTripTime: total, responsesReceived: responses });
+    return sample([track]);
+  }
+  const audio = { peakJitterMs: 20, lossBps: 100 };
+  expect(await next(0.6, 7)).toEqual({ ...audio, rttMs: 50 });
+  expect(await next(0.6, 7)).toEqual(audio);
+  transport.selectedCandidatePairId = 'changed';
+  expect(await next(0.9, 9)).toEqual(audio);
+  expect(await next(0.1, 1)).toEqual(audio);
+  expect(await next(500, 2)).toEqual(audio);
+  expect(await next(NaN, 3)).toEqual(audio);
+});
+
+it('reports visible participant changes without inventing audio samples in silent rooms', async () => {
+  vi.useFakeTimers();
+  const peers = new Map();
+  const room = { state: 'connected', remoteParticipants: peers };
+  const send = vi.fn().mockResolvedValue(undefined);
+  const stop = monitorRoomAudio(room as unknown as Room, send);
+  try {
+    await vi.advanceTimersByTimeAsync(30000);
+    peers.set('private-peer', { audioTrackPublications: new Map() });
+    await vi.advanceTimersByTimeAsync(30000);
+    peers.clear();
+    await vi.advanceTimersByTimeAsync(30000);
+    room.state = 'disconnected';
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(send.mock.calls).toEqual([
+      [{ participants: 1 }],
+      [{ participants: 2 }],
+      [{ participants: 1 }],
+    ]);
+  } finally {
+    stop();
+    vi.useRealTimers();
+  }
+});
+
 it('reports at most once per interval, tolerates failures and stops on cleanup', async () => {
   vi.useFakeTimers();
   const { track, stats, getRTCStatsReport } = receiver();
   const peer = { audioTrackPublications: new Map([['audio', { track }]]) };
-  const room = { remoteParticipants: new Map([['private-peer', peer]]) } as unknown as Room;
+  const room = {
+    state: 'connected',
+    remoteParticipants: new Map([['private-peer', peer]]),
+  } as unknown as Room;
   const send = vi.fn().mockRejectedValue(new Error('unavailable'));
   const stop = monitorRoomAudio(room, send);
   try {
@@ -62,7 +126,7 @@ it('reports at most once per interval, tolerates failures and stops on cleanup',
     stats.timestamp += 30000;
     stats.packetsReceived += 10;
     await vi.advanceTimersByTimeAsync(30000);
-    expect(send).toHaveBeenCalledExactlyOnceWith({ peakJitterMs: 20, lossBps: 0 });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ peakJitterMs: 20, lossBps: 0, participants: 2 });
     stop();
     await vi.advanceTimersByTimeAsync(60000);
     expect(getRTCStatsReport).toHaveBeenCalledTimes(2);
