@@ -1,9 +1,9 @@
 import { it, expect } from 'vitest';
 import { randomUUIDv7 } from 'node:crypto';
 import { fixture } from './profile-fixture';
-import { catalog } from './game-fixture';
+import { catalog, matchFixture } from './game-fixture';
 import { register } from '../../packages/game-modules/registry';
-import { disconnected } from '../../apps/api/src/games/games.repository';
+import { disconnected, roomAction } from '../../apps/api/src/games/games.repository';
 it('authorizes private invites, serializes capacity and start, and transfers only host powers', async () => {
   const f = await fixture(),
     c = await catalog(f.db);
@@ -116,3 +116,39 @@ it('does not start a question match without enough eligible content', async () =
     await f.close();
   }
 }, 30000);
+
+it('allows concurrent room views while excluding writers and rechecking blocks', async () => {
+  const f = await matchFixture();
+  const roomId = f.room.id;
+  const userId = f.users[0]!.id;
+  const peerId = f.users[1]!.id;
+  try {
+    const settings = {
+      limit: 2, rounds: 1, timerMs: 6000, categories: [], difficulty: 'easy',
+      chat: false, spectators: false,
+    };
+    await f.db.gameConfig.update({ where: { id: f.room.configId }, data: { settings } });
+    await f.db.$transaction(async (tx) => {
+      const view = await roomAction(tx, userId, roomId, { op: 'view' });
+      expect(view).toMatchObject({
+        slug: f.definition.slug, version: f.version.version, settings, matchId: f.match.id,
+        memberId: f.players.find(p => p.userId === userId)!.id,
+      });
+      // Use a second connection so the first viewer's row lock is still held.
+      expect(await f.db.$queryRaw`SELECT id FROM game_rooms WHERE id = ${roomId}::uuid FOR SHARE NOWAIT`)
+        .toEqual([{ id: roomId }]);
+      expect(await f.db.$queryRaw`SELECT id FROM game_rooms WHERE id = ${roomId}::uuid FOR UPDATE SKIP LOCKED`)
+        .toEqual([]);
+    });
+    expect(await f.db.$queryRaw`SELECT id FROM game_rooms WHERE id = ${roomId}::uuid FOR UPDATE NOWAIT`)
+      .toEqual([{ id: roomId }]);
+    await f.db.userBlock.create({ data: { ownerId: peerId, targetId: userId } });
+    for (const actor of [userId, peerId]) {
+      await expect(f.db.$transaction(tx => roomAction(tx, actor, roomId, { op: 'view' })))
+        .rejects.toThrow('NOT_FOUND');
+    }
+  } finally {
+    await f.db.userBlock.deleteMany({ where: { ownerId: peerId, targetId: userId } });
+    await f.close();
+  }
+});
