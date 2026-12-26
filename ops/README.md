@@ -12,3 +12,15 @@ Migrations run via the release profile once while writers are drained. The initi
 Release jobs are manual on main and depend on the complete verify job. Leave runners unavailable until the production environment requires independent reviewers and prevents self-review. Restrict runner access to protected workflows. Give the dedicated builder write-only creation in immutable /private/releases. Mount that directory read-only on the two environment runners. Never publish images. Provision Node 24, pinned pnpm, Docker Compose, Chromium and private DNS on the staging runner. Configure separate host variables and a protected CONFIG_ROOT/images directory per environment.
 Confirm the database backup, schema compatibility, writer drain and approval before setting SCHEMA_COMPATIBLE to confirmed. Verify the imported image ID and revision label, retain previous approved images and manifests. Verify health, error rates and latency before reopening.
 Preview with node ops/release.mjs staging promote REVISION --plan. For application rollback use node ops/release.mjs production rollback PREVIOUS_SHA --plan. After independent approval a protected runner can use --apply with matching LAMMA_APPROVED_STAGE. Rollback skips migrations. Keep traffic drained on health failure. Never cross the phone conversion boundary or rewind database history for an application regression.
+
+## Local release image check
+
+Use a clean checkout and the same full Git revision for both commands. The example limits BuildKit to 2650 MiB and 1.5 CPUs. Use a fresh local tag for each revision.
+
+```sh
+revision=$(git rev-parse HEAD)
+docker build --resource memory=2650m --resource cpu-quota=150000 --build-arg REVISION="$revision" -t "lamma-p21-local:$revision" .
+node ops/test-release-image.mjs "lamma-p21-local:$revision" "$revision"
+```
+
+The checker inspects the label and default command, then runs the local image by ID with no network, no host mounts and no published ports. It checks production defaults and mock rejection, starts the auth gateway, Web and Admin sequentially and requests their health routes. Offline checks cover the fallback HTML and service worker response. Browser caching and private staging acceptance remain separate checks.
