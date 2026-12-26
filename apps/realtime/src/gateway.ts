@@ -13,6 +13,21 @@ import { environment, featureEnabled } from '@lamma/config';
 import { mayUseFeature, ownsResource } from '@lamma/permissions';
 
 export const userRoom = (id: string) => 'user:' + id;
+type ActiveSession = {
+  id: string;
+  userId: string | null;
+  accountId: string | null;
+  state: string | null;
+  restrictedFeatures: string[] | null;
+};
+
+function permitted(session: ActiveSession, boundUserId: string | null) {
+  const { accountId, state, restrictedFeatures } = session;
+  return !!accountId && !!state && !!restrictedFeatures &&
+    ownsResource(accountId, session.userId) && ownsResource(accountId, boundUserId) &&
+    mayUseFeature({ state, restrictedFeatures }, 'realtime');
+}
+
 export function attach(http: HttpServer, db: ReturnType<typeof database>, url: string) {
   const config = environment('realtime');
   const origins = [new URL(config.WEB_URL).origin];
@@ -47,33 +62,23 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     if (!token) return next(Error('DENIED'));
     try {
       await Promise.all([ready, live.ready, game.ready]);
-      const session = await db.session.findFirst({
-        where: {
-          tokenHash: createHash('sha256').update(token).digest('hex'),
-          revokedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-        select: {
-          id: true,
-          userId: true,
-          user: { select: { id: true, state: true, restrictedFeatures: true } },
-        },
-      });
-      if (
-        session &&
-        !session.user &&
-        (await db.gameRoomMember.findFirst({ where: { guestId: session.id, leftAt: null } }))
-      ) {
+      // One fresh snapshot for the token and its account. No shared auth cache.
+      const hash = createHash('sha256').update(token).digest('hex');
+      const [session] = await db.$queryRaw<ActiveSession[]>`
+        SELECT s.id, s.user_id AS "userId", u.id AS "accountId", u.state::text AS state,
+          u.restricted_features AS "restrictedFeatures"
+        FROM sessions s LEFT JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = ${hash} AND s.revoked_at IS NULL AND s.expires_at > ${new Date()}
+          AND (s.user_id IS NOT NULL OR EXISTS (
+            SELECT 1 FROM game_room_members m JOIN game_guests g ON g.id = m.guest_id
+            WHERE m.guest_id = s.id AND m.left_at IS NULL AND NOT m.kicked AND g.user_id IS NULL
+          ))`;
+      if (session?.userId === null) {
         socket.data = { sessionId: session.id, userId: null };
         return next();
       }
-      if (
-        !session?.user ||
-        !mayUseFeature(session.user, 'realtime') ||
-        !ownsResource(session.user.id, session.userId)
-      )
-        return next(Error('DENIED'));
-      socket.data = { sessionId: session.id, userId: session.user.id };
+      if (!session || !permitted(session, session.userId)) return next(Error('DENIED'));
+      socket.data = { sessionId: session.id, userId: session.userId };
       next();
     } catch {
       next(Error('UNAVAILABLE'));
@@ -90,19 +95,22 @@ export function attach(http: HttpServer, db: ReturnType<typeof database>, url: s
     checking = true;
     const cutoff = setTimeout(() => sockets.forEach((s) => s.disconnect(true)), 2500);
     try {
-      const sessions = await db.session.findMany({
-        where: {
-          id: { in: [...new Set<string>(sockets.map((s) => s.data.sessionId))] },
-          revokedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-        select: { id: true, user: { select: { id: true, state: true, restrictedFeatures: true } } },
-      });
-      const active = new Map(sessions.map((s) => [s.id, s.user]));
+      const ids = [...new Set<string>(sockets.map((s) => s.data.sessionId))];
+      // A single array bind avoids expanding thousands of IDs for both relations every second.
+      const sessions = await db.$queryRaw<ActiveSession[]>`
+        SELECT s.id, s.user_id AS "userId", u.id AS "accountId", u.state::text AS state,
+          u.restricted_features AS "restrictedFeatures"
+        FROM sessions s LEFT JOIN users u ON u.id = s.user_id
+        WHERE s.id = ANY(${ids}::uuid[]) AND s.revoked_at IS NULL AND s.expires_at > ${new Date()}
+          AND (s.user_id IS NOT NULL OR EXISTS (
+            SELECT 1 FROM game_room_members m JOIN game_guests g ON g.id = m.guest_id
+            WHERE m.guest_id = s.id AND m.left_at IS NULL AND NOT m.kicked AND g.user_id IS NULL
+          ))`;
+      const active = new Map(sessions.map((s) => [s.id, s]));
       for (const socket of sockets) {
-        const user = active.get(socket.data.sessionId);
-        if (!socket.data.userId && user === null) continue;
-        if (!user || !ownsResource(user.id, socket.data.userId) || !mayUseFeature(user, 'realtime'))
+        const session = active.get(socket.data.sessionId);
+        if (socket.data.userId === null && session?.userId === null) continue;
+        if (!session || !permitted(session, socket.data.userId))
           socket.disconnect(true);
       }
     } catch {

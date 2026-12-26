@@ -65,27 +65,23 @@ export function presence(io: Server, db: ReturnType<typeof database>, redis: Red
     const ownerId = event.aggregateId;
     if (!event.payload.online && !(await redis.zcard('presence:user:' + ownerId)))
       await disconnected(db, ownerId);
+    if (!io.sockets.sockets.size) return;
+    // Reject private transitions before enumerating every local socket.
+    const profile = await db.userProfile.findFirst({
+      where: {
+        userId: ownerId,
+        user: { state: { in: ['ACTIVE', 'RESTRICTED'] } },
+        privacy: { audience: 'PUBLIC', fields: { path: ['online'], equals: 'PUBLIC' } },
+      },
+      select: { userId: true },
+    });
+    if (!profile) return;
     const ids = [
       ...new Set<string>(
         [...io.sockets.sockets.values()].map((s) => s.data.userId).filter(Boolean),
       ),
     ];
     if (!ids.length) return;
-    const profile = await db.userProfile.findUnique({
-      where: { userId: ownerId },
-      include: { privacy: true, user: { select: { state: true } } },
-    });
-    const fields = profile?.privacy?.fields;
-    if (
-      !profile ||
-      !['ACTIVE', 'RESTRICTED'].includes(profile.user.state) ||
-      profile.privacy?.audience !== 'PUBLIC' ||
-      !fields ||
-      typeof fields !== 'object' ||
-      !('online' in fields) ||
-      fields.online !== 'PUBLIC'
-    )
-      return;
     const viewers = await db.user.findMany({
       where: {
         id: { in: ids },
