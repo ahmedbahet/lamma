@@ -24,7 +24,7 @@ const allowedEvents = new Set([
   'verification_accepted', 'verification_rejected', 'round_failure',
   'db_query', 'delivery_ack', 'recovery_gap', 'upload_accepted', 'upload_rejected',
   'payment_captured', 'refund_applied', 'mock_reconciled', 'mock_reconcile_failed',
-  'reconnect_sent', 'reconnect_failed', 'reward_failure',
+  'reconnect_sent', 'reconnect_failed', 'reconnect_confirmed', 'reconnect_unconfirmed', 'reward_failure',
 ]);
 const allowedGauges = new Set([
   'moderation_open_immediate', 'moderation_open_specialist', 'moderation_open_live',

@@ -18,7 +18,7 @@ import {
 export function games(io: Server, db: ReturnType<typeof database>, redis: Redis) {
   const feed = redis.duplicate(),
     ready = feed.subscribe(gameChannel);
-  async function send(socket: Socket, event: GameNotice) {
+  async function send(socket: Socket, event: GameNotice, recoveryDeadline?: number) {
     const { sessionId, userId } = socket.data;
     const id = event.aggregateId;
     const payload = await db.$transaction(async (tx) => {
@@ -31,15 +31,27 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
       return { scope: 'room', memberId: event.payload.memberId, room };
     });
     if (!socket.connected) return false;
-    return socket.emit(event.eventType, gameDelivery.parse({ ...event, payload }));
+    const delivery = gameDelivery.parse({ ...event, payload });
+    if (recoveryDeadline === undefined) return socket.emit(event.eventType, delivery);
+    // A Socket.IO ACK is scoped to this delivery. Include snapshot lookup in the five-second budget.
+    return socket.timeout(Math.max(0, recoveryDeadline - Date.now())).emit(
+      event.eventType, delivery, (error: unknown, ...reply: unknown[]) => {
+        const accepted = !error && reply.length === 0 && Date.now() < recoveryDeadline;
+        channel('lamma.business').publish(accepted ? 'reconnect_confirmed' : 'reconnect_unconfirmed');
+      },
+    );
   }
   async function fanout(message: string) {
     const event = gameNotice.parse(JSON.parse(message));
     const roomId =
       event.payload.scope === 'room'
         ? event.aggregateId
-        : (await db.gameMatch.findUniqueOrThrow({ where: { id: event.aggregateId } })).roomId;
-    const roster = await db.gameRoomMember.findMany({ where: { roomId, leftAt: null } });
+        : (await db.gameMatch.findUniqueOrThrow({
+            where: { id: event.aggregateId }, select: { roomId: true },
+          })).roomId;
+    const roster = await db.gameRoomMember.findMany({
+      where: { roomId, leftAt: null }, select: { userId: true, guestId: true },
+    });
     const recipients = new Set(roster.map((m) => m.userId ?? m.guestId));
     const sockets = [...io.sockets.sockets.values()].filter((s) =>
       recipients.has(s.data.userId ?? s.data.sessionId),
@@ -49,13 +61,14 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
   feed.on('message', (_, raw) => void fanout(raw).catch(() => {}));
   io.on('connection', (socket) => {
     const { userId, sessionId } = socket.data;
-    const handle = (type: string, run: (raw: unknown) => Promise<unknown>) =>
+    const handle = (type: string, run: (raw: unknown, receivedAt: number) => Promise<unknown>) =>
       socket.on(type, (raw: unknown) => {
+        const receivedAt = Date.now();
         void (async () => {
           const key = 'game:limit:' + (userId ?? sessionId);
           const count = await redis.incr(key);
           if (count === 1) await redis.expire(key, 1);
-          if (count <= 30) await run(raw);
+          if (count <= 30) await run(raw, receivedAt);
         })().catch(() => {
           /* Malformed or unauthorized requests receive no private data. */
         });
@@ -95,8 +108,9 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
         payload: { reportId: request.payload.reportId, status },
       }));
     });
-    handle(gameEvents.reconnect, async (raw) => {
+    handle(gameEvents.reconnect, async (raw, receivedAt) => {
       const event = gameReconnect.parse(raw);
+      const deadline = event.payload.recovering ? receivedAt + 5000 : undefined;
       const sent = await send(socket, {
         ...event,
         eventId: randomUUIDv7(),
@@ -104,8 +118,9 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
         correlationId: event.eventId,
         eventType: gameEvents.updated,
         payload: { scope: 'match', stateVersion: event.payload.stateVersion },
-      }).catch(() => false);
+      }, deadline).catch(() => false);
       channel('lamma.business').publish(sent ? 'reconnect_sent' : 'reconnect_failed');
+      if (deadline && !sent) channel('lamma.business').publish('reconnect_unconfirmed');
     });
   });
   return { ready, close: () => feed.disconnect() };

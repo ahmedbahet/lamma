@@ -53,7 +53,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Reconnect snapshot sends and failures per second",
+      "title": "Snapshot request sends and failures per second",
       "datasource": {
         "uid": "lamma-prom",
         "type": "prometheus"
@@ -110,6 +110,27 @@
         {
           "refId": "A",
           "expr": "max(lamma_active_matches)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Client recovery acknowledgments within 5 seconds of request vs unconfirmed per second",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event) (rate(lamma_business_events_total{event=~\"reconnect_confirmed|reconnect_unconfirmed\"}[5m]))"
         }
       ]
     }

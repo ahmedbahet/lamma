@@ -102,7 +102,7 @@ export const gameReady = base.extend({
 });
 export const gameReconnect = base.extend({
   eventType: z.literal(gameEvents.reconnect),
-  payload: z.strictObject({ stateVersion: version }),
+  payload: z.strictObject({ stateVersion: version, recovering: z.literal(true).optional() }),
 });
 export const gameDelivery = gameNotice.extend({
   payload: z.union([

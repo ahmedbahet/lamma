@@ -82,16 +82,26 @@ export function Play({ room }: { room: RoomView }) {
   reportRef.current = reportState;
   useEffect(() => {
     if (!socket) return;
+    let disconnected = false;
+    let recoveryId: string | undefined;
     const sync = () => {
       setOffline(!socket.connected);
       if (!socket.connected) setFrame(undefined);
-      if (socket.connected)
-        socket.emit(
-          e.reconnect,
-          gameReconnect.parse(envelope(e.reconnect, id, { stateVersion: 0 })),
-        );
+      if (!socket.connected) return;
+      const request = gameReconnect.parse(envelope(e.reconnect, id, {
+        stateVersion: 0,
+        ...(disconnected && { recovering: true }),
+      }));
+      if (disconnected) recoveryId = request.eventId;
+      disconnected = false;
+      socket.emit(e.reconnect, request);
     };
-    const receive = (name: string, raw: unknown) => {
+    const onDisconnect = () => {
+      disconnected = true;
+      recoveryId = undefined;
+      sync();
+    };
+    const receive = (name: string, raw: unknown, confirm?: unknown) => {
       const parsed = gameDelivery.safeParse(raw);
       if (!parsed.success || parsed.data.aggregateId !== id || name !== parsed.data.eventType)
         return;
@@ -132,10 +142,15 @@ export function Play({ room }: { room: RoomView }) {
                   )
                 ? skillView.safeParse(p.view)
                 : partyView.safeParse(p.view);
-      if (v.success)
+      if (v.success) {
         setFrame((last) =>
           last && last.stateVersion >= p.stateVersion ? last : { ...p, view: v.data },
         );
+        if (recoveryId && parsed.data.correlationId === recoveryId && typeof confirm === 'function') {
+          recoveryId = undefined;
+          confirm();
+        }
+      }
     };
     const receiveReport = (raw: unknown) => {
       const parsed = gameReportStatus.safeParse(raw);
@@ -146,7 +161,7 @@ export function Play({ room }: { room: RoomView }) {
     socket.onAny(receive);
     socket.on(e.reportStatus, receiveReport);
     socket.on('connect', sync);
-    socket.on('disconnect', sync);
+    socket.on('disconnect', onDisconnect);
     sync();
     const timer = setInterval(() => setNow(Date.now()), 250),
       retry = setInterval(sync, 2500);
@@ -156,7 +171,7 @@ export function Play({ room }: { room: RoomView }) {
       socket.offAny(receive);
       socket.off(e.reportStatus, receiveReport);
       socket.off('connect', sync);
-      socket.off('disconnect', sync);
+      socket.off('disconnect', onDisconnect);
     };
   }, [socket, id, router, room.slug]);
   useEffect(() => {
