@@ -70,6 +70,52 @@
           "expr": "100 * (1 - (sum(increase(lamma_http_duration_ms_count{status=\"5xx\"}[30d])) or vector(0)) / sum(increase(lamma_http_duration_ms_count[30d])))"
         }
       ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Private health checks passing (% of observed samples, up to 30 days)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * avg_over_time(lamma_health_probe_success{job=\"availability\"}[30d])",
+          "legendFormat": "{{service}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Availability exporter scrape (1 = success, 0 = missing checks)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"availability\"}",
+          "legendFormat": "Prometheus scrape"
+        }
+      ]
     }
   ]
 }

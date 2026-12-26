@@ -4,6 +4,10 @@ scrape_configs:
   - job_name: lamma
     static_configs:
       - targets: ['collector:8889']
+  - job_name: availability
+    scrape_timeout: 5s
+    static_configs:
+      - targets: ['availability:9115']
   - job_name: postgres
     static_configs:
       - targets: ['postgres-exporter:9187']

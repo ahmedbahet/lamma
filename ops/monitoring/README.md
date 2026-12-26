@@ -4,3 +4,9 @@ Set OTEL_EXPORTER_OTLP_ENDPOINT to http://collector:4318 and supply SENTRY_DSN t
 The Node preloader sends OTLP/HTTP JSON, cumulative histograms and bounded spans. Only fixed service, route category and response class leave the process. Sentry receives at most one generic 5xx event per ten seconds per process.
 Dashboards show HTTP outcomes and latency per domain. A successful HTTP status does not establish domain success. Missing exporter series mean unknown. Worker operations, socket events, business counters, replication and host data require further instrumentation or exporters.
 Alert on sustained p95 above 300 ms, missing targets or errors consuming the 99.9% budget. Stop rollout and inspect private traces. Never enable payload capture.
+
+## Private availability checks
+
+Use the environment's private application network for `TELEMETRY_NETWORK` so the Compose names `web`, `api` and `realtime` resolve there. Keep port 9115 unpublished. Every 15 seconds Prometheus scrapes the exporter, which checks each service's `/health` concurrently with a two-second deadline. A 200 response must identify the expected service with status `ok`. Redirects, invalid responses and unreachable services score zero. The `core` sample is one only when all three checks pass together.
+
+The platform dashboard shows the percentage of successful samples retained within the last 30 days. Inspect the exporter scrape panel for missing observations. Monitoring downtime is unknown. These checks measure private HTTP liveness only. Public reachability, database readiness, socket delivery and the monthly 99.9% target require separate evidence. For a local synthetic test, run `node --test scripts/test-availability.mjs`.
