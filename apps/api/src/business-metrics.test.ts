@@ -3,6 +3,7 @@ import { WhatsAppCloudAdapter } from '../../auth-gateway/src/providers';
 import { sectionRows } from './admin/sections.repository';
 import { channel } from 'node:diagnostics_channel';
 import { expect, it, vi } from 'vitest';
+import { postWalletMovement } from './economy/wallet.repository';
 import { finish } from './media/media.repository';
 import { recoverMessages } from './messaging/recovery.repository';
 import { acknowledge } from './messaging/actions.repository';
@@ -29,6 +30,35 @@ async function observe(name: string, run: () => Promise<void>) {
     source.unsubscribe(record);
   }
 }
+
+it('reports only the observed wallet delta outcome for new movements, never balances or replays', async () => {
+  const movement = {
+    currency: 'EARNED_COINS', amount: -3, reason: 'PURCHASE',
+    sourceEventId: 'private-source', idempotencyKey: 'private-key',
+  } as const;
+  const read = vi.fn().mockResolvedValueOnce({ balance: 7 }).mockResolvedValueOnce({ balance: 8 });
+  const prior = vi.fn().mockResolvedValue(null);
+  const create = vi.fn().mockResolvedValue(movement);
+  const tx = {
+    $executeRaw: async () => 0,
+    $queryRaw: async () => [{ id: 'private-wallet', balance: 10 }],
+    wallet: { findUnique: read },
+    walletTransaction: { findUnique: prior, create },
+    outboxEvent: { create: async () => ({}) },
+  } as unknown as Parameters<typeof postWalletMovement>[0];
+  const post = () => postWalletMovement(tx, 'private-owner', movement);
+  expect(await observe('lamma.business', async () => {
+    await post();
+    await post();
+    prior.mockResolvedValueOnce(movement);
+    await post();
+    await expect(postWalletMovement(tx, 'private-owner', { ...movement, amount: -11 }))
+      .rejects.toThrow('INSUFFICIENT_COINS');
+  })).toEqual(['wallet_delta_match', 'wallet_delta_mismatch']);
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledWith({ where: { id: 'private-wallet' }, select: { balance: true } });
+});
 
 it('counts only newly validated uploads and reconciliation transitions', async () => {
   let count = 1;

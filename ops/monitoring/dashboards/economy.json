@@ -91,6 +91,28 @@
           "expr": "sum by (status) (rate(lamma_http_duration_ms_count{operation=\"reward_claim\"}[5m]))"
         }
       ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Wallet balance changes vs ledger entries before commit (running process totals)",
+      "datasource": {
+        "uid": "lamma-prom",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event) (lamma_business_events_total{event=~\"wallet_delta_match|wallet_delta_mismatch\"})",
+          "legendFormat": "{{event}}"
+        }
+      ]
     }
   ]
 }

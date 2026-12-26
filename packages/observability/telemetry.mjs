@@ -23,6 +23,7 @@ const operations = [
 const allowedEvents = new Set([
   'verification_accepted', 'verification_rejected', 'round_failure',
   'db_query', 'delivery_ack', 'recovery_gap', 'upload_accepted', 'upload_rejected',
+  'wallet_delta_match', 'wallet_delta_mismatch',
   'payment_captured', 'refund_applied', 'mock_reconciled', 'mock_reconcile_failed',
   'reconnect_sent', 'reconnect_failed', 'reconnect_confirmed', 'reconnect_unconfirmed', 'reward_failure',
 ]);

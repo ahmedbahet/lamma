@@ -28,6 +28,9 @@ try {
       business.publish('verification_accepted');
       business.publish('verification_accepted');
       business.publish('round_failure');
+      business.publish('wallet_delta_match');
+      business.publish('wallet_delta_mismatch');
+      business.publish({ event: 'wallet_delta_mismatch', walletId: 'private-marker' });
       business.publish('reconnect_confirmed');
       business.publish('reconnect_unconfirmed');
       business.publish({ event: 'delivery_ack', amount: 3 });
@@ -57,6 +60,7 @@ try {
       assert.equal(events.isMonotonic, true);
       assert.deepEqual(events.dataPoints.map(p => [p.attributes[0].value.stringValue,p.asInt]),
         [['verification_accepted','2'],['round_failure','1'],
+          ['wallet_delta_match','1'],['wallet_delta_mismatch','1'],
           ['reconnect_confirmed','1'],['reconnect_unconfirmed','1'],['delivery_ack','3']]);
       assert.equal(metrics.find(m => m.name === 'lamma_media_pending').gauge.dataPoints[0].asInt, '0');
       const [duration] = metrics.find(m => m.name === 'lamma_business_duration_ms').histogram.dataPoints;
