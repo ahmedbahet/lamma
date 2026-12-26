@@ -1,3 +1,5 @@
+import { channel } from 'node:diagnostics_channel';
+import { seat } from '../../apps/game-runtime/src/runtime';
 import { it, expect } from 'vitest';
 import { randomUUIDv7 } from 'node:crypto';
 import { fixture } from './profile-fixture';
@@ -149,6 +151,63 @@ it('allows concurrent room views while excluding writers and rechecking blocks',
     }
   } finally {
     await f.db.userBlock.deleteMany({ where: { ownerId: peerId, targetId: userId } });
+    await f.close();
+  }
+});
+
+it('checks socket ownership, expiry, permissions and blocks in one locked room view', async () => {
+  const metrics = channel('lamma.business');
+  let queries = 0;
+  const count = (value: unknown) => { if (value === 'db_query') queries++; };
+  metrics.subscribe(count);
+  const f = await matchFixture();
+  const roomId = f.room.id, userId = f.users[0]!.id, peerId = f.users[1]!.id;
+  const where = { id: randomUUIDv7() };
+  const actor = { userId, sessionId: where.id };
+  const view = () => f.db.$transaction(tx => roomAction(tx, actor, roomId, { op: 'view' }));
+  const block = { ownerId: peerId, targetId: userId };
+  try {
+    await f.db.gameConfig.update({ where: { id: f.room.configId }, data: { settings: {
+      limit: 2, rounds: 1, timerMs: 6000, categories: [], difficulty: 'easy',
+      chat: false, spectators: false,
+    } } });
+    await f.db.session.create({ data: {
+      ...where, userId, tokenHash: randomUUIDv7(), deviceHash: randomUUIDv7(),
+      expiresAt: new Date(Date.now() + 60000),
+    } });
+    // Compare equivalent snapshots on the same fixture, counting only Prisma query events.
+    queries = 0;
+    const baseline = await f.db.$transaction(async tx => {
+      if (!(await seat(tx, roomId, where.id))) throw Error('Missing fixture seat');
+      return roomAction(tx, userId, roomId, { op: 'view' });
+    });
+    const separate = queries;
+    queries = 0;
+    expect(await view()).toEqual(baseline);
+    expect(queries).toBeGreaterThan(0);
+    expect(queries).toBeLessThan(separate);
+    await f.db.userBlock.create({ data: block });
+    await expect(view()).rejects.toThrow('NOT_FOUND');
+    await f.db.userBlock.deleteMany({ where: block });
+    for (const feature of ['realtime', 'games', 'invites']) {
+      await f.db.user.update({ where: { id: userId }, data: {
+        state: 'RESTRICTED', restrictedFeatures: [feature],
+      } });
+      await expect(view()).rejects.toThrow('NOT_FOUND');
+    }
+    await f.db.user.update({ where: { id: userId }, data: { state: 'ACTIVE' } });
+    for (const data of [
+      { userId: peerId },
+      { userId, createdAt: new Date(Date.now() - 60000), expiresAt: new Date(Date.now() - 1000) },
+      { expiresAt: new Date(Date.now() + 60000), revokedAt: new Date() },
+    ]) {
+      await f.db.session.update({ where, data });
+      await expect(view()).rejects.toThrow('NOT_FOUND');
+    }
+  } finally {
+    metrics.unsubscribe(count);
+    await f.db.userBlock.deleteMany({ where: block });
+    await f.db.session.deleteMany({ where });
     await f.close();
   }
 });

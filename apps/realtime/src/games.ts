@@ -26,8 +26,7 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
         const snapshot = await playerSnapshot(tx, id, sessionId);
         return { ...snapshot, actionId: event.payload.actionId };
       }
-      if (!(await seat(tx, id, sessionId))) throw Error('DENIED');
-      const room = await roomAction(tx, userId ?? sessionId, id, { op: 'view' }, !userId);
+      const room = await roomAction(tx, { userId, sessionId }, id, { op: 'view' });
       return { scope: 'room', memberId: event.payload.memberId, room };
     });
     if (!socket.connected) return false;
@@ -76,14 +75,9 @@ export function games(io: Server, db: ReturnType<typeof database>, redis: Redis)
     handle(gameEvents.ready, async (raw) => {
       const event = gameReady.parse(raw);
       await db.$transaction(async (tx) => {
-        if (!(await seat(tx, event.aggregateId, sessionId))) throw Error('DENIED');
-        await roomAction(
-          tx,
-          userId ?? sessionId,
-          event.aggregateId,
-          { op: 'ready', ready: event.payload.ready },
-          !userId,
-        );
+        await roomAction(tx, { userId, sessionId }, event.aggregateId, {
+          op: 'ready', ready: event.payload.ready,
+        });
       });
     });
     handle(gameEvents.submit, async (raw) => {

@@ -144,9 +144,21 @@ async function members(tx: Transaction, roomId: string) {
     orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
   });
 }
-export async function eligible(tx: Transaction, id: string, others: string[]) {
-  const actor = await tx.user.findUnique({ where: { id } });
-  if (!actor || !mayUseFeature(actor, 'games')) denied();
+export async function eligible(tx: Transaction, id: string, others: string[], sessionId?: string) {
+  const actor = await tx.user.findUnique({
+    where: {
+      id,
+      ...(sessionId !== undefined && {
+        sessions: { some: { id: sessionId, revokedAt: null, expiresAt: { gt: new Date() } } },
+      }),
+    },
+    select: { id: true, state: true, restrictedFeatures: true },
+  });
+  if (
+    !actor ||
+    !mayUseFeature(actor, 'games') ||
+    (sessionId !== undefined && !mayUseFeature(actor, 'realtime'))
+  ) return denied();
   const blocked =
     others.length &&
     (await tx.userBlock.findFirst({
@@ -160,7 +172,7 @@ export async function eligible(tx: Transaction, id: string, others: string[]) {
   if (
     blocked ||
     others.some(
-      (other) => other !== id && !allows(actor!, 'invites', { ownerId: other, blocked: false }),
+      (other) => other !== id && !allows(actor, 'invites', { ownerId: other, blocked: false }),
     )
   )
     denied();
@@ -396,14 +408,22 @@ export async function guestEntry(tx: Transaction, id: string, guest: boolean, in
   if (answered.count) await metric(tx, room.roomId, gameMetrics.warmup);
   return { roomId: room.roomId, correct: 6 };
 }
+// Lobby sockets are authorized against the same locked roster used for the view or ready write.
+type LobbySocket = { userId: string | null; sessionId: string };
 export async function roomAction(
   tx: Transaction,
-  userId: string,
+  actor: string | LobbySocket,
   roomId: string,
   input: RoomIntent,
-  guest = false,
+  guestSession = false,
   chatInviteId?: string,
 ) {
+  const socket = typeof actor === 'string' ? undefined : actor;
+  if (socket && (
+    !socket.sessionId || socket.userId === undefined || (input.op !== 'view' && input.op !== 'ready')
+  )) return denied();
+  const userId = typeof actor === 'string' ? actor : actor.userId ?? actor.sessionId;
+  const guest = socket ? socket.userId === null : guestSession;
   const room = await lock(tx, roomId, input.op === 'view');
   const roster = await members(tx, roomId);
   const otherIds = roster.flatMap((m) => (m.userId ? [m.userId] : []));
@@ -412,10 +432,13 @@ export async function roomAction(
       return denied();
     const session = await tx.$queryRaw<
       { id: string }[]
-    >`SELECT id FROM sessions WHERE id=${userId}::uuid AND user_id IS NULL AND revoked_at IS NULL AND expires_at>${new Date()} FOR UPDATE`;
+    >`SELECT id FROM sessions WHERE id=${userId}::uuid AND user_id IS NULL AND revoked_at IS NULL AND expires_at>${new Date()}
+       AND (${!socket} OR EXISTS (SELECT 1 FROM game_guests g WHERE g.id=sessions.id AND g.user_id IS NULL))
+       FOR UPDATE`;
     if (!session.length) return denied();
-  } else await eligible(tx, userId, otherIds);
+  } else await eligible(tx, userId, otherIds, socket?.sessionId);
   const member = roster.find((m) => ownsResource(userId, guest ? m.guestId : m.userId));
+  if (socket && (!member || member.kicked)) return denied();
   if (input.op === 'view')
     return member ? describe(tx, roomId, member.id, undefined, roster) : denied();
   if (room.phase !== 'LOBBY') return denied();
