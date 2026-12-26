@@ -18,3 +18,11 @@ The Rooms panels summarize client reports from connected social-room members. Ca
 The API estimates network MOS only when each contributing stream has a fresh round-trip measurement on the same selected ICE pair as its previous sample. See the [model and limits](../../docs/decisions/0042-room-quality.md). A missing score means unknown. A connected client can report visible participant count alone during silence, including itself and excluding other rooms.
 
 Each quality panel shows a five-minute mean weighted equally by qualifying report. Client-reported occupancy overrepresents larger rooms and cannot establish unique attendance. These estimates are unsuitable for enforcement.
+
+## Media bucket usage
+
+Use the pinned MinIO v3 scanner endpoint on a dedicated private network (`MINIO_METRICS_NETWORK`). The target `minio:9000` must resolve there and present an HTTPS certificate valid for `minio`. Mount the issuing CA from `MINIO_METRICS_CA_FILE`. Keep metrics authentication enabled. Do not publish any additional ports.
+
+Use a dedicated identity with only [the Prometheus permission](./minio-policy.json) and no inherited permissions, object access or application credentials. The permission covers cluster metrics. Use a separate MinIO installation per trust boundary. Provision the [metrics bearer token](https://docs.min.io/aistor/reference/cli/admin/mc-admin-prometheus/mc-admin-prometheus-generate/) privately and point `MINIO_METRICS_TOKEN_FILE` to the protected token-only file, readable by Prometheus. Never paste the generated configuration into logs or source control. Rotate by replacing that file and revoking the old identity.
+
+Prometheus keeps only the two [bucket usage gauges](https://docs.min.io/aistor/operations/monitoring/metrics-and-alerts/metrics-v3/) for `lamma-media`. The pinned release returned an implausible scanner age in the local fixture, so this job excludes that gauge. Match the exact bucket allowlist in `prometheus.yaml` to the environment's `STORAGE_BUCKET` before use. Escape regex metacharacters. The Media panels show storage-side usage at the last scan. Asset rows, object versions and physical disk consumption are separate measures. A successful scrape can precede the first scan. Treat missing or stale data as unknown, never zero.
