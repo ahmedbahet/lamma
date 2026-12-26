@@ -36,6 +36,18 @@ it('serializes admission across sessions and devices and separates poll windows'
     await risk.reserve('verification/status', a);
     await expect(risk.reserve('verification/status', a)).rejects.toThrow('RATE_LIMITED');
     await risk.reserve('verification/status', b);
+    const reservations = new RiskRepository(db);
+    const results = await Promise.allSettled(Array.from({ length: 4 }, () =>
+      reservations.reserve(a, {
+        action: 'device_test', subjectHash: entropy(), deviceLimit: 2, limit: 1, windowMs: 60000,
+      }),
+    ));
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(2);
+    for (const result of results)
+      if (result.status === 'rejected') expect(result.reason.message).toBe('RATE_LIMITED');
+    expect(await db.securityEvent.count({
+      where: { action: 'device_test', deviceHash: a.deviceHash },
+    })).toBe(2);
     expect(await db.securityEvent.count({ where: { subjectHash: phone } })).toBe(0);
   } finally {
     await db.securityEvent.deleteMany({

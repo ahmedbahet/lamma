@@ -209,6 +209,7 @@ export class AuthRepository extends ChallengeRepository {
       },
       orderBy: { id: 'desc' },
       take: limit + 1,
+      select: { id: true, createdAt: true, expiresAt: true },
     });
     return {
       items: rows.slice(0, limit).map((row) => ({

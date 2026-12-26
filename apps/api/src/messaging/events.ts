@@ -11,14 +11,22 @@ export async function chatChanged(
   send?: { id: string; sequence: number },
   privateTo?: string,
 ) {
-  const members = await tx.conversationMember.findMany({
-    where: { conversationId, removedAt: null, userId: privateTo },
-    include: { user: true, preference: true },
-  });
+  // Read only the recipient policy inputs, in the same transaction as the outbox write.
+  const members = await tx.$queryRaw<{
+    userId: string; removedAt: Date | null; id: string; state: string;
+    restrictedFeatures: string[]; muted: boolean | null; mutedUntil: Date | null;
+  }[]>`
+    SELECT m.user_id AS "userId", m.removed_at AS "removedAt", u.id, u.state::text AS state,
+      u.restricted_features AS "restrictedFeatures", p.muted, p.muted_until AS "mutedUntil"
+    FROM conversation_members m JOIN users u ON u.id = m.user_id
+    LEFT JOIN conversation_preferences p
+      ON p.conversation_id = m.conversation_id AND p.user_id = m.user_id
+    WHERE m.conversation_id = ${conversationId}::uuid AND m.removed_at IS NULL
+      AND (${privateTo ?? null}::uuid IS NULL OR m.user_id = ${privateTo ?? null}::uuid)`;
   const now = new Date();
   const source = chatChangeSource.parse({ conversationId, actorId, sequence: send?.sequence });
   const records = members
-    .filter((member) => canAccessConversation(member.user, member, blocked.has(member.userId)))
+    .filter((member) => canAccessConversation(member, member, blocked.has(member.userId)))
     .flatMap((member) => {
       const base = {
         aggregateId: member.userId,
@@ -30,8 +38,8 @@ export async function chatChanged(
       if (
         !send ||
         member.userId === actorId ||
-        member.preference?.muted ||
-        (member.preference?.mutedUntil && member.preference.mutedUntil > now)
+        member.muted ||
+        (member.mutedUntil && member.mutedUntil > now)
       )
         return [change];
       const notice = notificationRequest.shape.payload.parse({

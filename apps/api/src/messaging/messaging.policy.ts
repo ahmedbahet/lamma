@@ -41,16 +41,14 @@ export async function context(
 ) {
   // Use the friendship module's lock for direct contact and the row lock for membership and sequencing.
   if (write) {
-    const active = await tx.conversationMember.findUnique({
-      where: { conversationId_userId: { conversationId, userId } },
-      select: { removedAt: true },
-    });
-    if (!active || active.removedAt !== null) throw Error('NOT_FOUND');
-    const direct = await tx.conversation.findUnique({
-      where: { id: conversationId },
-      select: { lowId: true, highId: true },
-    });
-    if (direct?.lowId && direct.highId && [direct.lowId, direct.highId].includes(userId))
+    // Resolve the lock keys in one membership-scoped read. Recheck access after locking.
+    const [direct] = await tx.$queryRaw<{ lowId: string | null; highId: string | null }[]>`
+      SELECT c.low_id AS "lowId", c.high_id AS "highId"
+      FROM conversation_members m JOIN conversations c ON c.id = m.conversation_id
+      WHERE m.user_id = ${userId}::uuid AND m.conversation_id = ${conversationId}::uuid
+        AND m.removed_at IS NULL`;
+    if (!direct) throw Error('NOT_FOUND');
+    if (direct.lowId && direct.highId && [direct.lowId, direct.highId].includes(userId))
       await lockPairs(tx, userId, [direct.lowId, direct.highId]);
     await tx.$queryRaw`SELECT id FROM conversations WHERE id=${conversationId}::uuid FOR UPDATE`;
   }
@@ -74,7 +72,10 @@ export async function context(
       !allows(member.user, 'messages', { ownerId: peerId, blocked: blocked.has(peerId) })
     )
       throw Error('NOT_FOUND');
-    const peer = await tx.user.findUnique({ where: { id: peerId } });
+    const peer = await tx.user.findUnique({
+      where: { id: peerId },
+      select: { state: true, restrictedFeatures: true },
+    });
     if (
       !peer ||
       !mayUseFeature(peer, 'messages') ||
