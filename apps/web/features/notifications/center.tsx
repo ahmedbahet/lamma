@@ -35,6 +35,8 @@ function InboxContent() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
   });
   const first = query.data?.pages[0];
+  const deviceChange =
+    update.variables?.action === 'subscribe' || update.variables?.action === 'unsubscribe';
   if (query.error)
     return (
       <ErrorState label={t('retry')} retry={() => void query.refetch()}>
@@ -50,19 +52,20 @@ function InboxContent() {
           <SlidersHorizontal aria-hidden />
           {t('n.prefs')}
         </summary>
+        {/* A push refetch must not remount the device control mid-unsubscribe. */}
         <Settings
-          key={JSON.stringify(first.preferences)}
+          key={JSON.stringify({ ...first.preferences, push: undefined })}
           data={first}
           save={update.mutateAsync}
           busy={update.isPending}
         />
       </details>
-      {update.isError && (
+      {update.isError && !deviceChange && (
         <ErrorState label={t('retry')} retry={() => update.mutate(update.variables!)}>
           {t('error')}
         </ErrorState>
       )}
-      {update.isSuccess && <Toast>{t('p.saved')}</Toast>}
+      {update.isSuccess && !deviceChange && <Toast>{t('p.saved')}</Toast>}
       <div className="noticeList" aria-live="polite">
         {!items.length && <EmptyState>{t('n.empty')}</EmptyState>}
         {items.map((item) => (
@@ -205,19 +208,29 @@ function Push({
   const [supported, setSupported] = useState(false);
   useEffect(() => {
     if (
-      !publicKey ||
       !('PushManager' in window) ||
       !('Notification' in window) ||
       !('serviceWorker' in navigator)
     )
       return;
-    setSupported(true);
+    let current = true;
     void navigator.serviceWorker
       .getRegistration()
-      .then((r) => r?.pushManager.getSubscription())
-      .then((d) => setDevice(d ?? null))
-      .catch(() => setFailed(true));
-  }, [publicKey]);
+      .then((r) => r?.active ? r.pushManager.getSubscription() : null)
+      .then((d) => {
+        if (current) {
+          setDevice(d ?? null);
+          setSupported(true);
+        }
+      })
+      .catch(() => {
+        if (current) {
+          setFailed(true);
+          setSupported(true);
+        }
+      });
+    return () => { current = false; };
+  }, []);
   async function toggle() {
     setWorking(true);
     setFailed(false);
@@ -226,19 +239,27 @@ function Push({
         await save({ action: 'unsubscribe', endpoint: device.endpoint });
         await device.unsubscribe();
         setDevice(null);
-      } else {
+      } else if (publicKey) {
         if ((await Notification.requestPermission()) !== 'granted') throw Error('DENIED');
         await navigator.serviceWorker.register('/sw.js');
         const registration = await navigator.serviceWorker.ready;
-        const sub = await registration.pushManager.subscribe({
+        const manager = registration.pushManager;
+        const existing = await manager.getSubscription();
+        const sub = existing ?? await manager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: publicKey!,
+          applicationServerKey: publicKey,
         });
-        const keys = sub.toJSON().keys!;
-        await save({
-          action: 'subscribe',
-          device: { endpoint: sub.endpoint, p256dh: keys.p256dh!, auth: keys.auth! },
-        });
+        try {
+          const keys = sub.toJSON().keys!;
+          await save({
+            action: 'subscribe',
+            device: { endpoint: sub.endpoint, p256dh: keys.p256dh!, auth: keys.auth! },
+          });
+        } catch (error) {
+          // Roll back only the subscription created by this attempt.
+          if (!existing) await sub.unsubscribe().catch(() => setDevice(sub));
+          throw error;
+        }
         setDevice(sub);
       }
     } catch {
@@ -247,7 +268,7 @@ function Push({
       setWorking(false);
     }
   }
-  if (!supported) return <p>{t('n.unavailable')}</p>;
+  if (!supported || (!device && !publicKey)) return <p>{t('n.unavailable')}</p>;
   return (
     <>
       <Button disabled={busy || working} className="subtle" onClick={toggle}>
