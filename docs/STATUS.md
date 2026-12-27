@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P21 — DONE_WITH_ISSUES
+Current phase: P22 — DONE_WITH_ISSUES
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -30,9 +30,224 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
 | P20 | Admin control center | DONE_WITH_ISSUES | Both acceptance checks passed. Staff provisioning, live availability and invitation attribution remain open. |
 | P21 | Hardening and deployment | DONE_WITH_ISSUES | [PR #23](https://github.com/ahmedbahet/lamma/pull/23) · Written acceptance met. Load targets failed and release remains on hold. |
-| P22 | Integration and acceptance | TODO | |
+| P22 | Integration and acceptance | DONE_WITH_ISSUES | [PR #24](https://github.com/ahmedbahet/lamma/pull/24) · Written phase criteria met. Public launch blocked. |
 
 ## Current phase
+
+P22 — DONE_WITH_ISSUES. [PR #24](https://github.com/ahmedbahet/lamma/pull/24) follows P21 at `525ffcb`. This is the final planned phase. **Public launch remains blocked.**
+
+- [x] P22.1 Matched all 30 §38.2 rows to tests. The acceptance matrix records 29 passes and one documented external blocker. Operations must demonstrate representative site recovery, including media, erasure reconciliation and settlement integrity.
+- [x] P22.2 Ran the full Foundation suites with mobile viewports across Chromium, WebKit and Firefox. The projects cover different capabilities. Physical devices and remaining engine-specific journeys are outside this evidence.
+- [x] P22.3 Resolved the observed test failures on the integrated run below. Retained authentication, privacy, recovery, timing and browser assertions. Outstanding issues are recorded below.
+- [x] P22.4 Integration test passed for invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
+- [x] P22.5 Classified all 25 §39 items with responsible functions and §42 dependencies. Public launch remains blocked.
+
+### P22 acceptance result
+
+Both written phase criteria are satisfied. The critical matrix below covers every §38.2 row with a pass or named external blocker. All 25 §39 launch items have an owner and evidence or required action. Five are done, ten are blocked and ten are external. There are no P22 stretch items.
+
+[Foundation on f41a4214f38db84c3a7aede55b02a2f97191d0dd](https://github.com/ahmedbahet/lamma/actions/runs/52174422095) passed lint, typecheck, 334 unit tests, 117 integration tests with two gated skips, nine health checks, five focused Chromium checks, all 111 browser cases (37 + 38 + 36), and nine builds. The full matrix passed 59 Chromium, 26 WebKit and 26 Firefox cases. This included the real peer Stories click, authenticated read and expiry denial. Precompiling the anonymous shell removed cold compilation from that click. The earlier timeout alone does not establish a product defect. The two CI-skipped privacy files passed separately on isolated databases at `4972b33` and are not included in the 117.
+
+History scanning reported no leaks. The dependency gate passed with two moderate findings. Synthetic PostgreSQL recovery measured RPO 1.028625 s and RTO 0.29 s. Representative recovery, P21 capacity targets, device verification, operational readiness and provider, security and legal approvals remain open. The successful run still logged a Wallet balances hydration mismatch and a dev Fast Refresh reload. Frontend QA should verify the Wallet initial render on a release candidate. The history below retains earlier failures and partial results. No deployment or production feature activation occurred.
+
+[The documentation-only follow-up](https://github.com/ahmedbahet/lamma/actions/runs/52178147056) passed 109/111, including Stories on all three engines. Two Chromium social games missed the saved-answer acknowledgement. The engine rejects stale versions and the gateway delivers per socket. The logs did not identify an individual stale command, but the journeys allowed the next browser to submit before it had applied the preceding action. Bluff Master and Most Likely To now verify both acknowledgement and next-player state version within the same five seconds. The match card exposes only the existing numeric version alongside the round. No game rules, deadlines or retries changed. Engine and both module suites passed 23/23 locally, with focused lint and typecheck. The [PR checks](https://github.com/ahmedbahet/lamma/pull/24/checks) remain the merge gate on the exact revision.
+
+### P22.5 public launch checklist (§39 and §42)
+
+**Public launch is blocked.** Done applies only to the tested scope described here. Blocked names the responsible function for unfinished verification. External requires a decision, authorization or operational evidence beyond this checkout. Owner roles identify who needs to act and do not imply approval or staffing. The §42 development review for launch still requires device coverage and assessment of remaining issues.
+
+| Launch item | Status | Owner | Evidence or required action |
+| --- | --- | --- | --- |
+| All 15 major modules implemented | Blocked | Product and Engineering | Reconcile all 15 modules against the integrated release. Earlier phase records include unresolved functionality and operational gaps. |
+| All 20 games playable and tested | Blocked | Games QA | P05–P09 and automated gameplay checks cover the catalog in parts. Verify playability of all 20 on the release candidate with approved content. |
+| Arabic/English localization complete | Blocked | Localization QA | Five bilingual title journeys passed across three engines. Audit remaining screens, forms, errors and mixed-direction input. |
+| Responsive mobile and desktop UX | Blocked | Frontend QA | Complete §38.3 desktop, phone, input and device checks below. |
+| Accessibility acceptance completed | Blocked | Accessibility QA | Complete keyboard, screen-reader, contrast and layout checks beyond the automated sample. |
+| Approved phone-verification provider operational | External | Identity and Legal | Obtain WhatsApp use-case approval or authorize an alternative. Verify actual delivery before activation. |
+| Secure sessions and account recovery | Done | Identity | P01 and the Arabic auth browser journey cover recovery. P22 verified rotation and revocation with synthetic sessions. Provider approval remains separate. |
+| Profile and ten-photo enforcement | Done | Profiles | Cross-user edits were denied and concurrent gallery additions capped at ten plus a separate primary image. |
+| Chat and reconnect recovery | Done | Messaging | Offline Chromium recovery, ordered history, access removal and scoped reconnect checks passed. Capacity remains blocked separately. |
+| Story 24-hour expiration and six-month purge | Done | Media | Public and custom expiry and six-calendar-month object removal passed on disposable storage. |
+| Adult eligibility and age assurance operational | External | Trust and Safety and Legal | Select and approve a privacy-preserving age check and verify operations before enabling dating. Mock assurance only. |
+| Mutual-consent matching and private crushes tested | Done | Dating QA | Synthetic tests verified one-sided privacy, consent checks and one match under concurrent likes. |
+| Blocking and reporting enforced globally | Blocked | Trust and Safety QA | Block and report tests cover several modules. Verify the complete contact, reporting and enforcement matrix including cross-module paths. |
+| Trained moderation and support staff available | External | Support and Trust and Safety | Confirm trained coverage, escalation responsibility and operating hours. |
+| Appeal and emergency workflows tested | Blocked | Trust and Safety | Appeal ownership, deduplication and audit passed. Exercise the complete emergency response and escalation workflow with authorized staff. |
+| Production infrastructure deployed | External | Operations | No deployment performed. Validate private infrastructure, restricted environments, recovery and rollback before launch. |
+| Load testing passed | Blocked | Performance Engineering | Planning reached 434/3,000 sockets. Warmed chat p95 reached 596.61 ms against 500 ms with one dropped iteration. Retest unchanged targets on representative isolated capacity. |
+| Database backups and restoration tested | Blocked | Operations | Local database timing and isolated deletion replay passed. Demonstrate the approved objectives across a representative full-site recovery. |
+| Monitoring and alerting operational | Blocked | Operations | Local telemetry, target and dashboard checks passed. Verify live alert routing, on-call response and retention. |
+| Security review and penetration test completed | External | Security | Arrange independent authorized review and testing before unrestricted operation. Dependency and secret scans cover only part of this requirement. |
+| Egyptian privacy and legal review completed | External | Legal | Confirm licensing, processing, retention and cross-border transfer obligations for Egypt. |
+| Telecom/provider requirements resolved | External | Legal and Communications | Resolve telecom requirements and validate voice and video on intended networks. |
+| Payment-provider approval completed | External | Finance and Legal | Obtain merchant approval and commercial review. Only mock settlement and refund paths were exercised. |
+| Terms, privacy and retention policies published | External | Legal and Product | Approve and publish all required notices and policies. No publication was performed. |
+| Licensed game and media content approved | External | Content and Legal | Review question banks, artwork, dictionaries and media rights and retain approval records. |
+
+### P22.4 cross-module journey
+
+On `6227872` plus `tests/integration/acceptance-journey.test.ts`, Node 24 single-worker Vitest passed 1/1 in 55.44 s (12.48 s test body). Focused ESLint and incremental workspace typecheck passed. The fixture ran the Nest HTTP API, two authoritative XO matches with session-checked moves, worker projections and disposable PostgreSQL and Redis. The game clock advanced at phase deadlines. The host was a synthetic account, phone verification was mocked and the worker used a no-op notification transport.
+
+The invited guest submitted a warm-up answer, played a private match, registered and rotated sessions. The original seat and answer belonged to the new user and their history contained the actual match score. That account added the host as a friend, sent a direct message read by the host, opened a duel that the host accessed, won and received a reward tied to its result. The wallet matched the reward. A friends-only story was readable by the host and returned 404 to an outsider. This is an integration journey. It does not verify browser gestures, socket transport, or provider delivery. Local fixtures were removed.
+
+### P22.2 mobile browser coverage
+
+Added separate WebKit and Firefox projects for the five `tests/e2e/page-titles.spec.ts` journeys. Both use 390×844 touch viewports. WebKit also uses mobile emulation. Firefox does not support Playwright's isMobile setting. Foundation installs the pinned Playwright Firefox browser in CI. The existing Chromium and WebKit voice projects remain. Local enumeration verified 67 cases exactly once across two sequential shards (34 + 33), including five per new project. CI unit tests passed 4/4, ESLint and incremental workspace typecheck passed. [Foundation on c89639fd664fdb3b99d6d1b653c25cd9537d15b7](https://github.com/ahmedbahet/lamma/actions/runs/52109737932) passed both shards, 34 and 33 with no browser skips. Exact-revision Playwright enumeration reconciles these 67 passes to 56 Chromium, six WebKit (five title journeys and one voice journey) and five Firefox. The separate focused run passed five cases. Lint, types, 334 unit tests, 116 integration tests (two database-gated skips), health and nine builds passed. These desktop browser runs with mobile viewports do not certify physical devices. The remaining browser matrix, including Chromium-specific network controls and synthetic media launch paths, is still open.
+
+#### Expanded mobile projects
+
+[Foundation on cbdf68e](https://github.com/ahmedbahet/lamma/actions/runs/52128747753) failed before this expansion. Chromium could not find the active membership heading within 5 s in `payments.spec.ts:68` after navigating to billing. Shard 2 passed 33 and failed one. Build skipped. Keep the billing assertion unchanged. After the first shard runs, collect remaining shard results even on failure. All failures still block the build.
+
+On `cbdf68e` plus the project changes, local Playwright discovery compared all 70 original cases by project, file and title. All remain exactly once. Three sequential one-worker shards (37 + 38 + 36) partition 111 cases without duplicates. The five-case Chromium smoke selection is unchanged. Four workflow unit tests, focused ESLint and incremental workspace typecheck passed. WebKit and Firefox are absent locally. The run below provides execution evidence.
+
+[Foundation on 2baba75](https://github.com/ahmedbahet/lamma/actions/runs/52131916621) failed. The five focused Chromium cases passed separately. Full shards passed 37/37, 36/38 and 28/36. Matching all ten failed project/file pairs against the enumerated matrix gives 101/111 passed with no browser skips. Build skipped. This evidence covers desktop engines at mobile viewports only.
+
+| Engine | Passed | Failures for browser QA and Engineering |
+| --- | --- | --- |
+| Chromium | 59/59 | None. The previous billing timeout did not recur. |
+| WebKit | 20/26 | Navigation interrupted by another navigation at `competition:46`, `p19-session1:39`, `profile:45`, `social:78` and `stories:124`. Email confirmation at `payments:40` hit the 180 s test limit. |
+| Firefox | 22/26 | `NS_BINDING_ABORTED` at `competition:46`, `payments:73` and `social:101`. Synthetic voice in `messaging:157` remained in the permission state after 15 s instead of recording. |
+
+Locations refer to `tests/e2e/<name>.spec.ts` on that commit. Investigate the competing navigations and permission transition before assigning causes. No assertion or timing limit changed. P22.2 and P22.3 remain open.
+
+- Chromium retains 59 cases. WebKit and Firefox now each select the same 26 cases. Both use touch at 390×844 for the primary page. Firefox lacks Playwright mobile emulation. WebKit retains its dedicated voice project. The Firefox voice fixture keeps synthetic capture, tap, upload, delivery, playback and 1.5× speed checks.
+- Each set includes five bilingual title journeys, five Arabic axe checks, two Notifications cases, three settings/support/privacy/appeal cases, message requests and voice notes, plus one each for auth recovery states, competition, economy, Game Center invitations, mock billing, profile editing, shell preferences, social discovery and Stories.
+- Browser QA still owns equivalents for CDP WebAuthn, CPU and bandwidth controls, clipboard permissions, fake call devices and the offline service-worker provenance assertion. Keep Chromium checks until equivalent evidence exists. Platform QA owns install and push compatibility, physical devices, real permission prompts, suspension and background delivery. No real provider or device was exercised here.
+- Reconciled all 30 §38.2 requirements with the evidence matrix. It records 29 passes and the documented Operations blocker for representative full-site recovery. The §39 launch checklist remains blocked independently.
+
+#### P22.3 navigation and delivery investigation
+
+[Foundation on d160e2e](https://github.com/ahmedbahet/lamma/actions/runs/52136754553) passed 99/111 browser tests. Chromium passed 59/59. WebKit passed 19/26 with competing navigations in auth, competition, settings, profile, social and Stories plus a timeout before email confirmation. Firefox passed 21/26 with aborted navigations in economy, payments and social, voice stuck at permission and three durable events instead of four in Notifications.
+
+- Logs showed Fast Refresh full reloads and WebKit returning to the outgoing route during a new navigation. To test this explanation, `stable-navigation.ts` isolates only Next dev's loopback `/_next/hmr` socket on the primary WebKit and Firefox pages in those eight multi-navigation files. The development build preserves mock settings and live Socket.IO routing. No navigation retry or error suppression.
+- The inbox can refresh at socket connect before the worker publishes delivery. The worker skips delivery after read or clear. Require the first two durable events before marking read, retaining the four-event check after the second login.
+- Check native form validity, registration response and onboarding navigation before email confirmation. On voice failure report only user activation and synthetic audio resume booleans. Keep the original tap, media and timing assertions.
+- Local Edge loopback probe passed for HMR isolation, a live Socket.IO path handshake and a nonmatching path. Focused lint, workspace typecheck and discovery of all 111 cases passed. Hosted execution is required for browser outcomes.
+
+[Foundation on 21fe002](https://github.com/ahmedbahet/lamma/actions/runs/52156817222) passed 94/111. Chromium passed 59/59, WebKit 18/26 and Firefox 17/26. Both Notifications cases passed on all engines. Isolating HMR prevented normal interaction in all eight selected files in both non-Chromium engines. The billing journey failed before registration, so this run could not diagnose email confirmation. Firefox reported an active gesture and a synthetic AudioContext that had not resumed when recording timed out.
+
+Removed all socket interception. For direct visits between documents, unload the old page before compiling the next route in WebKit and Firefox. Keep native sockets, the same browsing context, actual link clicks and reloads. Four local navigation-order probes checked option forwarding and rejection propagation. CI unit tests passed 4/4, focused lint and typecheck passed, and all 111 cases remain. The third hosted shard uses a private Unix socket and a synthetic null sink. PulseAudio and its utilities are installed only on the ephemeral runner if missing so headless Web Audio has an output clock without hardware. No microphone grants or autoplay policy changes.
+
+[Foundation on ceb8b8f](https://github.com/ahmedbahet/lamma/actions/runs/52163300017) passed 110/111 (37/37, 38/38, 35/36) and five focused Chromium cases. Chromium passed 59/59, Firefox 26/26 including voice, WebKit 25/26. No direct-visit interruption recurred. Build skipped. The synthetic voice pass is evidence for the null sink fixture only.
+
+The sole failure was WebKit billing. Form validity and the registration HTTP 2xx checks passed. During the wait for the app redirect to `/onboarding`, the trace reported two navigations to `/register` before the 180 s test timeout. The shard logged a Fast Refresh reload. No email confirmation action had run. Use the isolated WebKit request fixture to compile `/onboarding` before the registration document exists. Require HTTP 200 without redirection. Keep the same browser, app-driven redirect, email confirmation, payment and refund assertions and overall time limit. Focused lint and types passed. All three billing cases were discovered.
+
+### P22.1 recovery drill (§38.2)
+
+The owner approved a full-site RPO of at most 15 minutes and RTO of at most four hours. Operations still needs to demonstrate both on a representative isolated recovery. The database runbook retains its tighter five-minute and sixty-minute targets.
+
+On 2026-12-27, `node ops/backup/test-restore.mjs` on `5b08a87` plus the timing changes passed in a networkless PostgreSQL 17 container. Logical restore and base backup verification passed. After WAL archival, the drill simulated an immediate primary failure and copied the base backup to a fresh directory. Replay to `lamma_checkpoint` preserved rows 1 and 2 and excluded the later committed row 4. The restored commit timestamp matched the original.
+
+- Database RPO was **1.121173 s** from the last recovered commit at 14:26:11.833007 UTC to outage at 14:26:12.954180 UTC.
+- Database RTO was **0.61 s** by monotonic clock through shutdown, copy, replay, promotion and successful data and write checks. Five isolated timing probes accepted equality at both owner limits and rejected either overrun, negative loss and zero elapsed time.
+
+This tiny tmpfs fixture forced a WAL switch and waited for archival. It excludes provisioning, remote backup transfer, normal archive lag, media recovery and reopening service. Separate privacy and finance passes below do not establish integrated recovery. Before reopening, verify the independent deletion register, erased objects, session invalidation and ledger reconciliation with no resurrected data or duplicate settlements.
+
+### P22.2 device and accessibility audit (§38.3)
+
+On `db73bec` plus `tests/e2e/offline-accessibility.spec.ts`, one headless Edge worker on Windows passed 3/3 cases in 15.1 s. Each used a fresh ephemeral loopback origin, the real offline route and service worker, synthetic online HTML and a synthetic private navigation. Widths 320, 390 and 1280 at height 844 passed with reduced motion. Checks covered Arabic RTL and English LTR, the accessible retry name, 44 px minimum target dimensions, no horizontal overflow, Tab focus, Enter recovery after reconnect and only `/offline` in Cache Storage. Axe found no violations under the selected WCAG A/AA tags. The service worker VM test, focused ESLint and workspace typecheck passed. This isolates fallback behavior from Next.js routing.
+
+| Area | Evidence and remaining work |
+| --- | --- |
+| Windows Edge | Local synthetic checks above and prior P21 mobile emulation. Physical touch, assistive technology and desktop journeys across the product remain open. |
+| Chrome and Firefox | Linux Playwright Chromium and Firefox evidence above. Verify branded Chrome and the remaining Firefox journeys, including Firefox equivalents for Chromium-only network controls. |
+| Safari and Samsung Internet | WebKit covered six cases. Safari on macOS and iPhone, Chrome and Samsung Internet on Android, and device-specific behavior are unverified. |
+| Background execution and connectivity | Automated offline recovery, reconnect and throttled scenarios cover only part of the risk. Check suspension, resume, interrupted uploads and calls on low-memory phones and slow or intermittent mobile networks. |
+| Push and installation | Synthetic consent, rejected subscription rollback, install prompt and fallback checks exist. Verify installed and browser modes, platform restrictions, denial, revocation and real background delivery on supported devices. |
+| Media and screen sharing | Synthetic microphone and camera checks passed. Verify device permissions, background restrictions and network transitions. Screen sharing support, restriction messaging and fallback remain unverified. |
+| Arabic input and accessibility | Localized titles, RTL/LTR, keyboard and targeted axe checks do not cover Arabic keyboard composition, virtual keyboard occlusion, screen readers or full WCAG 2.2 AA acceptance. |
+
+**Earlier CI failure.** [Foundation attempt 2 on 5b08a87](https://github.com/ahmedbahet/lamma/actions/runs/52120437101/attempts/2) ran after the earlier Actions billing block. Audit, lint, typecheck, unit, prior restore script, integration, health, focused Playwright and shard 1 passed. Shard 2 had 33 passes and one failure. At `tests/e2e/stories.spec.ts:90` the viewer could not find the published story text within 30 seconds. Build skipped. Subsequent results are recorded in the acceptance summary.
+
+### P22.3 Stories investigation and remaining gates
+
+[Foundation on 9c53e77](https://github.com/ahmedbahet/lamma/actions/runs/52167583584) passed 110/111. Firefox and WebKit each passed 26/26 including registration and billing. Chromium passed 58/59. Stories found the published Home link and clicked, but never reached the viewer URL or observed a story GET. No page error was reported. The separate hydration warning named Wallet balances. No evidence attributes the Stories timeout to that warning. Build skipped.
+
+The browser fixture now requests the dynamic viewer shell in an isolated, cookie-free request before opening peer Home. It checks HTTP 200 and absence of the published text. This separates cold dev compilation from the click. The real peer still has to follow the Home link, render the text within 30 seconds and receive the authenticated story GET. Failure diagnostics count return navigations to Home and record route status codes only. A cached-build mobile Edge run passed 1/1 in 41.3 s, including poll, reply, insights, expiry 404, archive and deletion. Synthetic fixtures were removed. Focused lint and incremental typecheck passed. The local build cannot reproduce dev reloads.
+
+On `4972b33` plus the `tests/e2e/stories.spec.ts` diagnostics, focused ESLint, incremental workspace typecheck and one mobile Edge worker passed (1/1 in 48.8 s). Six prebuilt web routes and 23 scripts were available on loopback. This used cached P21 app builds with unchanged Home and Stories code, disposable services and synthetic accounts. The creator and peer have independent cookies, a new friendship and a fresh story. The Home link matched the published path, the viewer reached that path, the peer GET returned 200 and the original 30-second visibility check passed. Poll, private reply, insights, 404 after expiry, archive and delete passed.
+
+[Foundation on 4972b33](https://github.com/ahmedbahet/lamma/actions/runs/52125189079) passed before these diagnostics, including five focused cases, 36 + 34 browser cases and nine builds. Audit reported two moderate findings. The synthetic database drill measured 1.036879 s RPO and 0.32 s RTO. The original Stories test passed unchanged.
+
+The prior CI click completed but no trace or response status survived. A timeout alone cannot distinguish navigation, API denial, missing text or rendering. On recurrence the test reports route match, GET status codes and a page-error flag without logging session or story content. No product change, retry or relaxed assertion.
+
+**Recovery safeguards on `4972b33`.** Single-worker Vitest ran each gated integration file separately with fresh PostgreSQL, Redis and MinIO fixtures. `tests/integration/privacy-restore.test.ts` passed 1/1 in 36.63 s. Reopening failed closed on wrong lineage. Replay covered pending and completed deletions, old credentials, media, search and cache. `tests/integration/privacy-finance.test.ts` passed 1/1 in 17.17 s. Erasure preserved ledger totals, then mock refund reconciliation and replay left exactly +100, −25 and −75 credits with zero balance and 4900 minor units refunded. Both stacks were removed. These tests do not time an integrated site restore.
+
+**Remaining work by scope**
+- Repository and QA work includes current-head CI, resolving reproducible failures, broader WebKit and Firefox journeys, module and game coverage, localization, accessibility, global block/report enforcement and emergency workflow checks.
+- Device and operational evidence includes real browsers and phones, physical accessibility and media checks, unchanged capacity gates, monitoring response and representative site recovery with independent backups.
+- External launch gates and owners are listed in §39 above, including infrastructure, provider, staffing, security, legal, policy and content approvals. The §38.2 backup row retains its Operations blocker.
+
+### P22.1 critical acceptance audit
+
+[Main CI at 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868) passed 334 unit tests, 114 integration tests with two database-gated skips, 56 browser cases and nine builds. The browser configuration covered Chromium and a WebKit voice journey. Full mobile WebKit and Firefox remain open.
+
+On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-worker Vitest passed 4/4 tests across `challenge`, `auth-api` and `profiles` using disposable PostgreSQL 17, Redis, mock providers and loopback HTTP. Verified challenge expiry, replay and sender binding, denied access after session revocation, and authenticated self-edit versus rejected cross-account writes. The owner row remained unchanged. Focused ESLint and workspace typecheck passed.
+
+**Rights and safety checkpoint on `46e92dbad01afa78ba0f97557fcb06b1231e5e70` plus the discovery assertions.** Node 24 Vitest with one worker passed 7/7 in 79.82 s on disposable loopback PostgreSQL and Redis with mock providers. Focused ESLint and incremental workspace typecheck passed. No application or feature configuration changed.
+
+- `tests/integration/messaging.test.ts` verified concurrent retries, encrypted persistence, outbox counts and recovery of sequences 1–6. `tests/integration/chat-groups.test.ts` denied removed readers and protected messages sent during absence after readmission. `tests/integration/friendships.test.ts` checked one relationship after five accept retries and denied blocked requests in both directions. A temporary extra count assertion duplicated the existing pair check and was removed.
+- `tests/integration/dating-discovery.test.ts` now also requires 403 with no data for missing assurance, missing consent and suspension, alongside an eligible viewer control. `tests/integration/dating-crushes.test.ts` compared recipient surfaces before and after a one-sided selection. `tests/integration/dating-matches.test.ts` checked one persisted match under concurrent likes. `tests/integration/admin.test.ts` exercised role scopes, approvals, access to assigned records and staff revocation.
+- Additional unchanged evidence from [main CI on 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868), inspected without rerunning those suites here. `tests/e2e/messaging.spec.ts` took the recipient offline and recovered two missed messages in order after cursor 1 in Chromium. `tests/integration/calls.test.ts` denied a blocked call and token, and `tests/integration/dating-communication.test.ts` denied room reentry after blocking. `tests/integration/moderation-review.test.ts` linked the audited decision to enforcement, denied a third-party appeal and persisted one appeal on retry with the case marked APPEALED. Global launch readiness remains a separate §39 review.
+
+**Media, gameplay and financial integrity audit at `73689696e7e4e449857d966d0d6f787eff249d04` plus the story test changes.** Node 24, single-worker Vitest and disposable PostgreSQL, Redis and MinIO passed 3/3 integration cases in 39.14 seconds. `tests/integration/story-access.test.ts` now covers EVERYONE without an explicit recipient as well as CUSTOM. Detail, link issuance and signed reads were denied after expiry while the owner retained archive access. `tests/integration/story-retention.test.ts` kept quarantine and all renditions one millisecond before the February 28 deadline for an August 31 publication and verified removal at the deadline. `apps/api/src/stories/story-retention.test.ts` passed 1/1 for the 24-hour and six-calendar-month calculations. Focused ESLint and incremental workspace typecheck passed. The temporary services were removed.
+
+**Reused evidence.** The following assertions ran in [green main CI at 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868). The application and the listed tests are unchanged. These were reviewed here without repeating those suites.
+
+- Gallery and delivery cover ten accepted concurrent attachments, one conflict, separate primary photo, and revoked private, replaced and deleted image reads.
+- The game module tests below verify trivia views without answer keys, player-specific roles and secret words, and rejection of duplicate and late actions. Runtime and socket tests recover saved state plus the action tail and deliver only authorized personalized snapshots. Matchmaking publishes two copies of the finish event and checks one rated game per player, two history rows and exact ratings.
+- Social room media verifies disconnection, denied rejoin, 401 on old-token validation and failed signaling against local LiveKit. Calls deny tokens before acceptance. The Chromium fixture verifies microphone off → on → off. Camera coverage follows below.
+- Store purchases race to one success and one conflict with the expected balance. Replayed finish events produce the expected reward counts and reconciled wallet totals. Mock checkout return parameters leave the order pending without a wallet. Duplicate signed callbacks produce one receipt and one ledger credit.
+- Privacy erasure checks derived database records, storage, cache, search and retention of an unrelated profile. The separate [P21 checkpoint](https://github.com/ahmedbahet/lamma/commit/8953190bfd66ed2b2f35f7c7b292e776b65aafa4) also passed `privacy-finance` and `privacy-restore` on independent disposable databases as recorded below. CI skips these two gated files. No new finance or privacy fixtures were used here.
+
+**Camera consent preparation on `f1a7bb4`.** Added a two-party mobile video journey in `tests/e2e/live-media.spec.ts`. A separate 390×844 Edge probe on ephemeral loopback confirmed that Chromium's automatic fake permission UI grants unwanted access to fake devices. The video case uses fake devices without that switch. With the test observer, microphone-only permission produced NotAllowedError and zero live video tracks, an explicit camera grant and capture produced one, and stopping it returned to zero. No physical media or frames were recorded. Playwright listed all three media cases, focused ESLint and workspace typecheck passed. The real application journey awaits private CI.
+
+- [First video run on 2aab86b](https://github.com/ahmedbahet/lamma/actions/runs/52102722631) passed four focused cases and failed the camera-on assertion after a denied attempt. Full shards and build did not run. Added an origin-specific grant, explicit browser permission check and separate denial and live-track assertions. Camera acceptance remains open.
+
+- [Second video run on 6443b51](https://github.com/ahmedbahet/lamma/actions/runs/52103963605) passed four focused cases but recorded zero NotAllowedError events on the denied tap. A separate Edge probe using the installed LiveKit client's track creation API with a fake device observed denied permission, one NotAllowedError, one live track after granting permission, then zero after stop. The next browser case selects full headless Chromium and checks the permission and presence of a synthetic input before capture. Only counts and allowlisted error categories are inspected.
+
+**Camera and microphone consent passed** in [Foundation on 10d59d1fc522013706b0abf87c12e8ae785af30b](https://github.com/ahmedbahet/lamma/actions/runs/52105392046), superseding the two earlier failures. Two 390×844 Chromium sessions exercised the actual call UI and private LiveKit fixture using synthetic devices. Both cameras began inactive. The first camera tap with microphone-only permission gave NotAllowedError and no remote video. After permission and an explicit tap the caller had one live track and the peer saw video without capturing locally. Camera off removed the remote video and stopped capture. After re-enabling, a remote hangup stopped capture again. Microphone state synchronized off → on → off. No physical device, recording or external network quality was tested.
+
+Foundation passed lint, types, 334 unit tests, 116 integration tests with two gated skips, nine health checks, five focused browser cases, 57 full browser cases (31 + 26) and nine builds. At that checkpoint 29 §38.2 rows were verified. See the recovery drill above for the remaining row.
+
+Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
+
+| Module | §38.2 requirement | Evidence or candidate | Status |
+| --- | --- | --- | --- |
+| Authentication | Expired and replayed codes rejected | `challenge` | Passed |
+| Authentication | Wrong sender cannot authenticate a challenge | `challenge` | Passed |
+| Sessions | Revoked sessions lose access | `auth-api` | Passed |
+| Profiles | Users cannot edit another person's profile | `profiles` | Passed |
+| Gallery | Simultaneous uploads cannot exceed 10 photos | `gallery` | Passed |
+| Gallery | Deleted/private images cannot be fetched improperly | `gallery`, `delivery` | Passed |
+| Stories | Public audience access ends at 24 hours | `story-access` | Passed |
+| Stories | Six-month purge removes associated stored media | `story-retention` | Passed |
+| Chats | Retry does not duplicate messages | `messaging` | Passed |
+| Chats | Removed members cannot access future messages | `chat-groups` | Passed |
+| Chats | Offline recipients recover missed messages | `messaging`, `tests/e2e/messaging.spec.ts` | Passed |
+| Friendships | Duplicate relationships cannot be created | `friendships` | Passed |
+| Blocking | Blocked users cannot initiate prohibited contact | `friendships`, `chat-groups`, `calls`, `dating-communication` | Passed |
+| Dating | Ineligible users cannot enter dating discovery | `dating-discovery` | Passed |
+| Crushes | Unreciprocated selections remain private | `dating-crushes` | Passed |
+| Matching | Concurrent likes create exactly one match | `dating-matches` | Passed |
+| Games | Hidden answers and roles are not exposed | `packages/game-modules/egyptian-trivia/__tests__/trivia.test.ts`, `packages/game-modules/secret-impostor/__tests__/impostor.test.ts`, `game-sockets` | Passed |
+| Games | Duplicate or expired actions are rejected | `packages/game-modules/xo/__tests__/xo.test.ts`, `game-sockets` | Passed |
+| Games | Disconnect recovery preserves authoritative state | `game-runtime`, `game-restart`, `game-sockets` | Passed |
+| Battles | A result modifies skill rating only once | `matchmaking` | Passed |
+| Rooms | Banned participants cannot reuse access tokens | `social-room-media` | Passed |
+| Calls | Camera and microphone remain consent-controlled | `calls`, `tests/e2e/live-media.spec.ts` | Passed |
+| Wallet | Concurrent purchases cannot overspend balance | `wallet-ledger`, `economy-store` | Passed |
+| Rewards | Replayed result events cannot duplicate coins | `rewards-replay` | Passed |
+| Payments | Fake checkout redirects cannot grant purchases | `payments` | Passed |
+| Payments | Duplicate webhooks remain idempotent | `payments` | Passed |
+| Admin | Staff cannot exceed assigned permissions | `admin` | Passed |
+| Moderation | Enforcement and appeals remain auditable | `moderation-review` | Passed |
+| Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore`, `privacy-finance` | Passed |
+| Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Local database passed · Operations blocked on representative full-site recovery against approved targets. |
+
+**Public launch remains blocked.** The prior planning run reached 434/3,000 authenticated sockets. The warmed smoke still measured 596.61 ms chat p95 against 500 ms and one dropped iteration. Production approvals, staffing, legal and content rights, infrastructure, security review and live monitoring remain open under §§39 and 42. See the P22.5 checklist above.
+
+## P21 completed steps
 
 P21 — DONE_WITH_ISSUES. P20 merged in #22 at 62ab4ab. Verification used isolated synthetic data locally and in private CI. No live deployment or provider changes. The acceptance summary below supersedes interim checkpoint statuses.
 
@@ -568,6 +783,8 @@ Final local checks on Node 24 passed lint, typecheck and all nine build tasks (t
 - P12 stretch. Add a GIF picker through a licensed provider once one is approved.
 
 ## Known defects
+
+- P22. Wallet balances emitted a hydration warning in the passing development-server run. Confirm initial client and server markup agree on the release candidate.
 
 - P13 production story uploads remain held pending approval and integration of malware scanning and content moderation.
 

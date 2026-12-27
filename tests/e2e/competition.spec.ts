@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { database } from '../../packages/database/src';
@@ -43,7 +44,7 @@ test('Arabic mobile competition screens create a team and join a ranked battle',
 
     const other = await peer.newPage();
     const c = gameCopy['ar-EG'];
-    await Promise.all([page.goto('/battles/ranked'), other.goto('http://127.0.0.1:3000/battles/ranked')]);
+    await Promise.all([visit(page, '/battles/ranked'), other.goto('http://127.0.0.1:3000/battles/ranked')]);
     await expect(page.getByRole('heading', { name: 'اللعب المصنّف' })).toBeVisible();
     await expect(other.getByRole('button', { name: c.quickPlaySearch })).toBeVisible();
     const ticketPost = (response: { url: () => string; request: () => { method: () => string } }) =>
@@ -68,7 +69,7 @@ test('Arabic mobile competition screens create a team and join a ranked battle',
     expect((await admission).status()).toBe(200);
     await expect(page).toHaveURL('http://127.0.0.1:3000/game-room/' + roomId, { timeout: 45000 });
     await expect(page.getByRole('heading', { name: 'المواجهات', exact: true })).toBeVisible({ timeout: 30000 });
-    await page.goto('/seasons', { waitUntil: 'domcontentloaded' });
+    await visit(page, '/seasons', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('الموسم الحالي')).toBeVisible();
     // Follow the competition link instead of interrupting the client router.
     await page.locator('a[href="/leaderboards"]').filter({ visible: true }).click();

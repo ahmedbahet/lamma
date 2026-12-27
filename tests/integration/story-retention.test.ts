@@ -9,6 +9,7 @@ it('archives expired stories, revokes early deletions, and purges every stored r
   const f = await fixture();
   const owner = await f.account();
   const viewer = await f.account();
+  const published = new Date('2024-08-31T12:00:00.000Z');
   const asset = await f.db.mediaAsset.create({
     data: {
       ownerId: owner.id,
@@ -16,7 +17,7 @@ it('archives expired stories, revokes early deletions, and purges every stored r
       bytes: 12,
       state: 'READY',
       storyOnly: true,
-      updatedAt: new Date(Date.now() - 3600000),
+      updatedAt: published,
     },
   });
   const now = new Date();
@@ -30,7 +31,7 @@ it('archives expired stories, revokes early deletions, and purges every stored r
   });
   const due = await f.db.story.create({
     data: {
-      ...storyRetention(new Date(now.getTime() - 190 * 86400000)),
+      ...storyRetention(published),
       ownerId: owner.id,
       clientId: randomUUID(),
       audience: 'EVERYONE',
@@ -76,6 +77,15 @@ it('archives expired stories, revokes early deletions, and purges every stored r
     expect((await archive()).map(({ id }: { id: string }) => id)).toEqual([expired.id]);
     expect((await owner.request('stories/' + expired.id + '/delete', 'POST', {})).status).toBe(200);
     expect(await archive()).toEqual([]);
+    const deadline = new Date('2025-02-28T12:00:00.000Z');
+    expect(due.deleteAt).toEqual(deadline);
+    await purgeStories(f.db, new Date(deadline.getTime() - 1));
+    expect((await store.list(prefix)).sort()).toEqual(keys.slice(1).sort());
+    expect(await store.list(quarantine)).toContain(quarantine);
+    await purgeStories(f.db, deadline);
+    expect(await store.list(prefix)).toEqual([]);
+    expect(await store.list(quarantine)).toEqual([]);
+    expect(await f.db.story.count({ where: { id: due.id } })).toBe(0);
     await purgeStories(f.db);
     expect(await store.list(prefix)).toEqual([]);
     expect(await store.list(quarantine)).toEqual([]);

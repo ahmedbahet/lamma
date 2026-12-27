@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { database } from '../../packages/database/src';
 import { digest } from '../../apps/api/src/auth/challenge.service';
 import { settingsCopy, supportCopy } from '../../packages/localization/src';
@@ -36,7 +37,7 @@ test('Arabic settings and support save changes through the real app', async ({ p
     await expect(preference).toHaveValue('NONE');
     await page.reload();
     await expect(preference).toHaveValue('NONE', { timeout: 30_000 });
-    await page.goto('/settings/support');
+    await visit(page, '/settings/support');
     await page.getByLabel(support.search).fill('الاعتراض على دفعة');
     await expect(page.getByText('الاعتراض على دفعة', { exact: true }).first()).toBeVisible();
     await page.getByLabel(support.subject).fill('تذكرة تجريبية');

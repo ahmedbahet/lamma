@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { database } from '../../packages/database/src';
@@ -42,7 +43,7 @@ test('Arabic profile, privacy controls and photo editor on mobile', async ({ pag
     await page.locator('select[name="fields.bio"]').selectOption('PUBLIC');
     await click('حفظ');
     await expect(page.getByText('اتحفظت التغييرات')).toBeVisible({ timeout: 15000 });
-    await page.goto('/u/' + username);
+    await visit(page, '/u/' + username);
     await expect(page.getByText('أهلاً بيكم')).toBeVisible({ timeout: 30000 });
     await link('إدارة الصور');
     await click('أضف صورة');
@@ -86,7 +87,7 @@ test('Arabic profile, privacy controls and photo editor on mobile', async ({ pag
       page.getByRole('status').filter({ hasText: /اتصال|إنترنت|أوفلاين|نت/ }),
     ).toBeVisible();
     await context.setOffline(false);
-    await page.goto('/u/absent');
+    await visit(page, '/u/absent');
     await expect(page.getByRole('alert').getByRole('button')).toBeVisible({ timeout: 15000 });
   } finally {
     await db.session.deleteMany({ where: { userId: id } });

@@ -35,3 +35,24 @@ it('hides private data and makes either block direction indistinguishable from a
     await f.close();
   }
 }, 20000);
+
+it('allows self edits but preserves another account’s profile across rejected writes', async () => {
+  const f = await fixture();
+  try {
+    const owner = await f.account();
+    const peer = await f.account();
+    const write = { bio: 'Updated by peer' };
+    expect((await peer.request('profiles/me', 'PATCH', write)).status).toBe(200);
+    const readOwner = () => f.db.userProfile.findUniqueOrThrow({ where: { userId: owner.id } });
+    const before = await readOwner();
+    const [direct, override] = await Promise.all([
+      peer.request('profiles/' + owner.username, 'PATCH', write),
+      peer.request('profiles/me', 'PATCH', { ...write, userId: owner.id }),
+    ]);
+    expect(direct.status).toBe(404);
+    expect(override.status).toBe(400);
+    expect(await readOwner()).toEqual(before);
+  } finally {
+    await f.close();
+  }
+}, 20000);

@@ -99,6 +99,11 @@ test('Arabic mobile inbox receives live login alerts, resyncs and saves settings
     await login();
     await expect(page.locator('.noticeBadge')).toHaveText('1', { timeout: 20000 });
     await expect(page.getByText('تسجيل دخول جديد لحسابك')).toBeVisible();
+    // A reconnect can refresh the inbox before the worker delivers the socket event.
+    // Reading early suppresses that delivery. Verify both durable events before marking read.
+    await expect
+      .poll(() => db.userEvent.count({ where: { userId: id } }), { timeout: 15000 })
+      .toBe(2);
     await page.screenshot({ path: 'test-results/notifications.png' });
     await button('تحديد كمقروء').click();
     await expect(page.locator('.noticeBadge')).toHaveCount(0);

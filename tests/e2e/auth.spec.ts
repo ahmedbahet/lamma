@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { randomBytes } from 'node:crypto';
 test.use({ baseURL: 'http://localhost:3000' });
 const device = { viewport: { width: 390, height: 844 } };
@@ -136,7 +137,7 @@ test('missing proof, offline, English and retry states', async ({ page, context 
   await expect(page.getByText('You’re offline')).toBeVisible();
   await context.setOffline(false);
   await page.route('**/api/v1/auth/bootstrap*', (route) => route.abort(), { times: 1 });
-  await page.goto('/login');
+  await visit(page, '/login');
   await button(page, 'Try again').click();
   await expect(signInForm(page, 'Sign in').locator('input[name="password"]')).toBeVisible();
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);

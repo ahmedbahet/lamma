@@ -98,6 +98,11 @@ it('filters ineligible profiles before ranking and binds dating photo delivery t
       }),
     ]);
 
+    for (const ineligible of [noPass!, noConsent!, suspended!]) {
+      const denied = await ineligible.request('dating/discover?limit=1');
+      expect(denied.status).toBe(403);
+      expect(await denied.json()).not.toHaveProperty('data');
+    }
     const response = await viewer!.request('dating/discover?limit=1');
     expect(response.status).toBe(200);
     const first = (await response.json()).data;
