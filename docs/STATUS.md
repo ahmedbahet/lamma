@@ -54,6 +54,22 @@ Added separate WebKit and Firefox projects for the five `tests/e2e/page-titles.s
 
 **Recovery decision requested from Operations and the service owner.** Proposed initial objectives for a full primary-site outage are at most 15 minutes of lost committed data (RPO) and at most four hours to restore validated service from outage onset (RTO). Include database, media and deletion-register reconciliation. Require zero resurrection of erased data and no duplicate settlements. These are proposals only. Agree scope and targets, then measure both on a representative isolated recovery drill before passing the backup row.
 
+### P22.2 device and accessibility audit (§38.3)
+
+On `db73bec` plus `tests/e2e/offline-accessibility.spec.ts`, one headless Edge worker on Windows passed 3/3 cases in 15.1 s. Each used a fresh ephemeral loopback origin, the real offline route and service worker, synthetic online HTML and a synthetic private navigation. Widths 320, 390 and 1280 at height 844 passed with reduced motion. Checks covered Arabic RTL and English LTR, the accessible retry name, 44 px minimum target dimensions, no horizontal overflow, Tab focus, Enter recovery after reconnect and only `/offline` in Cache Storage. Axe found no violations under the selected WCAG A/AA tags. The service worker VM test, focused ESLint and workspace typecheck passed. This isolates fallback behavior from Next.js routing.
+
+| Area | Evidence and remaining work |
+| --- | --- |
+| Windows Edge | Local synthetic checks above and prior P21 mobile emulation. Physical touch, assistive technology and desktop journeys across the product remain open. |
+| Chrome and Firefox | Linux Playwright Chromium and Firefox evidence above. Verify branded Chrome and the remaining Firefox journeys, including Firefox equivalents for Chromium-only network controls. |
+| Safari and Samsung Internet | WebKit covered six cases. Safari on macOS and iPhone, Chrome and Samsung Internet on Android, and device-specific behavior are unverified. |
+| Background execution and connectivity | Automated offline recovery, reconnect and throttled scenarios cover only part of the risk. Check suspension, resume, interrupted uploads and calls on low-memory phones and slow or intermittent mobile networks. |
+| Push and installation | Synthetic consent, rejected subscription rollback, install prompt and fallback checks exist. Verify installed and browser modes, platform restrictions, denial, revocation and real background delivery on supported devices. |
+| Media and screen sharing | Synthetic microphone and camera checks passed. Verify device permissions, background restrictions and network transitions. Screen sharing support, restriction messaging and fallback remain unverified. |
+| Arabic input and accessibility | Localized titles, RTL/LTR, keyboard and targeted axe checks do not cover Arabic keyboard composition, virtual keyboard occlusion, screen readers or full WCAG 2.2 AA acceptance. |
+
+**CI hold.** [Foundation on db73bec](https://github.com/ahmedbahet/lamma/actions/runs/52119056792) did not start the verification job. GitHub attributed the refusal to account payment or spending limits. The repository owner must restore Actions availability. No billing changes or manual reruns were made. The previous green run does not certify later commits. Keep the draft PR unmerged pending exact-head checks.
+
 ### P22.1 critical acceptance audit
 
 [Main CI at 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868) passed 334 unit tests, 114 integration tests with two database-gated skips, 56 browser cases and nine builds. The browser configuration covered Chromium and a WebKit voice journey. Full mobile WebKit and Firefox remain open.
