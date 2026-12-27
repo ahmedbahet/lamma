@@ -86,8 +86,33 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     const storyId = path.split('/').at(-1)!;
     const viewer = await peerContext.newPage();
     await viewer.goto(base + '/home');
-    await viewer.getByRole('link', { name: 'نور تجريبي' }).click({ timeout: 30000 });
-    await expect(viewer.getByText('حالة تجريبية', { exact: true })).toBeVisible({ timeout: 30000 });
+    const storyLink = viewer.getByRole('link', { name: 'نور تجريبي' });
+    const endpoint = '/api/v1/stories/' + storyId;
+    const reads: number[] = [];
+    let pageError = false;
+    viewer.on('pageerror', () => {
+      pageError = true;
+    });
+    viewer.on('response', (response) => {
+      if (response.request().method() === 'GET' && new URL(response.url()).pathname === endpoint) {
+        reads.push(response.status());
+      }
+    });
+    await expect(storyLink).toHaveAttribute('href', path, { timeout: 30000 });
+    await storyLink.click({ timeout: 30000 });
+    try {
+      await expect(viewer.getByText('حالة تجريبية', { exact: true })).toBeVisible({ timeout: 30000 });
+    } catch (error) {
+      // Keep the failure diagnostic free of URLs, user content and session data.
+      console.error('Story viewer', {
+        reachedViewer: new URL(viewer.url()).pathname === path,
+        reads,
+        pageError,
+      });
+      throw error;
+    }
+    expect(new URL(viewer.url()).pathname).toBe(path);
+    expect(reads).toContain(200);
     await viewer.getByRole('button', { name: 'أيوه', exact: true }).click();
     await expect(viewer.getByRole('button', { name: 'أيوه', exact: true })).toHaveAttribute(
       'aria-pressed',

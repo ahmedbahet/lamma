@@ -109,7 +109,22 @@ On `db73bec` plus `tests/e2e/offline-accessibility.spec.ts`, one headless Edge w
 | Media and screen sharing | Synthetic microphone and camera checks passed. Verify device permissions, background restrictions and network transitions. Screen sharing support, restriction messaging and fallback remain unverified. |
 | Arabic input and accessibility | Localized titles, RTL/LTR, keyboard and targeted axe checks do not cover Arabic keyboard composition, virtual keyboard occlusion, screen readers or full WCAG 2.2 AA acceptance. |
 
-**CI hold.** [Foundation attempt 2 on 5b08a87](https://github.com/ahmedbahet/lamma/actions/runs/52120437101/attempts/2) ran after the earlier Actions billing block. Audit, lint, typecheck, unit, prior restore script, integration, health, focused Playwright and shard 1 passed. Shard 2 had 33 passes and one failure. At `tests/e2e/stories.spec.ts:90` the viewer could not find the published story text within 30 seconds. Build skipped. Keep the draft PR unmerged pending exact-head checks.
+**Earlier CI failure.** [Foundation attempt 2 on 5b08a87](https://github.com/ahmedbahet/lamma/actions/runs/52120437101/attempts/2) ran after the earlier Actions billing block. Audit, lint, typecheck, unit, prior restore script, integration, health, focused Playwright and shard 1 passed. Shard 2 had 33 passes and one failure. At `tests/e2e/stories.spec.ts:90` the viewer could not find the published story text within 30 seconds. Build skipped. Keep the draft PR unmerged pending exact-head checks.
+
+### P22.3 Stories investigation and remaining gates
+
+On `4972b33` plus the `tests/e2e/stories.spec.ts` diagnostics, focused ESLint, incremental workspace typecheck and one mobile Edge worker passed (1/1 in 48.8 s). Six prebuilt web routes and 23 scripts were available on loopback. This used cached P21 app builds with unchanged Home and Stories code, disposable services and synthetic accounts. The creator and peer have independent cookies, a new friendship and a fresh story. The Home link matched the published path, the viewer reached that path, the peer GET returned 200 and the original 30-second visibility check passed. Poll, private reply, insights, 404 after expiry, archive and delete passed.
+
+[Foundation on 4972b33](https://github.com/ahmedbahet/lamma/actions/runs/52125189079) passed before these diagnostics, including five focused cases, 36 + 34 browser cases and nine builds. Audit reported two moderate findings. The synthetic database drill measured 1.036879 s RPO and 0.32 s RTO. The original Stories test passed unchanged.
+
+The prior CI click completed but no trace or response status survived. A timeout alone cannot distinguish navigation, API denial, missing text or rendering. On recurrence the test reports route match, GET status codes and a page-error flag without logging session or story content. No product change, retry or relaxed assertion.
+
+**Recovery safeguards on `4972b33`.** Single-worker Vitest ran each gated integration file separately with fresh PostgreSQL, Redis and MinIO fixtures. `tests/integration/privacy-restore.test.ts` passed 1/1 in 36.63 s. Reopening failed closed on wrong lineage. Replay covered pending and completed deletions, old credentials, media, search and cache. `tests/integration/privacy-finance.test.ts` passed 1/1 in 17.17 s. Erasure preserved ledger totals, then mock refund reconciliation and replay left exactly +100, −25 and −75 credits with zero balance and 4900 minor units refunded. Both stacks were removed. These tests do not time an integrated site restore.
+
+**Remaining work by scope**
+- Repository and QA work includes current-head CI, resolving reproducible failures, broader WebKit and Firefox journeys, module and game coverage, localization, accessibility, global block/report enforcement and emergency workflow checks.
+- Device and operational evidence includes real browsers and phones, physical accessibility and media checks, unchanged capacity gates, monitoring response and representative site recovery with independent backups.
+- External launch gates and owners are listed in §39 above, including infrastructure, provider, staffing, security, legal, policy and content approvals. The §38.2 backup row retains its Operations blocker.
 
 ### P22.1 critical acceptance audit
 
