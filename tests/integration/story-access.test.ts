@@ -4,7 +4,13 @@ import { storyRetention, storyDay } from '../../apps/api/src/stories/story-reten
 import { storage } from '../../packages/config/src/storage';
 import { fixture } from './profile-fixture';
 
-it('revokes viewer access and signed requests one second after expiry without a job', async () => {
+it.each(['CUSTOM', 'EVERYONE'] as const)(
+  'revokes %s viewer access and signed requests one second after expiry without a job',
+  checkExpiry,
+  20000,
+);
+
+async function checkExpiry(audience: 'CUSTOM' | 'EVERYONE') {
   const f = await fixture();
   const owner = await f.account();
   const viewer = await f.account();
@@ -17,8 +23,8 @@ it('revokes viewer access and signed requests one second after expiry without a 
       ...keepUntil,
       ownerId: owner.id,
       clientId: randomUUID(),
-      audience: 'CUSTOM',
-      recipients: { create: { userId: viewer.id } },
+      audience,
+      recipients: audience === 'CUSTOM' ? { create: { userId: viewer.id } } : undefined,
       media: { create: { assetId: asset.id } },
     },
   });
@@ -49,4 +55,4 @@ it('revokes viewer access and signed requests one second after expiry without a 
     await f.db.story.delete({ where: { id: story.id } });
     await f.close();
   }
-}, 20000);
+}

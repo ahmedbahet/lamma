@@ -54,6 +54,16 @@ On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-
 - `tests/integration/dating-discovery.test.ts` now also requires 403 with no data for missing assurance, missing consent and suspension, alongside an eligible viewer control. `tests/integration/dating-crushes.test.ts` compared recipient surfaces before and after a one-sided selection. `tests/integration/dating-matches.test.ts` checked one persisted match under concurrent likes. `tests/integration/admin.test.ts` exercised role scopes, approvals, access to assigned records and staff revocation.
 - Additional unchanged evidence from [main CI on 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868), inspected without rerunning those suites here. `tests/e2e/messaging.spec.ts` took the recipient offline and recovered two missed messages in order after cursor 1 in Chromium. `tests/integration/calls.test.ts` denied a blocked call and token, and `tests/integration/dating-communication.test.ts` denied room reentry after blocking. `tests/integration/moderation-review.test.ts` linked the audited decision to enforcement, denied a third-party appeal and persisted one appeal on retry with the case marked APPEALED. Global launch readiness remains a separate §39 review.
 
+**Media, gameplay and financial integrity audit at `73689696e7e4e449857d966d0d6f787eff249d04` plus the story test changes.** Node 24, single-worker Vitest and disposable PostgreSQL, Redis and MinIO passed 3/3 integration cases in 39.14 seconds. `tests/integration/story-access.test.ts` now covers EVERYONE without an explicit recipient as well as CUSTOM. Detail, link issuance and signed reads were denied after expiry while the owner retained archive access. `tests/integration/story-retention.test.ts` kept quarantine and all renditions one millisecond before the February 28 deadline for an August 31 publication and verified removal at the deadline. `apps/api/src/stories/story-retention.test.ts` passed 1/1 for the 24-hour and six-calendar-month calculations. Focused ESLint and incremental workspace typecheck passed. The temporary services were removed.
+
+**Reused evidence.** The following assertions ran in [green main CI at 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868). The application and the listed tests are unchanged. These were reviewed here without repeating those suites.
+
+- Gallery and delivery cover ten accepted concurrent attachments, one conflict, separate primary photo, and revoked private, replaced and deleted image reads.
+- The game module tests below verify trivia views without answer keys, player-specific roles and secret words, and rejection of duplicate and late actions. Runtime and socket tests recover saved state plus the action tail and deliver only authorized personalized snapshots. Matchmaking publishes two copies of the finish event and checks one rated game per player, two history rows and exact ratings.
+- Social room media verifies disconnection, denied rejoin, 401 on old-token validation and failed signaling against local LiveKit. Calls deny tokens before acceptance. The Chromium fixture verifies microphone off → on → off. Camera capture opt-in and revocation still need direct evidence.
+- Store purchases race to one success and one conflict with the expected balance. Replayed finish events produce the expected reward counts and reconciled wallet totals. Mock checkout return parameters leave the order pending without a wallet. Duplicate signed callbacks produce one receipt and one ledger credit.
+- Privacy erasure checks derived database records, storage, cache, search and retention of an unrelated profile. The separate [P21 checkpoint](https://github.com/ahmedbahet/lamma/commit/8953190bfd66ed2b2f35f7c7b292e776b65aafa4) also passed `privacy-finance` and `privacy-restore` on independent disposable databases as recorded below. CI skips these two gated files. No new finance or privacy fixtures were used here.
+
 Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
 
 | Module | §38.2 requirement | Evidence or candidate | Status |
@@ -62,10 +72,10 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Authentication | Wrong sender cannot authenticate a challenge | `challenge` | Passed |
 | Sessions | Revoked sessions lose access | `auth-api` | Passed |
 | Profiles | Users cannot edit another person's profile | `profiles` | Passed |
-| Gallery | Simultaneous uploads cannot exceed 10 photos | `gallery` | Review |
-| Gallery | Deleted/private images cannot be fetched improperly | `gallery` | Review |
-| Stories | Public audience access ends at 24 hours | `story-access` | Review |
-| Stories | Six-month purge removes associated stored media | `story-retention` | Review |
+| Gallery | Simultaneous uploads cannot exceed 10 photos | `gallery` | Passed |
+| Gallery | Deleted/private images cannot be fetched improperly | `gallery`, `delivery` | Passed |
+| Stories | Public audience access ends at 24 hours | `story-access` | Passed |
+| Stories | Six-month purge removes associated stored media | `story-retention` | Passed |
 | Chats | Retry does not duplicate messages | `messaging` | Passed |
 | Chats | Removed members cannot access future messages | `chat-groups` | Passed |
 | Chats | Offline recipients recover missed messages | `messaging`, `tests/e2e/messaging.spec.ts` | Passed |
@@ -74,19 +84,19 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Dating | Ineligible users cannot enter dating discovery | `dating-discovery` | Passed |
 | Crushes | Unreciprocated selections remain private | `dating-crushes` | Passed |
 | Matching | Concurrent likes create exactly one match | `dating-matches` | Passed |
-| Games | Hidden answers and roles are not exposed | `game-sockets`, `p08-payload` | Review |
-| Games | Duplicate or expired actions are rejected | `game-runtime`, `game-sockets` | Review |
-| Games | Disconnect recovery preserves authoritative state | `game-restart`, `game-sockets` | Review |
-| Battles | A result modifies skill rating only once | `battles`, `game-results` | Review |
-| Rooms | Banned participants cannot reuse access tokens | `social-room-media` | Review |
+| Games | Hidden answers and roles are not exposed | `packages/game-modules/egyptian-trivia/__tests__/trivia.test.ts`, `packages/game-modules/secret-impostor/__tests__/impostor.test.ts`, `game-sockets` | Passed |
+| Games | Duplicate or expired actions are rejected | `packages/game-modules/xo/__tests__/xo.test.ts`, `game-sockets` | Passed |
+| Games | Disconnect recovery preserves authoritative state | `game-runtime`, `game-restart`, `game-sockets` | Passed |
+| Battles | A result modifies skill rating only once | `matchmaking` | Passed |
+| Rooms | Banned participants cannot reuse access tokens | `social-room-media` | Passed |
 | Calls | Camera and microphone remain consent-controlled | `calls`, `tests/e2e/live-media.spec.ts` | Review |
-| Wallet | Concurrent purchases cannot overspend balance | `wallet-ledger`, `economy-store` | Review |
-| Rewards | Replayed result events cannot duplicate coins | `rewards-replay` | Review |
-| Payments | Fake checkout redirects cannot grant purchases | `payments` | Review |
-| Payments | Duplicate webhooks remain idempotent | `payments` | Review |
+| Wallet | Concurrent purchases cannot overspend balance | `wallet-ledger`, `economy-store` | Passed |
+| Rewards | Replayed result events cannot duplicate coins | `rewards-replay` | Passed |
+| Payments | Fake checkout redirects cannot grant purchases | `payments` | Passed |
+| Payments | Duplicate webhooks remain idempotent | `payments` | Passed |
 | Admin | Staff cannot exceed assigned permissions | `admin` | Passed |
 | Moderation | Enforcement and appeals remain auditable | `moderation-review` | Passed |
-| Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore` | Review |
+| Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore`, `privacy-finance` | Passed |
 | Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Blocked · Operations must agree recovery time and data loss targets. Restore and PITR passed without target validation. |
 
 **Public launch remains blocked.** The prior planning run reached 434/3,000 authenticated sockets. The warmed smoke still measured 596.61 ms chat p95 against 500 ms and one dropped iteration. Production approvals, staffing, legal and content rights, infrastructure, security review and live monitoring remain open under §§39 and 42. The full launch checklist belongs to P22.5.
