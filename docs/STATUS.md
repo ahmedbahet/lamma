@@ -60,7 +60,7 @@ On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-
 
 - Gallery and delivery cover ten accepted concurrent attachments, one conflict, separate primary photo, and revoked private, replaced and deleted image reads.
 - The game module tests below verify trivia views without answer keys, player-specific roles and secret words, and rejection of duplicate and late actions. Runtime and socket tests recover saved state plus the action tail and deliver only authorized personalized snapshots. Matchmaking publishes two copies of the finish event and checks one rated game per player, two history rows and exact ratings.
-- Social room media verifies disconnection, denied rejoin, 401 on old-token validation and failed signaling against local LiveKit. Calls deny tokens before acceptance. The Chromium fixture verifies microphone off → on → off. Camera capture opt-in and revocation still need direct evidence.
+- Social room media verifies disconnection, denied rejoin, 401 on old-token validation and failed signaling against local LiveKit. Calls deny tokens before acceptance. The Chromium fixture verifies microphone off → on → off. Camera coverage follows below.
 - Store purchases race to one success and one conflict with the expected balance. Replayed finish events produce the expected reward counts and reconciled wallet totals. Mock checkout return parameters leave the order pending without a wallet. Duplicate signed callbacks produce one receipt and one ledger credit.
 - Privacy erasure checks derived database records, storage, cache, search and retention of an unrelated profile. The separate [P21 checkpoint](https://github.com/ahmedbahet/lamma/commit/8953190bfd66ed2b2f35f7c7b292e776b65aafa4) also passed `privacy-finance` and `privacy-restore` on independent disposable databases as recorded below. CI skips these two gated files. No new finance or privacy fixtures were used here.
 
@@ -69,6 +69,10 @@ On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-
 - [First video run on 2aab86b](https://github.com/ahmedbahet/lamma/actions/runs/52102722631) passed four focused cases and failed the camera-on assertion after a denied attempt. Full shards and build did not run. Added an origin-specific grant, explicit browser permission check and separate denial and live-track assertions. Camera acceptance remains open.
 
 - [Second video run on 6443b51](https://github.com/ahmedbahet/lamma/actions/runs/52103963605) passed four focused cases but recorded zero NotAllowedError events on the denied tap. A separate Edge probe using the installed LiveKit client's track creation API with a fake device observed denied permission, one NotAllowedError, one live track after granting permission, then zero after stop. The next browser case selects full headless Chromium and checks the permission and presence of a synthetic input before capture. Only counts and allowlisted error categories are inspected.
+
+**Camera and microphone consent passed** in [Foundation on 10d59d1fc522013706b0abf87c12e8ae785af30b](https://github.com/ahmedbahet/lamma/actions/runs/52105392046), superseding the two earlier failures. Two 390×844 Chromium sessions exercised the actual call UI and private LiveKit fixture using synthetic devices. Both cameras began inactive. The first camera tap with microphone-only permission gave NotAllowedError and no remote video. After permission and an explicit tap the caller had one live track and the peer saw video without capturing locally. Camera off removed the remote video and stopped capture. After re-enabling, a remote hangup stopped capture again. Microphone state synchronized off → on → off. No physical device, recording or external network quality was tested.
+
+Foundation passed lint, types, 334 unit tests, 116 integration tests with two gated skips, nine health checks, five focused browser cases, 57 full browser cases (31 + 26) and nine builds. This leaves 29 verified §38.2 rows and the external recovery target decision.
 
 Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
 
@@ -95,7 +99,7 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Games | Disconnect recovery preserves authoritative state | `game-runtime`, `game-restart`, `game-sockets` | Passed |
 | Battles | A result modifies skill rating only once | `matchmaking` | Passed |
 | Rooms | Banned participants cannot reuse access tokens | `social-room-media` | Passed |
-| Calls | Camera and microphone remain consent-controlled | `calls`, `tests/e2e/live-media.spec.ts` | Review |
+| Calls | Camera and microphone remain consent-controlled | `calls`, `tests/e2e/live-media.spec.ts` | Passed |
 | Wallet | Concurrent purchases cannot overspend balance | `wallet-ledger`, `economy-store` | Passed |
 | Rewards | Replayed result events cannot duplicate coins | `rewards-replay` | Passed |
 | Payments | Fake checkout redirects cannot grant purchases | `payments` | Passed |
