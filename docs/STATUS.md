@@ -88,7 +88,17 @@ Added separate WebKit and Firefox projects for the five `tests/e2e/page-titles.s
 
 [Foundation on cbdf68e](https://github.com/ahmedbahet/lamma/actions/runs/52128747753) failed before this expansion. Chromium could not find the active membership heading within 5 s in `payments.spec.ts:68` after navigating to billing. Shard 2 passed 33 and failed one. Build skipped. Keep the billing assertion unchanged. After the first shard runs, collect remaining shard results even on failure. All failures still block the build.
 
-On `cbdf68e` plus the project changes, local Playwright discovery compared all 70 original cases by project, file and title. All remain exactly once. Three sequential one-worker shards (37 + 38 + 36) partition 111 cases without duplicates. The five-case Chromium smoke selection is unchanged. Four workflow unit tests, focused ESLint and incremental workspace typecheck passed. WebKit and Firefox are absent locally. Discovery counts below require execution in Foundation before crediting passes.
+On `cbdf68e` plus the project changes, local Playwright discovery compared all 70 original cases by project, file and title. All remain exactly once. Three sequential one-worker shards (37 + 38 + 36) partition 111 cases without duplicates. The five-case Chromium smoke selection is unchanged. Four workflow unit tests, focused ESLint and incremental workspace typecheck passed. WebKit and Firefox are absent locally. The run below provides execution evidence.
+
+[Foundation on 2baba75](https://github.com/ahmedbahet/lamma/actions/runs/52131916621) failed. The five focused Chromium cases passed separately. Full shards passed 37/37, 36/38 and 28/36. Matching all ten failed project/file pairs against the enumerated matrix gives 101/111 passed with no browser skips. Build skipped. This evidence covers desktop engines at mobile viewports only.
+
+| Engine | Passed | Failures for browser QA and Engineering |
+| --- | --- | --- |
+| Chromium | 59/59 | None. The previous billing timeout did not recur. |
+| WebKit | 20/26 | Navigation interrupted by another navigation at `competition:46`, `p19-session1:39`, `profile:45`, `social:78` and `stories:124`. Email confirmation at `payments:40` hit the 180 s test limit. |
+| Firefox | 22/26 | `NS_BINDING_ABORTED` at `competition:46`, `payments:73` and `social:101`. Synthetic voice in `messaging:157` remained in the permission state after 15 s instead of recording. |
+
+Locations refer to `tests/e2e/<name>.spec.ts` on that commit. Investigate the competing navigations and permission transition before assigning causes. No assertion or timing limit changed. P22.2 and P22.3 remain open.
 
 - Chromium retains 59 cases. WebKit and Firefox now each select the same 26 cases. Both use touch at 390×844 for the primary page. Firefox lacks Playwright mobile emulation. WebKit retains its dedicated voice project. The Firefox voice fixture keeps synthetic capture, tap, upload, delivery, playback and 1.5× speed checks.
 - Each set includes five bilingual title journeys, five Arabic axe checks, two Notifications cases, three settings/support/privacy/appeal cases, message requests and voice notes, plus one each for auth recovery states, competition, economy, Game Center invitations, mock billing, profile editing, shell preferences, social discovery and Stories.
