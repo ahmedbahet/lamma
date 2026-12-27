@@ -4,6 +4,7 @@ import {
   test,
   chromium,
   expect,
+  type Browser,
   type BrowserContext,
   type Locator,
   type Page,
@@ -101,13 +102,95 @@ test.use({
   navigationTimeout: 35000,
 });
 
+// Observe only synthetic tracks in memory. Never record frames or device identifiers.
+async function observeCamera(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const media = navigator.mediaDevices;
+    const capture = media.getUserMedia.bind(media);
+    const tracks: MediaStreamTrack[] = [];
+    let attempts = 0;
+    media.getUserMedia = async (constraints) => {
+      if (constraints?.video) attempts++;
+      const stream = await capture(constraints);
+      tracks.push(...stream.getVideoTracks());
+      return stream;
+    };
+    Object.assign(window, {
+      cameraProbe: () => ({
+        attempts,
+        live: tracks.filter((track) => track.readyState === 'live').length,
+      }),
+    });
+  });
+}
+
+function cameraState(page: Page) {
+  return page.evaluate(() =>
+    (window as typeof window & { cameraProbe(): { attempts: number; live: number } }).cameraProbe(),
+  );
+}
+
+async function checkCamera(first: Page, second: Page) {
+  const camera = first.getByRole('button', { name: /الكاميرا (مقفولة|شغّالة)/ });
+  const remoteVideo = second.getByTestId('remote-media-person').locator('video');
+  await expect(camera).toHaveAttribute('aria-pressed', 'false');
+  await expect(remoteVideo).toHaveCount(0);
+  for (const page of [first, second]) {
+    expect(await cameraState(page)).toEqual({ attempts: 0, live: 0 });
+  }
+
+  // The context initially grants only microphone permission.
+  await camera.click();
+  await expect(first.locator('.live-media [role="alert"]')).toBeVisible();
+  await expect(camera).toHaveAttribute('aria-pressed', 'false');
+  expect((await cameraState(first)).live).toBe(0);
+  await expect(remoteVideo).toHaveCount(0);
+
+  await first.context().grantPermissions(['microphone', 'camera']);
+  const before = await cameraState(first);
+  expect(before.attempts).toBeGreaterThan(0);
+  expect(before.live).toBe(0);
+  await camera.click();
+  await expect(camera).toHaveAttribute('aria-pressed', 'true');
+  await expect(remoteVideo).toBeVisible({ timeout: 12000 });
+  expect((await cameraState(first)).live).toBe(1);
+  expect(await cameraState(second)).toEqual({ attempts: 0, live: 0 });
+  await camera.click();
+  await expect(camera).toHaveAttribute('aria-pressed', 'false');
+  await expect(remoteVideo).toHaveCount(0);
+  await expect.poll(async () => (await cameraState(first)).live).toBe(0);
+
+  // Leave the camera active for the remote hangup check.
+  await camera.click();
+  await expect(remoteVideo).toBeVisible({ timeout: 12000 });
+  expect((await cameraState(first)).live).toBe(1);
+}
+
 test('two Arabic mobile sessions connect a call, synchronize mic state and end together', async ({
   browser,
 }) => {
+  await exerciseCall(browser, false);
+});
+
+const syntheticVideo = ['--use-fake-device-for-media-stream'];
+test('mobile video capture requires consent and stops on camera off and hangup', async () => {
+  // Fake UI auto-grants camera access even when the context grants only audio.
+  const browser = await chromium.launch({
+    args: syntheticVideo,
+    channel: process.platform === 'win32' ? 'msedge' : undefined,
+  });
+  try {
+    await exerciseCall(browser, true);
+  } finally {
+    await browser.close();
+  }
+});
+
+async function exerciseCall(browser: Browser, video: boolean) {
   test.setTimeout(120000);
   const viewport = { width: 390, height: 844 };
   const remoteBrowser = await chromium.launch({
-    args: syntheticMedia,
+    args: video ? syntheticVideo : syntheticMedia,
     channel: process.platform === 'win32' ? 'msedge' : undefined,
   });
   const [a, b] = await Promise.all([
@@ -116,6 +199,7 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
   ]);
   const users = fixtures();
   try {
+    if (video) await Promise.all([observeCamera(a), observeCamera(b)]);
     const [caller, callee] = await Promise.all([
       users.account(a, 'المتصل التجريبي'),
       users.account(b, 'المستقبل التجريبي'),
@@ -137,7 +221,7 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
     await expect(second.getByRole('link', { name: 'سجل المكالمات' })).toBeVisible({
       timeout: 15000,
     });
-    const start = await commit(first, 'calls', first.getByRole('button', { name: 'مكالمة صوتية' }));
+    const start = await commit(first, 'calls', first.getByRole('button', { name: video ? 'مكالمة فيديو' : 'مكالمة صوتية' }));
     const { id } = (await start.json()).data as { id: string };
     await expect(first).toHaveURL(origin + '/calls/' + id, { timeout: 15000 });
     await expect(first.getByTestId('call-status')).toHaveAttribute('data-state', 'RINGING');
@@ -159,6 +243,7 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
     await expect(first.getByTestId('local-mic-status')).toHaveAttribute('data-mic', 'off');
     await expect(second.getByTestId('local-mic-status')).toHaveAttribute('data-mic', 'off');
     await expect(second.getByTestId('remote-mic-status')).toHaveAttribute('data-mic', 'off');
+    if (video) await checkCamera(first, second);
     await first.getByTestId('media-microphone').click();
     await expect(second.getByTestId('remote-mic-status')).toHaveAttribute('data-mic', 'on', {
       timeout: 12000,
@@ -176,6 +261,10 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
         await expect(page.getByTestId('live-media-state')).toHaveCount(0);
       }),
     );
+    if (video) {
+      await expect.poll(async () => (await cameraState(first)).live).toBe(0);
+      expect(await cameraState(second)).toEqual({ attempts: 0, live: 0 });
+    }
   } finally {
     try {
       await Promise.all([a.close(), remoteBrowser.close()]);
@@ -183,7 +272,7 @@ test('two Arabic mobile sessions connect a call, synchronize mic state and end t
       await users.close();
     }
   }
-});
+}
 
 test('an Arabic mobile room opens from Home, receives a socket message and ends', async ({
   browser,
