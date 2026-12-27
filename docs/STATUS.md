@@ -39,8 +39,14 @@ P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pul
 - [ ] P22.1 Automate every §38.2 row and list coverage here.
 - [ ] P22.2 Run the full suites including mobile Chromium, WebKit and Firefox e2e.
 - [ ] P22.3 Fix security and data loss first, then broken journeys, then UI.
-- [ ] P22.4 Test invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
+- [x] P22.4 Integration test passed for invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
 - [ ] P22.5 Record every §39 launch item as done, blocked with owner, or external.
+
+### P22.4 cross-module journey
+
+On `6227872` plus `tests/integration/acceptance-journey.test.ts`, Node 24 single-worker Vitest passed 1/1 in 55.44 s (12.48 s test body). Focused ESLint and incremental workspace typecheck passed. The fixture ran the Nest HTTP API, two authoritative XO matches with session-checked moves, worker projections and disposable PostgreSQL and Redis. The game clock advanced at phase deadlines. The host was a synthetic account, phone verification was mocked and the worker used a no-op notification transport.
+
+The invited guest submitted a warm-up answer, played a private match, registered and rotated sessions. The original seat and answer belonged to the new user and their history contained the actual match score. That account added the host as a friend, sent a direct message read by the host, opened a duel that the host accessed, won and received a reward tied to its result. The wallet matched the reward. A friends-only story was readable by the host and returned 404 to an outsider. This is an integration journey. It does not verify browser gestures, socket transport, or provider delivery. Local fixtures were removed.
 
 ### P22.2 mobile browser coverage
 
