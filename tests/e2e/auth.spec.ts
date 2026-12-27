@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './stable-navigation';
 import { randomBytes } from 'node:crypto';
 test.use({ baseURL: 'http://localhost:3000' });
 const device = { viewport: { width: 390, height: 844 } };

@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { test, expect, type BrowserContext } from '@playwright/test';
+import { expect, type BrowserContext } from '@playwright/test';
+import { test } from './stable-navigation';
 import { database } from '../../packages/database/src';
 import { storyRetention } from '../../apps/api/src/stories/story-retention';
 

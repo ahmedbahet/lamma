@@ -137,14 +137,18 @@ test.describe('voice notes on mobile', () => {
     const microphone = await page.evaluateHandle(() => {
       const device = {
         requested: false,
+        activated: false,
+        resumed: false,
         async getUserMedia(constraints: MediaStreamConstraints) {
           device.requested = constraints.audio === true && !constraints.video;
+          device.activated = navigator.userActivation?.isActive ?? false;
           const audio = new AudioContext();
           const destination = audio.createMediaStreamDestination();
           const oscillator = audio.createOscillator();
           oscillator.connect(destination);
           oscillator.start();
           await audio.resume();
+          device.resumed = true;
           return destination.stream;
         },
       };
@@ -154,13 +158,17 @@ test.describe('voice notes on mobile', () => {
     await record.tap();
     await expect.poll(() => microphone.evaluate((device) => device.requested)).toBe(true);
     const stop = page.getByRole('button', { name: 'وقّف التسجيل وابعت الرسالة' });
-    await expect(page.locator('[data-voice-state]')).toHaveAttribute(
-      'data-voice-state',
-      'recording',
-      {
+    try {
+      await expect(page.locator('[data-voice-state]')).toHaveAttribute('data-voice-state', 'recording', {
         timeout: 15000,
-      },
-    );
+      });
+    } catch (error) {
+      console.error(
+        'Synthetic capture',
+        await microphone.evaluate(({ activated, resumed }) => ({ activated, resumed })),
+      );
+      throw error;
+    }
     await page.waitForFunction(() => new Promise<void>((resolve) => setTimeout(resolve, 750)));
     await stop.tap();
     const open = page.getByRole('button', { name: 'افتح الرسالة الصوتية' });

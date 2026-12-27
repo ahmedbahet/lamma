@@ -105,6 +105,15 @@ Locations refer to `tests/e2e/<name>.spec.ts` on that commit. Investigate the co
 - Browser QA still owns equivalents for CDP WebAuthn, CPU and bandwidth controls, clipboard permissions, fake call devices and the offline service-worker provenance assertion. Keep Chromium checks until equivalent evidence exists. Platform QA owns install and push compatibility, physical devices, real permission prompts, suspension and background delivery. No real provider or device was exercised here.
 - Reconciled all 30 §38.2 requirements with the evidence matrix. It records 29 passes and the documented Operations blocker for representative full-site recovery. The §39 launch checklist remains blocked independently.
 
+#### P22.3 navigation and delivery investigation
+
+[Foundation on d160e2e](https://github.com/ahmedbahet/lamma/actions/runs/52136754553) passed 99/111 browser tests. Chromium passed 59/59. WebKit passed 19/26 with competing navigations in auth, competition, settings, profile, social and Stories plus a timeout before email confirmation. Firefox passed 21/26 with aborted navigations in economy, payments and social, voice stuck at permission and three durable events instead of four in Notifications.
+
+- Logs showed Fast Refresh full reloads and WebKit returning to the outgoing route during a new navigation. To test this explanation, `stable-navigation.ts` isolates only Next dev's loopback `/_next/hmr` socket on the primary WebKit and Firefox pages in those eight multi-navigation files. The development build preserves mock settings and live Socket.IO routing. No navigation retry or error suppression.
+- The inbox can refresh at socket connect before the worker publishes delivery. The worker skips delivery after read or clear. Require the first two durable events before marking read, retaining the four-event check after the second login.
+- Check native form validity, registration response and onboarding navigation before email confirmation. On voice failure report only user activation and synthetic audio resume booleans. Keep the original tap, media and timing assertions.
+- Local Edge loopback probe passed for HMR isolation, a live Socket.IO path handshake and a nonmatching path. Focused lint, workspace typecheck and discovery of all 111 cases passed. Hosted execution is required for browser outcomes.
+
 ### P22.1 recovery drill (§38.2)
 
 The owner approved a full-site RPO of at most 15 minutes and RTO of at most four hours. Operations still needs to demonstrate both on a representative isolated recovery. The database runbook retains its tighter five-minute and sixty-minute targets.

@@ -1,4 +1,5 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
+import { expect, type BrowserContext } from '@playwright/test';
+import { test } from './stable-navigation';
 import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { grantReward } from '../../apps/api/src/economy/rewards.repository';

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './stable-navigation';
 import { database } from '../../packages/database/src';
 import { digest } from '../../apps/api/src/auth/challenge.service';
 import { settingsCopy, supportCopy } from '../../packages/localization/src';

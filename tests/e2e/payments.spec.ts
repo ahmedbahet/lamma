@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './stable-navigation';
 import { load, paymentCopy } from '../../packages/localization/src';
 
 test.use({ baseURL: 'http://localhost:3000' });
@@ -22,6 +23,7 @@ test('Arabic mobile mock checkout, Plus billing and refunded benefits', async ({
   await button('كمّل بواتساب').click();
   await button('محاكاة إرسال الرسالة').click();
   await button('كمّل').click();
+  await expect(field('phone')).toBeVisible();
   await expect(field('phone')).not.toBeEditable();
   for (const [name, value] of Object.entries({
     privateName: 'اسم تجريبي',
@@ -36,7 +38,19 @@ test('Arabic mobile mock checkout, Plus billing and refunded benefits', async ({
   }
   await field('terms').check();
   await field('privacy').check();
-  await button('إنشاء حساب').click();
+  // Separate native validation and account creation from the email challenge.
+  expect(await field('privacy').evaluate((input: HTMLInputElement) => input.form?.checkValidity())).toBe(true);
+  const [registered] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/auth/register',
+    ),
+    button('إنشاء حساب').click(),
+  ]);
+  expect(registered.status()).toBeGreaterThanOrEqual(200);
+  expect(registered.status()).toBeLessThan(300);
+  await page.waitForURL('**/onboarding');
   await button('تأكيد الإيميل').click();
   await button('تأكيد برسالة تجريبية').click();
   await expect(page.getByText('تم تأكيد الإيميل')).toBeVisible();
