@@ -57,7 +57,7 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test:integration
       - run: pnpm test:health
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm exec playwright install --with-deps chromium webkit firefox
       - run: pnpm exec playwright test tests/e2e/live-media.spec.ts tests/e2e/social.spec.ts tests/e2e/competition.spec.ts
       # Restart the development servers between shards before Next reaches its heap limit.
       - run: pnpm test:e2e

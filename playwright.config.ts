@@ -23,6 +23,17 @@ export default defineConfig({
       testMatch: '**/messaging.spec.ts',
       grep: /voice notes on mobile/,
     },
+    {
+      name: 'webkit-mobile',
+      use: { browserName: 'webkit', isMobile: true, hasTouch: true },
+      testMatch: '**/page-titles.spec.ts',
+    },
+    {
+      name: 'firefox-mobile',
+      // Firefox supports a touch viewport but not Playwright's isMobile emulation.
+      use: { browserName: 'firefox', hasTouch: true },
+      testMatch: '**/page-titles.spec.ts',
+    },
   ],
   webServer: [
     {

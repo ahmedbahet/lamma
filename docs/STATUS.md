@@ -42,6 +42,10 @@ P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pul
 - [ ] P22.4 Test invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
 - [ ] P22.5 Record every §39 launch item as done, blocked with owner, or external.
 
+### P22.2 mobile browser coverage
+
+Added separate WebKit and Firefox projects for the five `tests/e2e/page-titles.spec.ts` journeys. Both use 390×844 touch viewports. WebKit also uses mobile emulation. Firefox does not support Playwright's isMobile setting. Foundation installs the pinned Playwright Firefox browser in CI. The existing Chromium and WebKit voice projects remain. Local enumeration verified 67 cases exactly once across two sequential shards (34 + 33), including five per new project. CI unit tests passed 4/4, ESLint and incremental workspace typecheck passed. Execution of these ten cases awaits CI. The remaining browser matrix, including Chromium-specific network controls and synthetic media launch paths, is still open.
+
 ### P22.1 critical acceptance audit
 
 [Main CI at 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868) passed 334 unit tests, 114 integration tests with two database-gated skips, 56 browser cases and nine builds. The browser configuration covered Chromium and a WebKit voice journey. Full mobile WebKit and Firefox remain open.
