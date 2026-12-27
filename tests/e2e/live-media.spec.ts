@@ -110,10 +110,16 @@ async function observeCamera(context: BrowserContext) {
     const tracks: MediaStreamTrack[] = [];
     let attempts = 0;
     let denied = 0;
+    let failure = 'none';
     media.getUserMedia = async (constraints) => {
       if (constraints?.video) attempts++;
       const stream = await capture(constraints).catch((error: unknown) => {
-        if (constraints?.video && error instanceof DOMException && error.name === 'NotAllowedError') {
+        if (constraints?.video) {
+          failure = error instanceof DOMException &&
+            ['NotFoundError', 'NotAllowedError', 'NotReadableError', 'OverconstrainedError'].includes(error.name)
+            ? error.name : 'other';
+        }
+        if (constraints?.video && failure === 'NotAllowedError') {
           denied++;
         }
         throw error;
@@ -125,6 +131,7 @@ async function observeCamera(context: BrowserContext) {
       cameraProbe: () => ({
         attempts,
         denied,
+        failure,
         live: tracks.filter((track) => track.readyState === 'live').length,
       }),
     });
@@ -133,7 +140,7 @@ async function observeCamera(context: BrowserContext) {
 
 function cameraState(page: Page) {
   return page.evaluate(() =>
-    (window as typeof window & { cameraProbe(): { attempts: number; denied: number; live: number } }).cameraProbe(),
+    (window as typeof window & { cameraProbe(): { attempts: number; denied: number; failure: string; live: number } }).cameraProbe(),
   );
 }
 
@@ -143,17 +150,23 @@ async function checkCamera(first: Page, second: Page) {
   await expect(camera).toHaveAttribute('aria-pressed', 'false');
   await expect(remoteVideo).toHaveCount(0);
   for (const page of [first, second]) {
-    expect(await cameraState(page)).toEqual({ attempts: 0, denied: 0, live: 0 });
+    expect(await cameraState(page)).toEqual({ attempts: 0, denied: 0, failure: 'none', live: 0 });
   }
 
   // The context initially grants only microphone permission.
+  expect(await first.evaluate(async () => ({
+    camera: (await navigator.permissions.query({ name: 'camera' as PermissionName })).state,
+    input: (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === 'videoinput'),
+  }))).toEqual({ camera: 'denied', input: true });
   await camera.click();
   await expect(first.locator('.live-media [role="alert"]')).toBeVisible();
   await expect(camera).toHaveAttribute('aria-pressed', 'false');
   expect((await cameraState(first)).live).toBe(0);
   await expect(remoteVideo).toHaveCount(0);
 
-  expect((await cameraState(first)).denied).toBeGreaterThan(0);
+  expect(await cameraState(first)).toMatchObject({
+    attempts: 1, denied: 1, failure: 'NotAllowedError', live: 0,
+  });
   await first.context().grantPermissions(['microphone', 'camera'], { origin });
   await expect.poll(() => first.evaluate(async () =>
     (await navigator.permissions.query({ name: 'camera' as PermissionName })).state,
@@ -170,7 +183,7 @@ async function checkCamera(first: Page, second: Page) {
   await expect(camera).toHaveAttribute('aria-pressed', 'true');
   await expect(remoteVideo).toBeVisible({ timeout: 12000 });
   expect((await cameraState(first)).live).toBe(1);
-  expect(await cameraState(second)).toEqual({ attempts: 0, denied: 0, live: 0 });
+  expect(await cameraState(second)).toEqual({ attempts: 0, denied: 0, failure: 'none', live: 0 });
   await camera.click();
   await expect(camera).toHaveAttribute('aria-pressed', 'false');
   await expect(remoteVideo).toHaveCount(0);
@@ -193,7 +206,7 @@ test('mobile video capture requires consent and stops on camera off and hangup',
   // Fake UI auto-grants camera access even when the context grants only audio.
   const browser = await chromium.launch({
     args: syntheticVideo,
-    channel: process.platform === 'win32' ? 'msedge' : undefined,
+    channel: process.platform === 'win32' ? 'msedge' : 'chromium',
   });
   try {
     await exerciseCall(browser, true);
@@ -207,7 +220,7 @@ async function exerciseCall(browser: Browser, video: boolean) {
   const viewport = { width: 390, height: 844 };
   const remoteBrowser = await chromium.launch({
     args: video ? syntheticVideo : syntheticMedia,
-    channel: process.platform === 'win32' ? 'msedge' : undefined,
+    channel: process.platform === 'win32' ? 'msedge' : video ? 'chromium' : undefined,
   });
   const [a, b] = await Promise.all([
     browser.newContext({ viewport, permissions: ['microphone'] }),
@@ -279,7 +292,7 @@ async function exerciseCall(browser: Browser, video: boolean) {
     );
     if (video) {
       await expect.poll(async () => (await cameraState(first)).live).toBe(0);
-      expect(await cameraState(second)).toEqual({ attempts: 0, denied: 0, live: 0 });
+      expect(await cameraState(second)).toEqual({ attempts: 0, denied: 0, failure: 'none', live: 0 });
     }
   } finally {
     try {

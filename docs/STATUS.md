@@ -68,6 +68,8 @@ On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-
 
 - [First video run on 2aab86b](https://github.com/ahmedbahet/lamma/actions/runs/52102722631) passed four focused cases and failed the camera-on assertion after a denied attempt. Full shards and build did not run. Added an origin-specific grant, explicit browser permission check and separate denial and live-track assertions. Camera acceptance remains open.
 
+- [Second video run on 6443b51](https://github.com/ahmedbahet/lamma/actions/runs/52103963605) passed four focused cases but recorded zero NotAllowedError events on the denied tap. A separate Edge probe using the installed LiveKit client's track creation API with a fake device observed denied permission, one NotAllowedError, one live track after granting permission, then zero after stop. The next browser case selects full headless Chromium and checks the permission and presence of a synthetic input before capture. Only counts and allowlisted error categories are inspected.
+
 Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
 
 | Module | §38.2 requirement | Evidence or candidate | Status |
