@@ -1,16 +1,12 @@
-import { test as base, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-// Next dev can reload the outgoing document when a new route compiles. Keep
-// that developer channel local to the fixture. Socket.IO stays on the wire.
-export async function isolateFastRefresh(page: Page) {
-  await page.routeWebSocket(/^ws:\/\/(?:localhost|127\.0\.0\.1):3000\/_next\/hmr(?:\?|$)/, () => {
-    // An open socket without a server connection prevents reconnect loops.
-  });
+// A cold Next dev route can trigger Fast Refresh in the outgoing document,
+// interrupting a direct visit in WebKit and Firefox. Unload that document
+// first, keeping the same page, cookies, storage and native sockets.
+export async function visit(page: Page, ...args: Parameters<Page['goto']>) {
+  const engine = page.context().browser()?.browserType().name();
+  if ((engine === 'webkit' || engine === 'firefox') && page.url() !== 'about:blank') {
+    await page.goto('about:blank', { waitUntil: 'commit' });
+  }
+  return page.goto(...args);
 }
-
-export const test = base.extend({
-  page: async ({ page, browserName }, use) => {
-    if (browserName === 'webkit' || browserName === 'firefox') await isolateFastRefresh(page);
-    await use(page);
-  },
-});

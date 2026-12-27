@@ -1,5 +1,5 @@
-import { expect } from '@playwright/test';
-import { test } from './stable-navigation';
+import { test, expect } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { database } from '../../packages/database/src';
@@ -76,16 +76,16 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     await expect(peerCard).toBeVisible({ timeout: 30000 });
     await peerCard.getByRole('button', { name: 'طلب صداقة' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'تم الحفظ' })).toBeVisible();
-    await page.goto('http://localhost:3000/people');
+    await visit(page, 'http://localhost:3000/people');
     await expect(page.getByRole('heading', { name: 'اكتشف' })).toBeVisible({ timeout: 30000 });
-    await page.goto('http://localhost:3000/communities/create');
+    await visit(page, 'http://localhost:3000/communities/create');
     await page.getByLabel('الاسم', { exact: true }).fill('نادي تجريبي');
     await page.getByLabel('الوصف').fill('أهلاً');
     await page.getByRole('button', { name: 'إنشاء مجتمع', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'تم الحفظ' })).toBeVisible({
       timeout: 30000,
     });
-    await page.goto('http://localhost:3000/search');
+    await visit(page, 'http://localhost:3000/search');
     await page.getByRole('textbox', { name: 'البحث', exact: true }).fill('نادي تجريبي');
     await page.getByRole('button', { name: 'البحث', exact: true }).click();
     await expect(page.getByRole('link', { name: 'نادي تجريبي' })).toBeVisible({ timeout: 30000 });
@@ -99,14 +99,14 @@ test('Arabic mobile discovery, community creation and search', async ({ page, co
     await context.addCookies([
       { name: 'lamma', value: peerToken, url: 'http://localhost:3000', httpOnly: true },
     ]);
-    await page.goto('http://localhost:3000/friends/requests');
+    await visit(page, 'http://localhost:3000/friends/requests');
     const requestCard = page.locator('section.card').filter({ hasText: 'نور تجريبي' });
     await expect(requestCard).toBeVisible({ timeout: 30000 });
     await requestCard.getByRole('button', { name: 'قبول', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'تم الحفظ' })).toBeVisible({
       timeout: 30000,
     });
-    await page.goto('http://localhost:3000/friends');
+    await visit(page, 'http://localhost:3000/friends');
     await expect(page.getByText('نور تجريبي')).toBeVisible({ timeout: 30000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

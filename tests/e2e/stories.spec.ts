@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { expect, type BrowserContext } from '@playwright/test';
-import { test } from './stable-navigation';
+import { test, expect, type BrowserContext } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { database } from '../../packages/database/src';
 import { storyRetention } from '../../apps/api/src/stories/story-retention';
 
@@ -66,7 +66,7 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
       'true',
       { timeout: 30000 },
     );
-    await page.goto(base + '/home');
+    await visit(page, base + '/home');
     await page.getByRole('link', { name: 'إضافة حالة' }).click();
     await page.getByLabel('نص الحالة').fill('حالة تجريبية');
     await page.getByLabel('ملصق', { exact: true }).selectOption('drawing');
@@ -122,7 +122,7 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     await viewer.getByLabel('رد خاص').fill('رد تجريبي خاص');
     await viewer.getByRole('button', { name: 'ابعت الرد' }).click();
     await expect(viewer.getByRole('link', { name: 'افتح المحادثة' })).toBeVisible();
-    await page.goto(base + '/stories/' + storyId + '/insights');
+    await visit(page, base + '/stories/' + storyId + '/insights');
     await expect(page.getByText('صديق تجريبي', { exact: true })).toBeVisible({ timeout: 30000 });
     await db.story.update({
       where: { id: storyId },
@@ -138,7 +138,7 @@ test('Arabic mobile story publishing, poll, private reply, insights and archive'
     await expect(viewer.getByRole('dialog').getByRole('alert')).toContainText('الحالة مش متاحة.', {
       timeout: 30000,
     });
-    await page.goto(base + '/stories/archive');
+    await visit(page, base + '/stories/archive');
     await expect(page.getByText('حالة تجريبية', { exact: true })).toBeVisible({ timeout: 30000 });
     await page.getByRole('button', { name: 'احذف الحالة' }).click();
     await expect(page.getByText('الحالة اتحذفت')).toBeVisible();

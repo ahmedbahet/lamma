@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { expect } from '@playwright/test';
-import { test } from './stable-navigation';
+import { test, expect } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { load, paymentCopy } from '../../packages/localization/src';
 
 test.use({ baseURL: 'http://localhost:3000' });
@@ -55,13 +55,13 @@ test('Arabic mobile mock checkout, Plus billing and refunded benefits', async ({
   await button('تأكيد برسالة تجريبية').click();
   await expect(page.getByText('تم تأكيد الإيميل')).toBeVisible();
 
-  await page.goto('/checkout');
+  await visit(page, '/checkout');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await button(c.continue).click();
   await page.waitForURL('**/checkout?mockOrder=*');
   const creditOrder = new URL(page.url()).searchParams.get('mockOrder');
   expect(creditOrder).toBeTruthy();
-  await page.goto('/orders?order=' + creditOrder + '&success=true');
+  await visit(page, '/orders?order=' + creditOrder + '&success=true');
   await expect(page.getByRole('status').filter({ hasText: c.states.PENDING })).toBeVisible();
   await link(c.continue).click();
   await button(c.pay).click();
@@ -84,10 +84,10 @@ test('Arabic mobile mock checkout, Plus billing and refunded benefits', async ({
   await expect(page.getByText(c.renewalStopped)).toBeVisible();
   await button(c.applyAppearance).click();
   await expect(button(c.hideAppearance)).toBeVisible();
-  await page.goto('/profile/me');
+  await visit(page, '/profile/me');
   await expect(page.locator('.cosmetic-theme-plus')).toBeVisible();
 
-  await page.goto('/orders?order=' + plusOrder);
+  await visit(page, '/orders?order=' + plusOrder);
   await button(c.refund).click();
   await expect(page.getByRole('status').filter({ hasText: c.states.REFUNDED })).toBeVisible();
   await link(c.title.billing).click();

@@ -114,6 +114,10 @@ Locations refer to `tests/e2e/<name>.spec.ts` on that commit. Investigate the co
 - Check native form validity, registration response and onboarding navigation before email confirmation. On voice failure report only user activation and synthetic audio resume booleans. Keep the original tap, media and timing assertions.
 - Local Edge loopback probe passed for HMR isolation, a live Socket.IO path handshake and a nonmatching path. Focused lint, workspace typecheck and discovery of all 111 cases passed. Hosted execution is required for browser outcomes.
 
+[Foundation on 21fe002](https://github.com/ahmedbahet/lamma/actions/runs/52156817222) passed 94/111. Chromium passed 59/59, WebKit 18/26 and Firefox 17/26. Both Notifications cases passed on all engines. Isolating HMR prevented normal interaction in all eight selected files in both non-Chromium engines. The billing journey failed before registration, so this run could not diagnose email confirmation. Firefox reported an active gesture and a synthetic AudioContext that had not resumed when recording timed out.
+
+Removed all socket interception. For direct visits between documents, unload the old page before compiling the next route in WebKit and Firefox. Keep native sockets, the same browsing context, actual link clicks and reloads. Four local navigation-order probes checked option forwarding and rejection propagation. CI unit tests passed 4/4, focused lint and typecheck passed, and all 111 cases remain. The third hosted shard uses a private Unix socket and a synthetic null sink. PulseAudio and its utilities are installed only on the ephemeral runner if missing so headless Web Audio has an output clock without hardware. No microphone grants or autoplay policy changes.
+
 ### P22.1 recovery drill (§38.2)
 
 The owner approved a full-site RPO of at most 15 minutes and RTO of at most four hours. Operations still needs to demonstrate both on a representative isolated recovery. The database runbook retains its tighter five-minute and sixty-minute targets.

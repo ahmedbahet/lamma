@@ -1,5 +1,5 @@
-import { expect, type BrowserContext } from '@playwright/test';
-import { test } from './stable-navigation';
+import { test, expect, type BrowserContext } from '@playwright/test';
+import { visit } from './stable-navigation';
 import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { grantReward } from '../../apps/api/src/economy/rewards.repository';
@@ -107,10 +107,10 @@ test('Arabic mobile economy shows live coins, claims a mission, equips a purchas
     await clickWrite(c.buy + ' ' + c.products.nile_frame.name, 'economy/purchases');
     await page.getByRole('link', { name: c.titles.inventory }).click();
     await clickWrite(c.equip, 'economy/inventory/equip');
-    await page.goto('/profile/me');
+    await visit(page, '/profile/me');
     await expect(page.locator('.cosmetic-frame-nile')).toBeVisible({ timeout: 25000 });
 
-    await page.goto('/chats/' + chat.id);
+    await visit(page, '/chats/' + chat.id);
     await page.getByRole('button', { name: c.chooseGift }).click();
     await clickWrite(
       c.sendGift + ' ' + c.products.hibiscus_badge.name,
@@ -122,7 +122,7 @@ test('Arabic mobile economy shows live coins, claims a mission, equips a purchas
     await expect(
       receivingPage.getByText(c.products.hibiscus_badge.name, { exact: true }),
     ).toBeVisible();
-    await receivingPage.goto(base + '/inventory');
+    await visit(receivingPage, base + '/inventory');
     await expect(
       receivingPage.getByRole('heading', { name: c.products.hibiscus_badge.name }),
     ).toBeVisible();
