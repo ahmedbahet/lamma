@@ -118,6 +118,10 @@ Locations refer to `tests/e2e/<name>.spec.ts` on that commit. Investigate the co
 
 Removed all socket interception. For direct visits between documents, unload the old page before compiling the next route in WebKit and Firefox. Keep native sockets, the same browsing context, actual link clicks and reloads. Four local navigation-order probes checked option forwarding and rejection propagation. CI unit tests passed 4/4, focused lint and typecheck passed, and all 111 cases remain. The third hosted shard uses a private Unix socket and a synthetic null sink. PulseAudio and its utilities are installed only on the ephemeral runner if missing so headless Web Audio has an output clock without hardware. No microphone grants or autoplay policy changes.
 
+[Foundation on ceb8b8f](https://github.com/ahmedbahet/lamma/actions/runs/52163300017) passed 110/111 (37/37, 38/38, 35/36) and five focused Chromium cases. Chromium passed 59/59, Firefox 26/26 including voice, WebKit 25/26. No direct-visit interruption recurred. Build skipped. The synthetic voice pass is evidence for the null sink fixture only.
+
+The sole failure was WebKit billing. Form validity and the registration HTTP 2xx checks passed. During the wait for the app redirect to `/onboarding`, the trace reported two navigations to `/register` before the 180 s test timeout. The shard logged a Fast Refresh reload. No email confirmation action had run. Use the isolated WebKit request fixture to compile `/onboarding` before the registration document exists. Require HTTP 200 without redirection. Keep the same browser, app-driven redirect, email confirmation, payment and refund assertions and overall time limit. Focused lint and types passed. All three billing cases were discovered.
+
 ### P22.1 recovery drill (§38.2)
 
 The owner approved a full-site RPO of at most 15 minutes and RTO of at most four hours. Operations still needs to demonstrate both on a representative isolated recovery. The database runbook retains its tighter five-minute and sixty-minute targets.

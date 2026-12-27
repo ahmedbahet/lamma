@@ -8,6 +8,8 @@ test.use({ baseURL: 'http://localhost:3000' });
 test('Arabic mobile mock checkout, Plus billing and refunded benefits', async ({
   page,
   context,
+  browserName,
+  request,
 }) => {
   test.setTimeout(180_000);
   const c = paymentCopy['ar-EG'];
@@ -18,6 +20,12 @@ test('Arabic mobile mock checkout, Plus billing and refunded benefits', async ({
   const phone = '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
   const password = randomBytes(18).toString('hex');
 
+  if (browserName === 'webkit') {
+    // Compile the hard redirect destination before the registration document exists.
+    // Playwright's request fixture has its own cookie jar. Only the app can navigate the page.
+    const onboarding = await request.get('/onboarding', { maxRedirects: 0 });
+    expect(onboarding.status()).toBe(200);
+  }
   await page.goto('/welcome');
   await field('phone').fill(phone);
   await button('كمّل بواتساب').click();
