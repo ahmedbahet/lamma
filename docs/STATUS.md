@@ -42,6 +42,49 @@ P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pul
 - [ ] P22.4 Test invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
 - [ ] P22.5 Record every §39 launch item as done, blocked with owner, or external.
 
+### P22.1 critical acceptance audit
+
+[Main CI at 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868) passed 334 unit tests, 114 integration tests with two database-gated skips, 56 browser cases and nine builds. The browser configuration covered Chromium and a WebKit voice journey. Full mobile WebKit and Firefox remain open.
+
+On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-worker Vitest passed 4/4 tests across `challenge`, `auth-api` and `profiles` using disposable PostgreSQL 17, Redis, mock providers and loopback HTTP. Verified challenge expiry, replay and sender binding, denied access after session revocation, and authenticated self-edit versus rejected cross-account writes. The owner row remained unchanged. Focused ESLint and workspace typecheck passed.
+
+Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
+
+| Module | §38.2 requirement | Evidence or candidate | Status |
+| --- | --- | --- | --- |
+| Authentication | Expired and replayed codes rejected | `challenge` | Passed |
+| Authentication | Wrong sender cannot authenticate a challenge | `challenge` | Passed |
+| Sessions | Revoked sessions lose access | `auth-api` | Passed |
+| Profiles | Users cannot edit another person's profile | `profiles` | Passed |
+| Gallery | Simultaneous uploads cannot exceed 10 photos | `gallery` | Review |
+| Gallery | Deleted/private images cannot be fetched improperly | `gallery` | Review |
+| Stories | Public audience access ends at 24 hours | `story-access` | Review |
+| Stories | Six-month purge removes associated stored media | `story-retention` | Review |
+| Chats | Retry does not duplicate messages | `messaging` | Review |
+| Chats | Removed members cannot access future messages | `chat-groups` | Review |
+| Chats | Offline recipients recover missed messages | `messaging`, `delivery` | Review |
+| Friendships | Duplicate relationships cannot be created | `friendships` | Review |
+| Blocking | Blocked users cannot initiate prohibited contact | `friendships`, `chat-groups`, `calls` | Review |
+| Dating | Ineligible users cannot enter dating discovery | `dating-discovery` | Review |
+| Crushes | Unreciprocated selections remain private | `dating-crushes` | Review |
+| Matching | Concurrent likes create exactly one match | `dating-matches` | Review |
+| Games | Hidden answers and roles are not exposed | `game-sockets`, `p08-payload` | Review |
+| Games | Duplicate or expired actions are rejected | `game-runtime`, `game-sockets` | Review |
+| Games | Disconnect recovery preserves authoritative state | `game-restart`, `game-sockets` | Review |
+| Battles | A result modifies skill rating only once | `battles`, `game-results` | Review |
+| Rooms | Banned participants cannot reuse access tokens | `social-room-media` | Review |
+| Calls | Camera and microphone remain consent-controlled | `calls`, `tests/e2e/live-media.spec.ts` | Review |
+| Wallet | Concurrent purchases cannot overspend balance | `wallet-ledger`, `economy-store` | Review |
+| Rewards | Replayed result events cannot duplicate coins | `rewards-replay` | Review |
+| Payments | Fake checkout redirects cannot grant purchases | `payments` | Review |
+| Payments | Duplicate webhooks remain idempotent | `payments` | Review |
+| Admin | Staff cannot exceed assigned permissions | `admin` | Review |
+| Moderation | Enforcement and appeals remain auditable | `moderation-review` | Review |
+| Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore` | Review |
+| Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Blocked · Operations must agree recovery time and data loss targets. Restore and PITR passed without target validation. |
+
+**Public launch remains blocked.** The prior planning run reached 434/3,000 authenticated sockets. The warmed smoke still measured 596.61 ms chat p95 against 500 ms and one dropped iteration. Production approvals, staffing, legal and content rights, infrastructure, security review and live monitoring remain open under §§39 and 42. The full launch checklist belongs to P22.5.
+
 ## P21 completed steps
 
 P21 — DONE_WITH_ISSUES. P20 merged in #22 at 62ab4ab. Verification used isolated synthetic data locally and in private CI. No live deployment or provider changes. The acceptance summary below supersedes interim checkpoint statuses.
