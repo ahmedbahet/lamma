@@ -18,10 +18,27 @@ it('limits CI to pull requests and main pushes and runs every required check', (
   }
 });
 
+it('runs both browser shards sequentially before the build', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll('\r', '');
+  const shards = [...workflow.matchAll(/- run: pnpm test:e2e\n +env:\n +LAMMA_E2E_SHARD: '(\d+)'/g)];
+  expect(shards.map((match) => match[1])).toEqual(['1', '2']);
+  expect(workflow.indexOf('run: pnpm build')).toBeGreaterThan(workflow.lastIndexOf('run: pnpm test:e2e'));
+});
+
 it('installs the pinned package manager before resolving workspace dependencies', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   expect(workflow).toContain('package-manager-cache: false');
   expect(workflow).toMatch(
     /npm install --global .*packageManager[\s\S]+pnpm install --frozen-lockfile/,
   );
+});
+
+it('gates private promotion on the exact main revision and staging checks', () => {
+  const workflow = readFileSync('.github/workflows/release.yml', 'utf8').replaceAll('\r', '');
+  expect(workflow).toContain('on:\n  workflow_dispatch:\n');
+  expect(workflow).toContain('branch=main&event=push&head_sha=$GITHUB_SHA');
+  expect(workflow).toContain('test "$result" = success');
+  expect(workflow).toMatch(/package:[\s\S]+needs: verify/);
+  expect(workflow).toMatch(/staging:[\s\S]+needs: package[\s\S]+playwright test/);
+  expect(workflow).toMatch(/production:\n {4}needs: \[package, staging\][\s\S]+environment: production/);
 });

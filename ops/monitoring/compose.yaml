@@ -1,0 +1,87 @@
+name: lamma-monitoring
+services:
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.136.0
+    environment:
+      TRACE_STORE: ${TRACE_STORE:?private trace backend required}
+    volumes:
+      - ./collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks: [default, telemetry]
+  availability:
+    image: node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+    command: ['node', '/opt/availability.mjs', '--private']
+    volumes:
+      - ./availability.mjs:/opt/availability.mjs:ro
+    networks: [default, telemetry]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    # Private DB address only. Use a dedicated monitoring login with no application table grants.
+    command:
+      - --web.listen-address=:9187
+      - --datasource.uri-file=/run/secrets/pg_metrics_uri
+      - --datasource.user-file=/run/secrets/pg_metrics_user
+      - --datasource.pass-file=/run/secrets/pg_metrics_password
+    secrets: [pg_metrics_uri, pg_metrics_user, pg_metrics_password]
+    networks: [default, telemetry]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    # Container-visible metrics only. No host root mount, host PID or host network.
+    command:
+      - --web.listen-address=:9100
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.netdev
+    networks: [default]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  prometheus:
+    image: prom/prometheus:v3.6.0
+    networks: [default, storage_metrics]
+    secrets: [minio_metrics_token, minio_metrics_ca]
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+    secrets: [grafana]
+    volumes:
+      - ./dashboards.yaml:/etc/grafana/provisioning/dashboards/lamma.yaml:ro
+      - ./datasources.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro
+      - ./dashboards:/etc/grafana/lamma:ro
+      - grafana:/var/lib/grafana
+volumes:
+  metrics:
+  grafana:
+networks:
+  storage_metrics:
+    external: true
+    name: ${MINIO_METRICS_NETWORK:?dedicated private MinIO metrics network required}
+  telemetry:
+    external: true
+    name: ${TELEMETRY_NETWORK:?environment-specific private network required}
+secrets:
+  minio_metrics_token:
+    file: ${MINIO_METRICS_TOKEN_FILE:?metrics-only bearer token file required}
+  minio_metrics_ca:
+    file: ${MINIO_METRICS_CA_FILE:?MinIO server CA file required}
+  pg_metrics_uri:
+    file: ${PG_METRICS_URI_FILE:?private database URI file required}
+  pg_metrics_user:
+    file: ${PG_METRICS_USER_FILE:?monitoring login file required}
+  pg_metrics_password:
+    file: ${PG_METRICS_PASSWORD_FILE:?monitoring password file required}
+  grafana:
+    file: ${GRAFANA_PASSWORD_FILE:?mounted credential required}

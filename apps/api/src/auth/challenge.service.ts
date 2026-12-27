@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Incoming } from '@lamma/auth-gateway';
 import { ChallengeRepository } from './challenge.repository';
@@ -10,5 +11,9 @@ export class ChallengeService {
     const row = await this.repository.issue(sessionId, purpose, phone, digest(code));
     return { ...row, code };
   }
-  accept = (message: Incoming) => this.repository.receive(message, digest(message.code));
+  accept = async (message: Incoming) => {
+    const accepted = await this.repository.receive(message, digest(message.code));
+    channel('lamma.business').publish(accepted ? 'verification_accepted' : 'verification_rejected');
+    return accepted;
+  };
 }

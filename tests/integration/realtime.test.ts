@@ -51,7 +51,8 @@ it('denies forged sessions and origins, ignores guessed rooms and disconnects on
   }
 }, 15000);
 
-import { randomUUIDv7 } from 'node:crypto';
+import { createHash, randomBytes, randomUUIDv7 } from 'node:crypto';
+import { matchFixture } from './game-fixture';
 import { chatTyping, events, type DurableEvent } from '../../packages/event-contracts/src';
 import { publishStream, startStream } from '../../apps/worker/src/stream';
 it('retires notifications addressed to a deleted account before publishing later alerts', async () => {
@@ -250,3 +251,84 @@ it('shares public presence once across tabs and filters private fields and both 
     await f.close();
   }
 }, 25000);
+
+function connected(socket: ReturnType<typeof connect>) {
+  return new Promise<void>((resolve, reject) => {
+    socket.once('connect', resolve);
+    socket.once('connect_error', reject);
+  });
+}
+
+async function expectDenied(url: string, cookie: string) {
+  const socket = connect(url, cookie);
+  try {
+    await expect(connected(socket)).rejects.toThrow('DENIED');
+  } finally {
+    socket.close();
+  }
+}
+
+it('disconnects restricted, expired and rebound sessions while leaving other users online', async () => {
+  const f = await gatewayFixture();
+  const sockets: ReturnType<typeof connect>[] = [];
+  try {
+    const [restricted, expired, rebound, valid] = await Promise.all([
+      f.account(), f.account(), f.account(), f.account(),
+    ]);
+    for (const account of [restricted, expired, rebound, valid]) sockets.push(connect(f.url, account.cookie));
+    await Promise.all(sockets.map(connected));
+    const removed = sockets.slice(0, 3).map(s => new Promise<void>(resolve => {
+      s.once('disconnect', () => resolve());
+    }));
+    await f.db.$transaction([
+      f.db.user.update({ where: { id: restricted.id },
+        data: { state: 'RESTRICTED', restrictedFeatures: ['realtime'] } }),
+      f.db.session.updateMany({ where: { userId: expired.id }, data: {
+        createdAt: new Date(Date.now() - 60000), expiresAt: new Date(Date.now() - 1000),
+      } }),
+      f.db.session.updateMany({ where: { userId: rebound.id }, data: { userId: valid.id } }),
+    ]);
+    const start = Date.now();
+    await Promise.all(removed);
+    expect(Date.now() - start).toBeLessThan(5000);
+    expect(sockets[3]!.connected).toBe(true);
+    await expectDenied(f.url, restricted.cookie);
+    await expectDenied(f.url, expired.cookie);
+  } finally {
+    sockets.forEach(s => s.close());
+    await f.close();
+  }
+}, 15000);
+
+it('requires a current guest seat at admission and revalidation', async () => {
+  const f = await gatewayFixture();
+  const match = await matchFixture();
+  const token = randomBytes(32).toString('base64url');
+  const session = await f.db.session.create({ data: {
+    tokenHash: createHash('sha256').update(token).digest('hex'), deviceHash: randomUUIDv7(),
+    expiresAt: new Date(Date.now() + 60000),
+  } });
+  const cookie = 'lamma=' + token;
+  let socket: ReturnType<typeof connect> | undefined;
+  try {
+    await f.db.gameGuest.create({ data: { id: session.id } });
+    const seat = await f.db.gameRoomMember.create({
+      data: { guestId: session.id, roomId: match.room.id },
+    });
+    socket = connect(f.url, cookie);
+    await connected(socket);
+    expect([...f.io.sockets.sockets.get(socket.id!)!.rooms]).toEqual([socket.id]);
+    const closed = new Promise<void>(resolve => socket!.once('disconnect', () => resolve()));
+    await f.db.gameRoomMember.update({ where: { id: seat.id }, data: { leftAt: new Date() } });
+    const start = Date.now();
+    await closed;
+    expect(Date.now() - start).toBeLessThan(5000);
+    await expectDenied(f.url, cookie);
+  } finally {
+    socket?.close();
+    await match.close();
+    await f.db.gameGuest.deleteMany({ where: { id: session.id } });
+    await f.db.session.deleteMany({ where: { id: session.id } });
+    await f.close();
+  }
+}, 15000);

@@ -1,3 +1,5 @@
+import { phoneKeys } from './auth/phone';
+import type { ServerResponse, IncomingMessage } from 'node:http';
 import { AdminModule } from './admin/admin.module';
 import { CompetitionModule } from './competition/competition.module';
 import { EconomyModule } from './economy/economy.module';
@@ -28,7 +30,7 @@ import { AuthModule } from './auth/auth.module';
 import { Controller, Get, Header, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { environment } from '@lamma/config';
+import { bindHost, environment } from '@lamma/config';
 @Controller()
 class HealthController {
   @Get('health')
@@ -69,9 +71,17 @@ class HealthController {
 })
 class ApiModule {}
 export async function createApi() {
+  if(process.env.NODE_ENV === 'production') phoneKeys();
   const app = await NestFactory.create<NestExpressApplication>(ApiModule, {
     rawBody: true,
     logger: ['error', 'warn'],
+  });
+  app.disable('x-powered-by');
+  app.use((_req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Referrer-Policy','no-referrer');
+    next();
   });
   app.useBodyParser('json', { type: ['application/json', 'application/webhook+json'] });
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
@@ -79,5 +89,5 @@ export async function createApi() {
 }
 if (process.argv[1]?.replaceAll('\\', '/').match(/\/api\/src\/main\.(ts|js)$/)) {
   const { port } = environment('api');
-  await (await createApi()).listen(port, '127.0.0.1');
+  await (await createApi()).listen(port, bindHost());
 }

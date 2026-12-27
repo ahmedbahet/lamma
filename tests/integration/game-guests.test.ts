@@ -1,5 +1,7 @@
+import {phoneIndex} from '../../apps/api/src/auth/phone';
 import { expect, it } from 'vitest';
 import { randomBytes, randomUUIDv7 } from 'node:crypto';
+import { roomAction } from '../../apps/api/src/games/games.repository';
 import { fixture } from './profile-fixture';
 import { catalog } from './game-fixture';
 import { digest } from '../../apps/api/src/auth/challenge.service';
@@ -87,6 +89,10 @@ it('binds a private seat to its anonymous session and claims it once after verif
         return response.data.memberId;
       }),
     );
+    const guestView = () => db.$transaction(tx =>
+      roomAction(tx, { userId: null, sessionId: guest.id }, priv.roomId, { op: 'view' }),
+    );
+    expect(await guestView()).toMatchObject({ memberId: seat.id });
     expect(seats[0]).toBeTruthy();
     expect(seats[0]).toBe(seats[1]);
     const metrics = await db.outboxEvent.findMany({
@@ -123,19 +129,20 @@ it('binds a private seat to its anonymous session and claims it once after verif
       marketing: false,
     });
     expect(response.status).toBe(200);
-    const { userId } = await db.authIdentity.findFirstOrThrow({ where: { value: phone } });
+    const { userId } = await db.authIdentity.findFirstOrThrow({ where: { value: phoneIndex(phone) } });
     await Promise.all([1, 2].map(() => publishStream(db, async () => {}, userId)));
     expect(await db.gameRoomMember.findUnique({ where: { id: seats[0] } })).toMatchObject({
       userId,
       guestId: null,
     });
+    await expect(guestView()).rejects.toThrow('NOT_FOUND');
     expect((await post(path, { op: 'view' })).status).toBe(403);
   } finally {
     await c.close();
     await db.gameGuest.deleteMany({ where: { id: guest.id } });
     await db.verificationChallenge.deleteMany({ where: { sessionId: guest.id } });
     await db.session.deleteMany({ where: { id: guest.id } });
-    const identity = await db.authIdentity.findFirst({ where: { value: phone } });
+    const identity = await db.authIdentity.findFirst({ where: { value: phoneIndex(phone) } });
     if (identity) {
       const where = { userId: identity.userId };
       await db.session.deleteMany({ where });

@@ -64,6 +64,21 @@ it('authenticates chat sends and commits one encrypted message and one fan-out o
     expect((await stranger.request(path + '?after=0')).status).toBe(404);
     const empty = await (await recipient.request(path + '?after=' + cursor)).json();
     expect(empty.data).toEqual({ items: [], cursor: 6, earlierCursor: null, hasMore: false });
+
+    // An active membership alone never authorizes private chat updates or push events.
+    await f.db.conversationMember.create({ data: { conversationId, userId: stranger.id } });
+    await f.db.user.update({
+      where: { id: stranger.id },
+      data: { state: 'RESTRICTED', restrictedFeatures: ['messages'] },
+    });
+    await f.db.userBlock.create({ data: { ownerId: recipient.id, targetId: sender.id } });
+    const sent = await sender.request(path, 'POST', { ...input, clientId: randomUUIDv7() });
+    expect(sent.status).toBe(200);
+    const { data: ack } = await sent.json();
+    expect(await f.db.outboxEvent.findMany({
+      where: { correlationId: ack.id },
+      select: { aggregateId: true, eventType: true },
+    })).toEqual([{ aggregateId: sender.id, eventType: events.chatChanged }]);
   } finally {
     await f.db.outboxEvent.deleteMany({ where: { aggregateId: { in: users } } });
     if (conversationId) await f.db.conversation.delete({ where: { id: conversationId } });

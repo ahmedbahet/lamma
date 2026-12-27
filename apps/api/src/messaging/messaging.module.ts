@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
 import {
   chatId,
@@ -179,9 +180,11 @@ class MessagingController {
       validated(empty, req.query);
       const id = validated(chatId, req.params.id);
       const input = validated(chatReceipt, req.body);
-      return chatDone.parse(
-        await this.sessions.repo.db.$transaction((tx) => acknowledge(tx, actor, id, input)),
+      const { delivered, ok } = await this.sessions.repo.db.$transaction((tx) =>
+        acknowledge(tx, actor, id, input),
       );
+      if (delivered) channel('lamma.business').publish({ event: 'delivery_ack', amount: delivered });
+      return chatDone.parse({ ok });
     });
   }
 

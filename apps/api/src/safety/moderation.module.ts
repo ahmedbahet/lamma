@@ -1,3 +1,5 @@
+import { channel } from 'node:diagnostics_channel';
+import { phoneIndex } from '../auth/phone';
 import { Controller, Get, Inject, Module, Post, Req, Res } from '@nestjs/common';
 import { empty, gameId, moderationDone, moderationMutation, moderationQueueQuery,
   moderationQueueView, moderationEvidenceView, moderationAppealInput, myModerationDecisionsView,
@@ -44,9 +46,12 @@ class ModerationController {
       validated(empty, req.query);
       const id = validated(gameId, req.params.id);
       const input = validated(moderationMutation, req.body);
-      return moderationDone.parse(await this.sessions.repo.db.$transaction(
+      const result = await this.sessions.repo.db.$transaction(
         (tx) => mutateModerationCase(tx, userId, sessionId, id, input),
-      ));
+      );
+      if ('triageMs' in result)
+        channel('lamma.duration').publish({ name: 'moderation_triage', ms: result.triageMs });
+      return moderationDone.parse({ ok: result.ok });
     });
   }
 }
@@ -110,7 +115,7 @@ class ModerationDecisionsController {
     const risk = new RiskService(new RiskRepository(db));
     const attempt = await risk.reserve('login', session, phone);
     const identity = await db.authIdentity.findFirst({
-      where: { kind: 'phone', value: phone, verifiedAt: { not: null }, user: { state: 'SUSPENDED' } },
+      where: { kind: 'phone', value: phoneIndex(phone), verifiedAt: { not: null }, user: { state: 'SUSPENDED' } },
       select: { userId: true, user: { select: { password: { select: { hash: true } } } } },
     });
     if (!(await this.passwords.matches(password, identity?.user.password?.hash)) || !identity)

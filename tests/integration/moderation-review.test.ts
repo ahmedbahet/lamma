@@ -1,3 +1,4 @@
+import { protectPhone } from '../../apps/api/src/auth/phone';
 import { randomUUIDv7 } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -105,7 +106,7 @@ it('applies only specified features, detaches live calls and revokes sessions on
     const phone = '+1999' + String(BigInt('0x' + randomUUIDv7().slice(-12)) % 10000000000n).padStart(10, '0');
     const password = 'Synthetic ' + randomUUIDv7();
     const hash = await new PasswordService({ contains: async () => false }).hash(password);
-    await f.db.authIdentity.create({ data: { userId: affected.id, kind: 'phone', value: phone, verifiedAt: new Date() } });
+    await f.db.authIdentity.create({ data: { userId: affected.id, kind: 'phone', ...protectPhone(phone), verifiedAt: new Date() } });
     await f.db.passwordCredential.create({ data: { userId: affected.id, hash } });
     socket = connect('http://127.0.0.1:' + port, affected.cookie);
     await waitForSocket(socket, 'connect');

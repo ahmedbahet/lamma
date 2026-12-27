@@ -1,0 +1,38 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: lamma
+    static_configs:
+      - targets: ['collector:8889']
+  - job_name: availability
+    scrape_timeout: 5s
+    static_configs:
+      - targets: ['availability:9115']
+  - job_name: postgres
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+  - job_name: host
+    static_configs:
+      - targets: ['node-exporter:9100']
+  - job_name: minio-media
+    scrape_interval: 1m
+    scrape_timeout: 10s
+    scheme: https
+    metrics_path: /minio/metrics/v3/cluster/usage/buckets
+    follow_redirects: false
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/minio_metrics_token
+    tls_config:
+      ca_file: /run/secrets/minio_metrics_ca
+    static_configs:
+      - targets: ['minio:9000']
+    body_size_limit: 2MB
+    sample_limit: 2
+    metric_relabel_configs:
+      # Restrict ingestion to the configured media bucket only.
+      - source_labels: [__name__, bucket]
+        regex: 'minio_cluster_usage_buckets_(total_bytes|objects_count);lamma-media'
+        action: keep
+      - regex: '__name__|job|instance'
+        action: labelkeep

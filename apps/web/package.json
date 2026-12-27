@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=../../.env --import tsx ../../scripts/next.ts web dev",
-    "start": "node --env-file-if-exists=../../.env --import tsx ../../scripts/next.ts web start",
+    "dev": "node --env-file-if-exists=../../.env --import ../../packages/observability/telemetry.mjs --import tsx ../../scripts/next.ts web dev",
+    "start": "node --env-file-if-exists=../../.env --import ../../packages/observability/telemetry.mjs --import tsx ../../scripts/next.ts web start",
     "build": "next build --webpack",
     "test": "vitest run --reporter=dot"
   },

@@ -1,3 +1,4 @@
+import { openPhone, phoneIndex, protectPhone } from './phone';
 import { randomUUIDv7 } from 'node:crypto';
 import type { database, Transaction, VerificationPurpose } from '@lamma/database';
 import { ownsResource } from '@lamma/permissions';
@@ -7,8 +8,10 @@ export class ChallengeRepository {
   constructor(readonly db: ReturnType<typeof database>) {}
   issue(sessionId: string, purpose: VerificationPurpose, target: string, codeHash: string) {
     const createdAt = new Date();
+    const protectedTarget = purpose.startsWith('email') ? null : protectPhone(target, sessionId + ':' + purpose);
     const values = {
-      target,
+      target: protectedTarget?.value ?? target,
+      phoneCipher: protectedTarget?.phoneCipher ?? null,
       codeHash,
       createdAt,
       expiresAt: new Date(+createdAt + 300000),
@@ -33,7 +36,7 @@ export class ChallengeRepository {
       const update = await tx.verificationChallenge.updateMany({
         where: {
           codeHash,
-          target: sender,
+          target: phoneIndex(sender),
           purpose,
           expiresAt: { gt: now },
           consumedAt: null,
@@ -55,9 +58,9 @@ export class ChallengeRepository {
         expiresAt: { gt: new Date() },
         session: { revokedAt: null, expiresAt: { gt: new Date() } },
       },
-      select: { sessionId: true, verifiedAt: true, target: true },
+      select: { sessionId: true, verifiedAt: true, phoneCipher: true, target: true },
     });
-    return found && ownsResource(sessionId, found.sessionId) ? found : null;
+    return found && ownsResource(sessionId, found.sessionId) ? {sessionId, verifiedAt: found.verifiedAt, target: purpose.startsWith('email') ? found.target : openPhone(found.target, found.phoneCipher, sessionId + ':' + purpose)} : null;
   }
   async consume(tx: Transaction, sessionId: string, id: string, purpose: VerificationPurpose) {
     const now = new Date();
@@ -72,9 +75,9 @@ export class ChallengeRepository {
         session: { revokedAt: null, expiresAt: { gt: now } },
       },
       data: { consumedAt: now },
-      select: { target: true, sessionId: true },
+      select: { phoneCipher: true, target: true, sessionId: true },
     });
     if (!claimed || !ownsResource(sessionId, claimed.sessionId)) throw Error('VERIFICATION_FAILED');
-    return claimed.target;
+    return purpose.startsWith('email') ? claimed.target : openPhone(claimed.target, claimed.phoneCipher, sessionId + ':' + purpose);
   }
 }

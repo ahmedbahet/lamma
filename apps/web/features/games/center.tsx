@@ -2,7 +2,7 @@
 import { useContext, useState, useRef, useEffect } from 'react';
 import { useGameSocket } from '../realtime/provider';
 import { gameDelivery, joinCode } from '@lamma/validation';
-import { useQuery, useMutation, useInfiniteQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -14,6 +14,7 @@ import type { RoomIntent } from '@lamma/validation';
 import { LocaleContext } from '../shell';
 import { Share } from './share';
 import { GameInviteInChat } from '../messaging/game-invite';
+import { refreshLobby } from './lobby-refresh';
 import { QuickPlay } from './quick-play';
 import { Play, uuid } from './play';
 import { SimilaritySummary } from './similarity';
@@ -476,7 +477,7 @@ export function Lobby({ id }: { id: string }) {
     retry: false,
   });
   const socket = useGameSocket(),
-    refresh = q.refetch;
+    client = useQueryClient();
   useEffect(() => {
     if (!socket) return;
     const listen = (name: string, raw: unknown) => {
@@ -487,13 +488,13 @@ export function Lobby({ id }: { id: string }) {
         parsed.data.aggregateId === id &&
         parsed.data.payload.scope === 'room'
       )
-        void refresh();
+        void refreshLobby(client, id, parsed.data.payload.room);
     };
     socket.onAny(listen);
     return () => {
       socket.offAny(listen);
     };
-  }, [socket, id, refresh]);
+  }, [socket, id, client]);
   const change = useMutation({
     mutationFn: (a: RoomIntent) => games.room(id, a),
     onSuccess: (r) => {
@@ -502,7 +503,7 @@ export function Lobby({ id }: { id: string }) {
         setCode(r.code);
         setCopied(false);
       }
-      void q.refetch();
+      void refreshLobby(client, id, r);
     },
   });
   if (q.error) return <Failure error={q.error} retry={() => void q.refetch()} />;

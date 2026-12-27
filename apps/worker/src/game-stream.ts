@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import {
   gameNotice,
   gameChannel,
@@ -13,6 +14,15 @@ import { applyRankedResult } from '@lamma/api/competition-ratings';
 import { applyTournamentResult } from '@lamma/api/competition-tournaments';
 import { projectVerifiedReward } from '@lamma/api/economy-rewards';
 import { projectSafetyReport } from './safety-report';
+async function projectReward(...args: Parameters<typeof projectVerifiedReward>) {
+  try {
+    await projectVerifiedReward(...args);
+  } catch (error) {
+    channel('lamma.business').publish('reward_failure');
+    throw error;
+  }
+}
+
 export function gameStream(db: ReturnType<typeof database>, url: string, aggregateId?: string) {
   const redis = new Redis(url, { maxRetriesPerRequest: 1 });
   async function publish() {
@@ -46,7 +56,7 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
       }
       if (fields.eventType === events.onboardingCompleted) {
         await db.$transaction(async (tx) => {
-          await projectVerifiedReward(tx, {
+          await projectReward(tx, {
             ...fields,
             sequence: fields.sequence ?? undefined,
             eventId: id,
@@ -94,7 +104,7 @@ export function gameStream(db: ReturnType<typeof database>, url: string, aggrega
         if (message.eventType === gameEvents.finished) {
           await applyRankedResult(tx, message.aggregateId);
           await applyTournamentResult(tx, message.aggregateId);
-          await projectVerifiedReward(tx, message);
+          await projectReward(tx, message);
         }
         await projectGameActivity(tx, message.eventType, message.aggregateId, occurredAt);
         await tx.outboxEvent.updateMany({

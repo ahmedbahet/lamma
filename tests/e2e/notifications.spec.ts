@@ -1,9 +1,63 @@
+import AxeBuilder from '@axe-core/playwright';
+import { load } from '../../packages/localization/src';
+import { defaults } from '../../packages/validation/src/notifications';
 import { test, expect } from '@playwright/test';
 import { randomBytes, randomUUIDv7, createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { database } from '../../packages/database/src';
 import { events } from '../../packages/event-contracts/src';
 if (existsSync('.env')) process.loadEnvFile('.env');
+
+test('Notifications heading stays accessible across inbox states and locales', async ({ page }) => {
+  const ar = load('ar-EG').t;
+  const en = load('en').t;
+  let release!: () => void;
+  const loading = new Promise<void>((resolve) => { release = resolve; });
+  let denied = true;
+  await page.route('**/api/v1/notifications', async (route) => {
+    await loading;
+    const requestId = randomUUIDv7();
+    if (denied) {
+      return route.fulfill({
+        status: 403,
+        json: { requestId, error: { code: 'DENIED', messageKey: 'auth.DENIED' } },
+      });
+    }
+    const data = { items: [], unread: 0, nextCursor: null, preferences: defaults, publicKey: null };
+    await route.fulfill({ json: { requestId, data } });
+  });
+
+  const main = page.getByRole('main');
+  async function expectHeading(name: string) {
+    await expect(page.locator('h1')).toHaveCount(1);
+    const heading = main.getByRole('heading', { level: 1 });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveAccessibleName(name);
+  }
+  async function checkHeadingRules() {
+    const result = await new AxeBuilder({ page })
+      .withRules(['page-has-heading-one', 'empty-heading', 'heading-order'])
+      .analyze();
+    expect(result.violations).toEqual([]);
+  }
+
+  await page.goto('/notifications');
+  await expect(main.getByRole('status', { name: ar('loading') })).toBeVisible();
+  await expectHeading(ar('notifications'));
+  release();
+  await expect(main.getByRole('alert')).toContainText(ar('auth.DENIED'));
+  await expectHeading(ar('notifications'));
+  await checkHeadingRules();
+
+  await page.getByRole('button', { name: ar('switchLanguage') }).press('Enter');
+  await expectHeading(en('notifications'));
+  denied = false;
+  await main.getByRole('button', { name: en('retry') }).click();
+  await expect(main.getByText(en('n.empty'))).toBeVisible();
+  await expectHeading(en('notifications'));
+  await checkHeadingRules();
+});
+
 test('Arabic mobile inbox receives live login alerts, resyncs and saves settings', async ({
   page,
   context,

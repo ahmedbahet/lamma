@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { randomUUIDv7 } from 'node:crypto';
 import type { Transaction, WalletCurrency, WalletReason } from '@lamma/database';
 import { events } from '@lamma/event-contracts';
@@ -72,6 +73,18 @@ export async function postWalletMovement(tx: Transaction, userId: string, moveme
   if (wallet.balance + amount < 0) throw Error('INSUFFICIENT_COINS');
 
   const entry = await tx.walletTransaction.create({ data: { ...movement, walletId: wallet.id } });
+  // The AFTER INSERT trigger has run and this transaction still holds the wallet lock.
+  // Measure the observed delta only, even if a later step rolls the transaction back.
+  const metrics = channel('lamma.business');
+  if (metrics.hasSubscribers) {
+    const updated = await tx.wallet.findUnique({
+      where: { id: wallet.id },
+      select: { balance: true },
+    });
+    metrics.publish(
+      updated?.balance === wallet.balance + amount ? 'wallet_delta_match' : 'wallet_delta_mismatch',
+    );
+  }
   if (process.env.NODE_ENV !== 'production' && reason === 'CORRECTION' &&
       await tx.user.findFirst({ where: { id: userId, state: 'DELETED' }, select: { id: true } }))
     return entry;

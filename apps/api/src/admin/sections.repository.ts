@@ -1,8 +1,24 @@
+import { channel } from 'node:diagnostics_channel';
 import { dashboard } from './metrics.repository';
 import { staffScope, type StaffSection } from '@lamma/permissions';
 import type { Transaction } from '@lamma/database';
 import type { StaffQuery, StaffRows } from '@lamma/validation';
 import type { Actor } from './guard.repository';
+
+// Reuse the overview's existing open-case aggregate. Priority is a six-value database enum.
+async function openCases(tx: Transaction) {
+  const gauges = channel('lamma.gauge');
+  const where = { state: { not: 'RESOLVED' as const } };
+  if (!gauges.hasSubscribers) return tx.moderationCase.count({ where });
+  const groups = await tx.moderationCase.groupBy({ by: ['priority'], where, _count: { _all: true } });
+  for (const priority of ['IMMEDIATE', 'SPECIALIST', 'LIVE', 'STANDARD', 'LOW', 'APPEAL']) {
+    gauges.publish({
+      name: 'moderation_open_' + priority.toLowerCase(),
+      value: groups.find(group => group.priority === priority)?._count._all ?? 0,
+    });
+  }
+  return groups.reduce((sum, group) => sum + group._count._all, 0);
+}
 
 export async function sectionRows(
   tx: Transaction,
@@ -35,7 +51,7 @@ export async function sectionRows(
         }),
         rooms: await tx.socialRoom.count({ where: { endedAt: null } }),
         playing: await tx.gameMatch.count({ where: { deadline: { gt: new Date() } } }),
-        cases: await tx.moderationCase.count({ where: { state: { not: 'RESOLVED' } } }),
+        cases: await openCases(tx),
         outbox: await tx.outboxEvent.count({ where: { publishedAt: null } }),
       });
     case 'users': {

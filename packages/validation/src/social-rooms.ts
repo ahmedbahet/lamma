@@ -69,6 +69,18 @@ export const socialRoomDetail = socialRoomCard.extend({
 });
 export const socialRoomPage = paginated(socialRoomCard);
 export const socialRoomKey = z.strictObject({ id: socialRoomId });
+const participants = z.int().min(1).max(112); // 100 listeners and 12 speakers
+export const socialRoomQuality = z.union([
+  z.strictObject({ roomId: socialRoomId, participants }),
+  z.strictObject({
+    roomId: socialRoomId,
+    participants: participants.optional(),
+    peakJitterMs: z.int().min(0).max(10000),
+    lossBps: z.int().min(0).max(10000),
+    rttMs: z.int().min(1).max(10000).optional(),
+  }),
+]);
+export type SocialRoomQuality = z.infer<typeof socialRoomQuality>;
 export const socialRoomDone = z.strictObject({ ok: z.literal(true) });
 export const mediaCredentials = z.strictObject({
   url: z.url({ protocol: /^wss?$/ }),
@@ -142,6 +154,9 @@ export const socialRoomPaths = {
       ...operation('inviteSocialRoom', socialRoomDone, socialRoomInvite),
       parameters: socialRoomIdParam,
     },
+  },
+  '/api/v1/social-rooms/quality': {
+    post: operation('reportSocialRoomQuality', socialRoomDone, socialRoomQuality),
   },
   '/api/v1/social-rooms/{id}/report': {
     post: {

@@ -1,0 +1,4 @@
+# UTC. Managed service account with encrypted backup mounts and runtime-injected credentials.
+15 1 * * 0 pgbackrest --stanza=lamma --type=full backup
+15 1 * * 1-6 pgbackrest --stanza=lamma --type=diff backup
+30 3 * * * sh /opt/lamma/ops/backup/database.sh dump lamma /mnt/isolated/daily/lamma-$(date -u +\%F).dump

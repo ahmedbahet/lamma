@@ -19,6 +19,8 @@ import {
   socialRoomKey,
   socialRoomPage,
   socialRoomReport,
+  socialRoomQuality,
+  type SocialRoomQuality,
   type CallAction,
   type CallStart,
   type SocialRoomAction,
@@ -42,6 +44,8 @@ export const liveRooms = {
     call('social-rooms', socialRoomKey, socialRoomCreate.parse(input)),
   detail: (id: string) => call(roomPath(id), socialRoomDetail),
   join: (id: string) => call(roomPath(id) + '/join', mediaCredentials, {}),
+  quality: (input: SocialRoomQuality) =>
+    call('social-rooms/quality', socialRoomDone, socialRoomQuality.parse(input)),
   register: (id: string) => call(roomPath(id) + '/register', socialRoomDone, {}),
   invite: (id: string, userId: string) =>
     call(roomPath(id) + '/invite', socialRoomDone, socialRoomInvite.parse({ userId })),

@@ -1,4 +1,5 @@
 'use client';
+import {Install} from './install';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -67,6 +68,9 @@ export function Shell({
   devicePreferences?: { reduceMotion: boolean; largeText: boolean; dataSaver: boolean };
 }) {
   const path = usePathname();
+  const titleKey = (['home', 'games', 'discover', 'chats', 'notifications'] as const).find(
+    (key) => path === '/' + key,
+  );
   const [language, setLanguage] = useState(locale);
   const [mode, setMode] = useState(theme);
   const [reduceMotion, setReduceMotion] = useState(devicePreferences?.reduceMotion ?? false);
@@ -100,6 +104,7 @@ export function Shell({
   }
   return (
     <LocaleContext.Provider value={language}>
+      {titleKey && <title>{`${t(titleKey)} · ${t('brand')}`}</title>}
       <ShellPreferences.Provider value={{
         mode, setTheme: changeTheme, setLocale: changeLocale, reduceMotion, largeText, dataSaver,
         setReduceMotion(value) {
@@ -192,6 +197,7 @@ export function Shell({
             })}
         </nav>
         <main>
+          {path==='/home' && <Install locale={language} />}
           {offline && <OfflineBanner>{t('offline')}</OfflineBanner>}
           {children}
         </main>

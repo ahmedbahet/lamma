@@ -1,3 +1,4 @@
+import {protectPhone} from '../../apps/api/src/auth/phone';
 import { randomBytes, randomUUIDv7 } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -89,7 +90,7 @@ test('Arabic login offers an appeal while a suspended account stays signed out',
     const reporter = await f.db.user.create({ data: { state: 'ACTIVE' }, select: { id: true } });
     reporterId = reporter.id;
     const phone = '+1999' + String(BigInt('0x' + randomUUIDv7().slice(-12)) % 10000000000n).padStart(10, '0');
-    await f.db.authIdentity.create({ data: { userId: f.userId, kind: 'phone', value: phone, verifiedAt: new Date() } });
+    await f.db.authIdentity.create({ data: { userId: f.userId, kind: 'phone', ...protectPhone(phone), verifiedAt: new Date() } });
     const report = await f.db.safetyReport.create({
       data: { reporterId, source: 'profile', sourceKey: randomUUIDv7(), reason: 'harassment' },
     });

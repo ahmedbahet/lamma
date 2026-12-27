@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { environment } from '../packages/config/src/index';
+import { bindHost, environment } from '../packages/config/src/index';
 const [service, mode] = process.argv.slice(2);
 if ((service !== 'web' && service !== 'admin') || (mode !== 'dev' && mode !== 'start'))
   throw new Error('Invalid Next.js command');
@@ -12,7 +12,7 @@ process.argv = [
   cli,
   mode,
   '--hostname',
-  '127.0.0.1',
+  bindHost(),
   '--port',
   String(port),
   ...(mode === 'dev' ? ['--webpack'] : []),

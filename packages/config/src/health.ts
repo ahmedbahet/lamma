@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { environment, type Service } from './index';
+import { bindHost, environment, type Service } from './index';
 export function serve(service: Service) {
   const { port } = environment(service);
   return createServer((req, res) => {
@@ -11,5 +11,5 @@ export function serve(service: Service) {
     res
       .writeHead(200, { 'Content-Type': 'application/json' })
       .end(JSON.stringify({ status: 'ok', service }));
-  }).listen(port, '127.0.0.1');
+  }).listen(port, bindHost());
 }

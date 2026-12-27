@@ -132,8 +132,10 @@ const denied = (): never => {
 const conflict = (): never => {
   throw Error('CONFLICT');
 };
-async function lock(tx: Transaction, id: string) {
-  await tx.$queryRaw`SELECT id FROM game_rooms WHERE id=${id}::uuid FOR UPDATE`;
+async function lock(tx: Transaction, id: string, readOnly = false) {
+  // Concurrent viewers may share the row, but must still wait for roster mutations.
+  if (readOnly) await tx.$queryRaw`SELECT id FROM game_rooms WHERE id=${id}::uuid FOR SHARE`;
+  else await tx.$queryRaw`SELECT id FROM game_rooms WHERE id=${id}::uuid FOR UPDATE`;
   return (await tx.gameRoom.findUnique({ where: { id } })) ?? denied();
 }
 async function members(tx: Transaction, roomId: string) {
@@ -142,9 +144,21 @@ async function members(tx: Transaction, roomId: string) {
     orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
   });
 }
-export async function eligible(tx: Transaction, id: string, others: string[]) {
-  const actor = await tx.user.findUnique({ where: { id } });
-  if (!actor || !mayUseFeature(actor, 'games')) denied();
+export async function eligible(tx: Transaction, id: string, others: string[], sessionId?: string) {
+  const actor = await tx.user.findUnique({
+    where: {
+      id,
+      ...(sessionId !== undefined && {
+        sessions: { some: { id: sessionId, revokedAt: null, expiresAt: { gt: new Date() } } },
+      }),
+    },
+    select: { id: true, state: true, restrictedFeatures: true },
+  });
+  if (
+    !actor ||
+    !mayUseFeature(actor, 'games') ||
+    (sessionId !== undefined && !mayUseFeature(actor, 'realtime'))
+  ) return denied();
   const blocked =
     others.length &&
     (await tx.userBlock.findFirst({
@@ -158,7 +172,7 @@ export async function eligible(tx: Transaction, id: string, others: string[]) {
   if (
     blocked ||
     others.some(
-      (other) => other !== id && !allows(actor!, 'invites', { ownerId: other, blocked: false }),
+      (other) => other !== id && !allows(actor, 'invites', { ownerId: other, blocked: false }),
     )
   )
     denied();
@@ -190,23 +204,32 @@ async function battleInfo(
     }),
   };
 }
-async function describe(tx: Transaction, roomId: string, memberId: string, code?: string) {
-  const room = await tx.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
-  const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
-  const version = await tx.gameVersion.findUniqueOrThrow({ where: { id: config.versionId } });
-  const game = await tx.gameDefinition.findUniqueOrThrow({ where: { id: version.definitionId } });
-  const roster = await members(tx, roomId);
-  const match = await tx.gameMatch.findUnique({ where: { roomId } });
+async function describe(
+  tx: Transaction, roomId: string, memberId: string, code?: string,
+  lockedRoster?: Awaited<ReturnType<typeof members>>,
+) {
+  const [room] = await tx.$queryRaw<{
+    kind: string; phase: string; slug: string; version: string; settings: unknown; matchId: string | null;
+  }[]>`
+    SELECT r.kind, r.phase, d.slug, v.version, c.settings, m.id AS "matchId"
+    FROM game_rooms r
+    JOIN game_configs c ON c.id = r.config_id
+    JOIN game_versions v ON v.id = c.version_id
+    JOIN game_definitions d ON d.id = v.definition_id
+    LEFT JOIN game_matches m ON m.room_id = r.id
+    WHERE r.id = ${roomId}::uuid`;
+  if (!room) return denied();
+  const roster = lockedRoster ?? await members(tx, roomId);
   return roomView.parse({
     roomId,
     kind: room.kind,
     phase: room.phase,
-    slug: game.slug,
-    version: version.version,
-    settings: config.settings,
+    slug: room.slug,
+    version: room.version,
+    settings: room.settings,
     ...(code ? { code } : {}),
     memberId,
-    matchId: match?.id ?? null,
+    matchId: room.matchId,
     ...(room.kind === 'BATTLE' && { battle: await battleInfo(tx, roomId, roster) }),
     members: roster.map(({ id, host, ready, nickname }) => ({
       id,
@@ -385,15 +408,23 @@ export async function guestEntry(tx: Transaction, id: string, guest: boolean, in
   if (answered.count) await metric(tx, room.roomId, gameMetrics.warmup);
   return { roomId: room.roomId, correct: 6 };
 }
+// Lobby sockets are authorized against the same locked roster used for the view or ready write.
+type LobbySocket = { userId: string | null; sessionId: string };
 export async function roomAction(
   tx: Transaction,
-  userId: string,
+  actor: string | LobbySocket,
   roomId: string,
   input: RoomIntent,
-  guest = false,
+  guestSession = false,
   chatInviteId?: string,
 ) {
-  const room = await lock(tx, roomId);
+  const socket = typeof actor === 'string' ? undefined : actor;
+  if (socket && (
+    !socket.sessionId || socket.userId === undefined || (input.op !== 'view' && input.op !== 'ready')
+  )) return denied();
+  const userId = typeof actor === 'string' ? actor : actor.userId ?? actor.sessionId;
+  const guest = socket ? socket.userId === null : guestSession;
+  const room = await lock(tx, roomId, input.op === 'view');
   const roster = await members(tx, roomId);
   const otherIds = roster.flatMap((m) => (m.userId ? [m.userId] : []));
   if (guest) {
@@ -401,15 +432,37 @@ export async function roomAction(
       return denied();
     const session = await tx.$queryRaw<
       { id: string }[]
-    >`SELECT id FROM sessions WHERE id=${userId}::uuid AND user_id IS NULL AND revoked_at IS NULL AND expires_at>${new Date()} FOR UPDATE`;
+    >`SELECT id FROM sessions WHERE id=${userId}::uuid AND user_id IS NULL AND revoked_at IS NULL AND expires_at>${new Date()}
+       AND (${!socket} OR EXISTS (SELECT 1 FROM game_guests g WHERE g.id=sessions.id AND g.user_id IS NULL))
+       FOR UPDATE`;
     if (!session.length) return denied();
-  } else await eligible(tx, userId, otherIds);
+  } else await eligible(tx, userId, otherIds, socket?.sessionId);
   const member = roster.find((m) => ownsResource(userId, guest ? m.guestId : m.userId));
-  if (input.op === 'view' && member) return describe(tx, roomId, member.id);
+  if (socket && (!member || member.kicked)) return denied();
+  if (input.op === 'view')
+    return member ? describe(tx, roomId, member.id, undefined, roster) : denied();
   if (room.phase !== 'LOBBY') return denied();
   if (room.kind === 'BATTLE' && (!member || !['join', 'ready', 'leave', 'start'].includes(input.op)))
     return denied();
   if (!['PUBLIC_CASUAL', 'PRIVATE_CASUAL', 'BATTLE'].includes(room.kind)) return denied();
+  if (input.op === 'ready') {
+    if (!member) return denied();
+    // The exclusive room lock stabilizes the roster. Validate the view (including
+    // settings) once and patch only the field returned by the guarded write.
+    const view = await describe(tx, roomId, member.id, undefined, roster);
+    const [saved] = await tx.gameRoomMember.updateManyAndReturn({
+      where: {
+        id: member.id, roomId, userId: member.userId, guestId: member.guestId,
+        leftAt: null, kicked: false,
+      },
+      data: { ready: input.ready },
+      select: { ready: true },
+    });
+    if (!saved) return denied();
+    view.members.find((m) => m.id === member.id)!.ready = saved.ready;
+    await notice(tx, roomId, gameEvents.updated, member.id);
+    return view;
+  }
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
   const settings = roomSettings.parse(config.settings);
   if (input.op === 'join') {
@@ -449,9 +502,7 @@ export async function roomAction(
   }
   if (!member) return denied();
   let code: string | undefined;
-  if (input.op === 'ready')
-    await tx.gameRoomMember.update({ where: { id: member.id }, data: { ready: input.ready } });
-  else if (input.op === 'leave' || input.op === 'kick') {
+  if (input.op === 'leave' || input.op === 'kick') {
     const target = input.op === 'kick' ? roster.find((m) => m.id === input.memberId) : member;
     if (!target || (input.op === 'kick' && (!member.host || target.host))) return denied();
     if (room.kind === 'BATTLE' || (target.host && !(await transfer(tx, roomId, target.id))))
@@ -515,8 +566,7 @@ export async function roomAction(
       });
     }
   }
-  if (input.op === 'ready' || input.op === 'start')
-    await notice(tx, roomId, gameEvents.updated, member.id);
+  if (input.op === 'start') await notice(tx, roomId, gameEvents.updated, member.id);
   return describe(tx, roomId, member.id, code);
 }
 

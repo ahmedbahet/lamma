@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { createHash, randomUUIDv7 } from 'node:crypto';
 import type { database, Transaction } from '@lamma/database';
 import { paymentObservation, type PaymentObservation } from '@lamma/validation';
@@ -44,7 +45,7 @@ export async function minimizeDevelopmentBilling(tx: Transaction, userId: string
 
 export async function settlePayment(db: DB, provider: Provider, raw: PaymentObservation) {
   const event = paymentObservation.parse(raw);
-  return db.$transaction(
+  const outcome = await db.$transaction(
     async (tx) => {
       const matched = await tx.paymentAttempt.findUnique({
         where: { provider_providerOrderId: { provider, providerOrderId: event.providerOrderId } },
@@ -104,12 +105,13 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
           data: { status: 'PAID', paidAt: now },
         });
         if (!retired) await enqueuePaymentReceipt(tx, order);
+        return 'payment_captured';
       } else if (event.outcome === 'refund' || event.outcome === 'disputed') {
         if (!order.paidAt || event.originalTransactionId !== attempt.transactionId) {
           throw Error('CONFLICT');
         }
         if (event.outcome === 'refund') {
-          await applyRefund(tx, order, event, receiptId);
+          return applyRefund(tx, order, event, receiptId);
         } else if (order.status !== 'REFUNDED') {
           if (!order.creditQuantity) await revokePlus(tx, order, new Date());
           await tx.order.update({ where: { id: order.id }, data: { status: 'DISPUTED' } });
@@ -129,6 +131,7 @@ export async function settlePayment(db: DB, provider: Provider, raw: PaymentObse
     },
     { timeout: 5000, maxWait: 2000 },
   );
+  if (outcome) channel('lamma.business').publish(outcome);
 }
 
 async function applyRefund(
@@ -171,6 +174,7 @@ async function applyRefund(
         : 'PARTIALLY_REFUNDED';
   if (status === 'REFUNDED' && !order.creditQuantity) await revokePlus(tx, order, new Date());
   await tx.order.update({ where: { id: order.id }, data: { status } });
+  return 'refund_applied';
 }
 
 async function applyCredits(
@@ -241,10 +245,11 @@ export async function recordMockObservation(
 }
 
 export async function markMockReconciled(db: DB, eventId: string) {
-  await db.mockPaymentEvent.updateMany({
+  const changed = await db.mockPaymentEvent.updateMany({
     where: { eventId, reconciledAt: null },
     data: { reconciledAt: new Date() },
   });
+  if (changed.count) channel('lamma.business').publish('mock_reconciled');
   if (process.env.NODE_ENV !== 'production') {
     await db.mockPaymentEvent.deleteMany({
       where: { eventId, reconciledAt: { not: null }, attempt: { order: { user: { state: 'DELETED' } } } },
@@ -266,6 +271,7 @@ export async function reconcileMockPayments(db: DB) {
       await settlePayment(db, 'mock', event);
       await markMockReconciled(db, event.eventId);
     } catch {
+      channel('lamma.business').publish('mock_reconcile_failed');
       failed = true;
     }
   }

@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
@@ -5,6 +6,7 @@ const message = z.object({
   id: z.string().min(1).max(256),
   from: z.string().regex(/^[1-9]\d{7,14}$/),
   type: z.literal('text'),
+  timestamp: z.unknown().optional(),
   text: z.object({ body: z.string().max(512) }),
 });
 const webhook = z.object({
@@ -57,6 +59,7 @@ export class WhatsAppCloudAdapter implements VerificationProvider<{
     if (!secret || !numberId) throw Error('Provider unavailable');
   }
   async receive({ raw, signature }: { raw: Buffer; signature: string }, accept: Receiver) {
+    const receivedAt = Date.now();
     const expected = createHmac('sha256', this.secret).update(raw).digest();
     if (
       !/^sha256=[a-f0-9]{64}$/.test(signature) ||
@@ -86,7 +89,14 @@ export class WhatsAppCloudAdapter implements VerificationProvider<{
             purpose: match[1]?.toLowerCase(),
             code: match[2],
           });
-          count += Number(await accept(parsed));
+          const accepted = await accept(parsed);
+          count += Number(accepted);
+          // Only the signed provider message time measures delivery to this webhook.
+          const timestamp = result.data.timestamp;
+          if (accepted && typeof timestamp === 'string' && /^\d{10}$/.test(timestamp)) {
+            const ms = receivedAt - Number(timestamp) * 1000;
+            if (ms >= 0) channel('lamma.duration').publish({ name: 'provider_delivery', ms });
+          }
         }
       }
     return count;

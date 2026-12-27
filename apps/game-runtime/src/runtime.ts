@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { randomUUIDv7 } from 'node:crypto';
 import { track } from '@lamma/analytics';
 import { events, gameMetrics } from '@lamma/event-contracts';
@@ -19,15 +20,19 @@ type State = Frame<unknown>;
 export type Match = Awaited<ReturnType<DB['gameMatch']['findUniqueOrThrow']>>;
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 export async function loadGame(tx: Transaction, roomId: string) {
-  const room = await tx.gameRoom.findUniqueOrThrow({ where: { id: roomId } });
-  const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
-  const version = await tx.gameVersion.findUniqueOrThrow({ where: { id: config.versionId } });
-  const definition = await tx.gameDefinition.findUniqueOrThrow({
-    where: { id: version.definitionId },
-  });
+  const [definition] = await tx.$queryRaw<{
+    id: string; slug: string; version: string; settings: GameConfig;
+  }[]>`
+    SELECT d.id, d.slug, v.version, c.settings
+    FROM game_rooms r
+    JOIN game_configs c ON c.id = r.config_id
+    JOIN game_versions v ON v.id = c.version_id
+    JOIN game_definitions d ON d.id = v.definition_id
+    WHERE r.id = ${roomId}::uuid`;
+  if (!definition) throw Error('NOT_FOUND');
   return {
-    game: resolveGame(definition.slug, version.version),
-    config: config.settings as GameConfig,
+    game: resolveGame(definition.slug, definition.version),
+    config: definition.settings,
     slug: definition.slug,
     definitionId: definition.id,
   };
@@ -346,6 +351,11 @@ export class Runtime {
       },
       select: { id: true, roomId: true, deadline: true, phase: true },
     });
+    const gauges = channel('lamma.gauge');
+    if (gauges.hasSubscribers) gauges.publish({
+      name: 'active_matches',
+      value: matches.reduce((n, match) => n + Number(match.phase !== 'MATCH_FINISHED'), 0),
+    });
     const active = new Set(matches.map((m) => m.id));
     for (const id of this.owners.keys()) if (!active.has(id)) await this.drop(id);
     for (const { id, roomId, deadline, phase } of matches) {
@@ -354,7 +364,13 @@ export class Runtime {
         if (!this.owners.has(id)) await loadGame(this.db, roomId);
         if (!(await this.acquire(id))) continue;
         if (phase === 'MATCH_FINISHED') await this.persist(id);
-        else if (deadline && deadline.getTime() <= this.clock()) await this.advance(id);
+        else if (deadline && deadline.getTime() <= this.clock()) {
+          try {
+            await this.advance(id);
+          } catch {
+            channel('lamma.business').publish('round_failure');
+          }
+        }
       } catch {
         /* A bad or unavailable module must not stall other matches. */
       }

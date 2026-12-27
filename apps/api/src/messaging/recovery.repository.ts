@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import type { Transaction } from '@lamma/database';
 import {
   chatEmoji,
@@ -70,6 +71,10 @@ export async function recoverMessages(
   });
   const window = rows.slice(0, limit);
   if (!ascending) window.reverse();
+  // Count discontinuities within the queried page, before per-viewer visibility filters.
+  // Sender removals can cause gaps, so this is not a count of lost messages.
+  if (scope === 'social' && window.some((row, i) => i > 0 && row.sequence > window[i - 1]!.sequence + 1))
+    channel('lamma.business').publish('recovery_gap');
   const inView = (row: { sequence: number; senderId: string }) =>
     row.sequence >= floor && !blocked.has(row.senderId);
   let key: Buffer | undefined;

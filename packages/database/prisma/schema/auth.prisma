@@ -123,6 +123,7 @@ model User {
 }
 
 model AuthIdentity {
+  phoneCipher String? @map("phone_cipher")
   id         String       @id @default(uuid(7)) @db.Uuid
   userId     String       @map("user_id") @db.Uuid
   user       User         @relation(fields: [userId], references: [id])
@@ -188,6 +189,7 @@ model Session {
 }
 
 model VerificationChallenge {
+  phoneCipher String? @map("phone_cipher")
   id         String              @id @default(uuid(7)) @db.Uuid
   sessionId  String              @map("session_id") @db.Uuid
   session    Session             @relation(fields: [sessionId], references: [id])

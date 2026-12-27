@@ -28,7 +28,7 @@ export function ChatInbox({ initial = 'all' }: { initial?: Tab }) {
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section className="chat-layout">
-      <header className="chat-header">
+      <div className="chat-header">
         <h1>{c.chats}</h1>
         <div className="chat-row">
           <Link className="button chat-icon" href="/groups/create" aria-label={c.createGroup}>
@@ -38,7 +38,7 @@ export function ChatInbox({ initial = 'all' }: { initial?: Tab }) {
             <MessageCirclePlus size={20} />
           </Link>
         </div>
-      </header>
+      </div>
       <div className="chat-row chat-tabs" role="group" aria-label={c.chats}>
         {chatTab.options.map((value) => (
           <Button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>

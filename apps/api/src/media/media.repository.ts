@@ -1,3 +1,4 @@
+import { channel } from 'node:diagnostics_channel';
 import { areFriends, readProfile } from '../profiles/profiles.repository';
 import { access } from '../profiles/profiles.policy';
 import type { Transaction } from '@lamma/database';
@@ -91,11 +92,13 @@ export async function owned(db: Transaction, ownerId: string, id: string) {
   }
   return asset;
 }
-export function finish(db: Transaction, id: string, format: string | null, digest: string) {
-  return db.mediaAsset.updateMany({
+export async function finish(db: Transaction, id: string, format: string | null, digest: string) {
+  const result = await db.mediaAsset.updateMany({
     where: { id, state: 'UPLOAD_PENDING' },
     data: { format, digest, state: format ? 'UPLOADED' : 'REJECTED' },
   });
+  if (result.count) channel('lamma.business').publish(format ? 'upload_accepted' : 'upload_rejected');
+  return result;
 }
 
 export async function canRead(
