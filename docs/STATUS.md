@@ -48,6 +48,12 @@ P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pul
 
 On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-worker Vitest passed 4/4 tests across `challenge`, `auth-api` and `profiles` using disposable PostgreSQL 17, Redis, mock providers and loopback HTTP. Verified challenge expiry, replay and sender binding, denied access after session revocation, and authenticated self-edit versus rejected cross-account writes. The owner row remained unchanged. Focused ESLint and workspace typecheck passed.
 
+**Rights and safety checkpoint on `46e92dbad01afa78ba0f97557fcb06b1231e5e70` plus the discovery assertions.** Node 24 Vitest with one worker passed 7/7 in 79.82 s on disposable loopback PostgreSQL and Redis with mock providers. Focused ESLint and incremental workspace typecheck passed. No application or feature configuration changed.
+
+- `tests/integration/messaging.test.ts` verified concurrent retries, encrypted persistence, outbox counts and recovery of sequences 1–6. `tests/integration/chat-groups.test.ts` denied removed readers and protected messages sent during absence after readmission. `tests/integration/friendships.test.ts` checked one relationship after five accept retries and denied blocked requests in both directions. A temporary extra count assertion duplicated the existing pair check and was removed.
+- `tests/integration/dating-discovery.test.ts` now also requires 403 with no data for missing assurance, missing consent and suspension, alongside an eligible viewer control. `tests/integration/dating-crushes.test.ts` compared recipient surfaces before and after a one-sided selection. `tests/integration/dating-matches.test.ts` checked one persisted match under concurrent likes. `tests/integration/admin.test.ts` exercised role scopes, approvals, access to assigned records and staff revocation.
+- Additional unchanged evidence from [main CI on 525ffcb](https://github.com/ahmedbahet/lamma/actions/runs/52094207868), inspected without rerunning those suites here. `tests/e2e/messaging.spec.ts` took the recipient offline and recovered two missed messages in order after cursor 1 in Chromium. `tests/integration/calls.test.ts` denied a blocked call and token, and `tests/integration/dating-communication.test.ts` denied room reentry after blocking. `tests/integration/moderation-review.test.ts` linked the audited decision to enforcement, denied a third-party appeal and persisted one appeal on retry with the case marked APPEALED. Global launch readiness remains a separate §39 review.
+
 Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
 
 | Module | §38.2 requirement | Evidence or candidate | Status |
@@ -60,14 +66,14 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Gallery | Deleted/private images cannot be fetched improperly | `gallery` | Review |
 | Stories | Public audience access ends at 24 hours | `story-access` | Review |
 | Stories | Six-month purge removes associated stored media | `story-retention` | Review |
-| Chats | Retry does not duplicate messages | `messaging` | Review |
-| Chats | Removed members cannot access future messages | `chat-groups` | Review |
-| Chats | Offline recipients recover missed messages | `messaging`, `delivery` | Review |
-| Friendships | Duplicate relationships cannot be created | `friendships` | Review |
-| Blocking | Blocked users cannot initiate prohibited contact | `friendships`, `chat-groups`, `calls` | Review |
-| Dating | Ineligible users cannot enter dating discovery | `dating-discovery` | Review |
-| Crushes | Unreciprocated selections remain private | `dating-crushes` | Review |
-| Matching | Concurrent likes create exactly one match | `dating-matches` | Review |
+| Chats | Retry does not duplicate messages | `messaging` | Passed |
+| Chats | Removed members cannot access future messages | `chat-groups` | Passed |
+| Chats | Offline recipients recover missed messages | `messaging`, `tests/e2e/messaging.spec.ts` | Passed |
+| Friendships | Duplicate relationships cannot be created | `friendships` | Passed |
+| Blocking | Blocked users cannot initiate prohibited contact | `friendships`, `chat-groups`, `calls`, `dating-communication` | Passed |
+| Dating | Ineligible users cannot enter dating discovery | `dating-discovery` | Passed |
+| Crushes | Unreciprocated selections remain private | `dating-crushes` | Passed |
+| Matching | Concurrent likes create exactly one match | `dating-matches` | Passed |
 | Games | Hidden answers and roles are not exposed | `game-sockets`, `p08-payload` | Review |
 | Games | Duplicate or expired actions are rejected | `game-runtime`, `game-sockets` | Review |
 | Games | Disconnect recovery preserves authoritative state | `game-restart`, `game-sockets` | Review |
@@ -78,8 +84,8 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Rewards | Replayed result events cannot duplicate coins | `rewards-replay` | Review |
 | Payments | Fake checkout redirects cannot grant purchases | `payments` | Review |
 | Payments | Duplicate webhooks remain idempotent | `payments` | Review |
-| Admin | Staff cannot exceed assigned permissions | `admin` | Review |
-| Moderation | Enforcement and appeals remain auditable | `moderation-review` | Review |
+| Admin | Staff cannot exceed assigned permissions | `admin` | Passed |
+| Moderation | Enforcement and appeals remain auditable | `moderation-review` | Passed |
 | Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore` | Review |
 | Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Blocked · Operations must agree recovery time and data loss targets. Restore and PITR passed without target validation. |
 
