@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P22 — IN_PROGRESS
+Current phase: P22 — DONE_WITH_ISSUES
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -30,21 +30,29 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
 | P20 | Admin control center | DONE_WITH_ISSUES | Both acceptance checks passed. Staff provisioning, live availability and invitation attribution remain open. |
 | P21 | Hardening and deployment | DONE_WITH_ISSUES | [PR #23](https://github.com/ahmedbahet/lamma/pull/23) · Written acceptance met. Load targets failed and release remains on hold. |
-| P22 | Integration and acceptance | IN_PROGRESS | Acceptance audit |
+| P22 | Integration and acceptance | DONE_WITH_ISSUES | [PR #24](https://github.com/ahmedbahet/lamma/pull/24) · Written phase criteria met. Public launch blocked. |
 
 ## Current phase
 
-P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pull/23) at `525ffcb0dfbd2d1981bc1cf9a3aa589f9d3f96bf`. Public launch remains blocked.
+P22 — DONE_WITH_ISSUES. [PR #24](https://github.com/ahmedbahet/lamma/pull/24) follows P21 at `525ffcb`. This is the final planned phase. **Public launch remains blocked.**
 
-- [ ] P22.1 Automate every §38.2 row and list coverage here.
-- [ ] P22.2 Run the full suites including mobile Chromium, WebKit and Firefox e2e.
-- [ ] P22.3 Fix security and data loss first, then broken journeys, then UI.
+- [x] P22.1 Matched all 30 §38.2 rows to tests. The acceptance matrix records 29 passes and one documented external blocker. Operations must demonstrate representative site recovery, including media, erasure reconciliation and settlement integrity.
+- [x] P22.2 Ran the full Foundation suites with mobile viewports across Chromium, WebKit and Firefox. The projects cover different capabilities. Physical devices and remaining engine-specific journeys are outside this evidence.
+- [x] P22.3 Resolved the observed test failures on the integrated run below. Retained authentication, privacy, recovery, timing and browser assertions. Outstanding issues are recorded below.
 - [x] P22.4 Integration test passed for invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
 - [x] P22.5 Classified all 25 §39 items with responsible functions and §42 dependencies. Public launch remains blocked.
 
+### P22 acceptance result
+
+Both written phase criteria are satisfied. The critical matrix below covers every §38.2 row with a pass or named external blocker. All 25 §39 launch items have an owner and evidence or required action. Five are done, ten are blocked and ten are external. There are no P22 stretch items.
+
+[Foundation on f41a4214f38db84c3a7aede55b02a2f97191d0dd](https://github.com/ahmedbahet/lamma/actions/runs/52174422095) passed lint, typecheck, 334 unit tests, 117 integration tests with two gated skips, nine health checks, five focused Chromium checks, all 111 browser cases (37 + 38 + 36), and nine builds. The full matrix passed 59 Chromium, 26 WebKit and 26 Firefox cases. This included the real peer Stories click, authenticated read and expiry denial. Precompiling the anonymous shell removed cold compilation from that click. The earlier timeout alone does not establish a product defect. The two CI-skipped privacy files passed separately on isolated databases at `4972b33` and are not included in the 117.
+
+History scanning reported no leaks. The dependency gate passed with two moderate findings. Synthetic PostgreSQL recovery measured RPO 1.028625 s and RTO 0.29 s. Representative recovery, P21 capacity targets, device verification, operational readiness and provider, security and legal approvals remain open. The successful run still logged a Wallet balances hydration mismatch and a dev Fast Refresh reload. Frontend QA should verify the Wallet initial render on a release candidate. The history below retains earlier failures and partial results. No deployment or production feature activation occurred.
+
 ### P22.5 public launch checklist (§39 and §42)
 
-**Public launch is blocked.** Done applies only to the tested scope described here. Blocked names the responsible function for unfinished verification. External requires a decision, authorization or operational evidence beyond this checkout. Owner roles identify who needs to act and do not imply approval or staffing. The development gate in §42 remains open until integration, final CI, device coverage and unresolved defects are reviewed together.
+**Public launch is blocked.** Done applies only to the tested scope described here. Blocked names the responsible function for unfinished verification. External requires a decision, authorization or operational evidence beyond this checkout. Owner roles identify who needs to act and do not imply approval or staffing. The §42 development review for launch still requires device coverage and assessment of remaining issues.
 
 | Launch item | Status | Owner | Evidence or required action |
 | --- | --- | --- | --- |
@@ -147,7 +155,7 @@ On `db73bec` plus `tests/e2e/offline-accessibility.spec.ts`, one headless Edge w
 | Media and screen sharing | Synthetic microphone and camera checks passed. Verify device permissions, background restrictions and network transitions. Screen sharing support, restriction messaging and fallback remain unverified. |
 | Arabic input and accessibility | Localized titles, RTL/LTR, keyboard and targeted axe checks do not cover Arabic keyboard composition, virtual keyboard occlusion, screen readers or full WCAG 2.2 AA acceptance. |
 
-**Earlier CI failure.** [Foundation attempt 2 on 5b08a87](https://github.com/ahmedbahet/lamma/actions/runs/52120437101/attempts/2) ran after the earlier Actions billing block. Audit, lint, typecheck, unit, prior restore script, integration, health, focused Playwright and shard 1 passed. Shard 2 had 33 passes and one failure. At `tests/e2e/stories.spec.ts:90` the viewer could not find the published story text within 30 seconds. Build skipped. Keep the draft PR unmerged pending exact-head checks.
+**Earlier CI failure.** [Foundation attempt 2 on 5b08a87](https://github.com/ahmedbahet/lamma/actions/runs/52120437101/attempts/2) ran after the earlier Actions billing block. Audit, lint, typecheck, unit, prior restore script, integration, health, focused Playwright and shard 1 passed. Shard 2 had 33 passes and one failure. At `tests/e2e/stories.spec.ts:90` the viewer could not find the published story text within 30 seconds. Build skipped. Subsequent results are recorded in the acceptance summary.
 
 ### P22.3 Stories investigation and remaining gates
 
@@ -773,6 +781,8 @@ Final local checks on Node 24 passed lint, typecheck and all nine build tasks (t
 - P12 stretch. Add a GIF picker through a licensed provider once one is approved.
 
 ## Known defects
+
+- P22. Wallet balances emitted a hydration warning in the passing development-server run. Confirm initial client and server markup agree on the release candidate.
 
 - P13 production story uploads remain held pending approval and integration of malware scanning and content moderation.
 
