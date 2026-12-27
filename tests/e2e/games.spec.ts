@@ -20,6 +20,21 @@ async function signIn(db: ReturnType<typeof database>, p: Page) {
   return user.id;
 }
 
+// Delivery is per socket. The next player must render the accepted version before
+// submitting another intent. Keep the original five-second acknowledgement budget.
+async function expectSaved(sender: Page, next: Page) {
+  const deadline = Date.now() + 5000;
+  const remaining = () => Math.max(1, deadline - Date.now());
+  await expect(sender.getByText('إجابتك اتسجلت')).toBeVisible();
+  const version = await sender.getByTestId('match').getAttribute('data-version', {
+    timeout: remaining(),
+  });
+  expect(version).toMatch(/^\d+$/);
+  await expect(next.getByTestId('match')).toHaveAttribute('data-version', version!, {
+    timeout: remaining(),
+  });
+}
+
 async function socialMatch(
   pages: Page[],
   slug: string,
@@ -127,12 +142,12 @@ test('Arabic mobile match bluff-master', async ({ browser, page }) => {
           await expect(input).toBeEnabled({ timeout: 12000 });
           await input.fill('الإجابة ' + i);
           await button(p, 'جاوب').click();
-          if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+          if (i < pages.length - 1) await expectSaved(p, pages[i + 1]!);
         }
         for (const [i, p] of pages.entries()) {
           await expect(button(p, 'الإجابة ' + i)).toBeDisabled({ timeout: 15000 });
           await p.locator('.choices button:enabled').first().click({ timeout: 12000 });
-          if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+          if (i < pages.length - 1) await expectSaved(p, pages[i + 1]!);
         }
         await expect(page.getByText('الإجابة الصح ·', { exact: false })).toBeVisible({
           timeout: 15000,
@@ -196,10 +211,10 @@ test('Arabic mobile match most-likely-to', async ({ browser, page }) => {
   await socialMatch(pages, 'most-likely-to', async () => {
     const seat = await page.getByTestId('match').getAttribute('data-me');
     await button(page, 'شيل اسمي من الاختيارات').click({ timeout: 12000 });
-    await expect(page.getByText('إجابتك اتسجلت')).toBeVisible();
+    await expectSaved(page, peers[0]!);
     for (const [i, p] of peers.entries()) {
       await button(p, 'موافق اسمي يظهر').click({ timeout: 12000 });
-      if (i === 0) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+      if (i === 0) await expectSaved(p, peers[1]!);
     }
     for (const round of [1, 2]) {
       await expect(page.getByTestId('match')).toHaveAttribute('data-round', String(round), {
@@ -209,7 +224,7 @@ test('Arabic mobile match most-likely-to', async ({ browser, page }) => {
         await expect(p.locator('[data-seat]')).toHaveCount(2, { timeout: 12000 });
         await expect(p.locator('[data-seat="' + seat + '"]')).toHaveCount(0);
         await p.locator('[data-seat]').first().click({ timeout: 12000 });
-        if (i < pages.length - 1) await expect(p.getByText('إجابتك اتسجلت')).toBeVisible();
+        if (i < pages.length - 1) await expectSaved(p, pages[i + 1]!);
       }
       await expect(page.getByText('الأصوات 3', { exact: false })).toBeVisible();
     }

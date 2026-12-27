@@ -358,6 +358,7 @@ export function Play({ room }: { room: RoomView }) {
       data-round={round}
       data-deadline={deadline}
       data-me={me}
+      data-version={stateVersion}
       data-score={v.scores[me]}
     >
       {challenge && <p>{c[challenge.slug]}</p>}
