@@ -58,14 +58,21 @@ jobs:
       - run: pnpm test:integration
       - run: pnpm test:health
       - run: pnpm exec playwright install --with-deps chromium webkit firefox
-      - run: pnpm exec playwright test tests/e2e/live-media.spec.ts tests/e2e/social.spec.ts tests/e2e/competition.spec.ts
+      - run: pnpm exec playwright test --project=chromium tests/e2e/live-media.spec.ts tests/e2e/social.spec.ts tests/e2e/competition.spec.ts
       # Restart the development servers between shards before Next reaches its heap limit.
       - run: pnpm test:e2e
         env:
           LAMMA_E2E_SHARD: '1'
+        id: first_browser_shard
+      # Collect all browser results after the first shard starts. Every failure still gates build.
       - run: pnpm test:e2e
         env:
           LAMMA_E2E_SHARD: '2'
+        if: ${{ !cancelled() && (steps.first_browser_shard.outcome == 'success' || steps.first_browser_shard.outcome == 'failure') }}
+      - run: pnpm test:e2e
+        env:
+          LAMMA_E2E_SHARD: '3'
+        if: ${{ !cancelled() && (steps.first_browser_shard.outcome == 'success' || steps.first_browser_shard.outcome == 'failure') }}
       - run: pnpm build
       - if: always() && hashFiles('.env') != ''
         run: docker compose down --volumes

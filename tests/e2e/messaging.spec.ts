@@ -98,7 +98,13 @@ async function send(page: Page, text: string) {
 }
 
 test.describe('voice notes on mobile', () => {
-  test.use({ isMobile: true, hasTouch: true });
+  test.use({
+    isMobile: async ({ browserName }, use) => {
+      // Firefox uses the same touch viewport without mobile emulation.
+      await use(browserName !== 'firefox');
+    },
+    hasTouch: true,
+  });
 
   test('records a synthetic microphone stream, uploads and plays at 1.5×', async ({
     page,

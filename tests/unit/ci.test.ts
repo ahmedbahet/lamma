@@ -18,10 +18,13 @@ it('limits CI to pull requests and main pushes and runs every required check', (
   }
 });
 
-it('runs both browser shards sequentially before the build', () => {
+it('runs all three browser shards sequentially before the build', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll('\r', '');
   const shards = [...workflow.matchAll(/- run: pnpm test:e2e\n +env:\n +LAMMA_E2E_SHARD: '(\d+)'/g)];
-  expect(shards.map((match) => match[1])).toEqual(['1', '2']);
+  expect(shards.map((match) => match[1])).toEqual(['1', '2', '3']);
+  expect(workflow).toContain("LAMMA_E2E_SHARD: '1'\n        id: first_browser_shard");
+  expect(workflow.match(/if: .*?!cancelled\(\).*steps\.first_browser_shard\.outcome == 'failure'/g)).toHaveLength(2);
+  expect(workflow).not.toContain('continue-on-error: true');
   expect(workflow.indexOf('run: pnpm build')).toBeGreaterThan(workflow.lastIndexOf('run: pnpm test:e2e'));
 });
 
