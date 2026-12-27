@@ -66,6 +66,8 @@ On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-
 
 **Camera consent preparation on `f1a7bb4`.** Added a two-party mobile video journey in `tests/e2e/live-media.spec.ts`. A separate 390×844 Edge probe on ephemeral loopback confirmed that Chromium's automatic fake permission UI grants unwanted access to fake devices. The video case uses fake devices without that switch. With the test observer, microphone-only permission produced NotAllowedError and zero live video tracks, an explicit camera grant and capture produced one, and stopping it returned to zero. No physical media or frames were recorded. Playwright listed all three media cases, focused ESLint and workspace typecheck passed. The real application journey awaits private CI.
 
+- [First video run on 2aab86b](https://github.com/ahmedbahet/lamma/actions/runs/52102722631) passed four focused cases and failed the camera-on assertion after a denied attempt. Full shards and build did not run. Added an origin-specific grant, explicit browser permission check and separate denial and live-track assertions. Camera acceptance remains open.
+
 Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
 
 | Module | §38.2 requirement | Evidence or candidate | Status |
