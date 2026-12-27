@@ -1,6 +1,6 @@
 # Lamma build status
 
-Current phase: P21 — DONE_WITH_ISSUES
+Current phase: P22 — IN_PROGRESS
 
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
@@ -30,9 +30,19 @@ Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 | P19 | Safety, support, settings, privacy | DONE_WITH_ISSUES | Both acceptance checks passed locally. Production erasure and operational approvals remain open. |
 | P20 | Admin control center | DONE_WITH_ISSUES | Both acceptance checks passed. Staff provisioning, live availability and invitation attribution remain open. |
 | P21 | Hardening and deployment | DONE_WITH_ISSUES | [PR #23](https://github.com/ahmedbahet/lamma/pull/23) · Written acceptance met. Load targets failed and release remains on hold. |
-| P22 | Integration and acceptance | TODO | |
+| P22 | Integration and acceptance | IN_PROGRESS | Acceptance audit |
 
 ## Current phase
+
+P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pull/23) at `525ffcb0dfbd2d1981bc1cf9a3aa589f9d3f96bf`. Public launch remains blocked.
+
+- [ ] P22.1 Automate every §38.2 row and list coverage here.
+- [ ] P22.2 Run the full suites including mobile Chromium, WebKit and Firefox e2e.
+- [ ] P22.3 Fix security and data loss first, then broken journeys, then UI.
+- [ ] P22.4 Test invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
+- [ ] P22.5 Record every §39 launch item as done, blocked with owner, or external.
+
+## P21 completed steps
 
 P21 — DONE_WITH_ISSUES. P20 merged in #22 at 62ab4ab. Verification used isolated synthetic data locally and in private CI. No live deployment or provider changes. The acceptance summary below supersedes interim checkpoint statuses.
 
