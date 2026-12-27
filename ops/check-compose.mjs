@@ -14,6 +14,10 @@ try {
       encoding:'utf8',env:{...process.env,CONFIG_ROOT:root,LAMMA_IMAGE:'lamma:synthetic',EDGE_PORT:'8443',WEB_HOST:stage+'.invalid',ADMIN_HOST:'staff.'+stage+'.invalid'}}));
     assert.equal(rendered.name,'lamma-'+stage);
     assert.deepEqual(rendered.services.migrate.profiles,['release']);
+    assert.deepEqual(rendered.services.migrate.command, [
+      'sh', '-ec',
+      './packages/database/node_modules/.bin/prisma migrate deploy --config packages/database/prisma.config.ts && exec node --import tsx scripts/protect-phones.ts',
+    ]);
     for(const name of names){
       const s=rendered.services[name];
       assert.equal(s.environment.VERIFICATION_PROVIDER,'disabled');

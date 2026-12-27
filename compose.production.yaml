@@ -120,7 +120,7 @@ services:
     restart: 'no'
     profiles: [release]
     env_file: ['${CONFIG_ROOT:?private environment directory required}/migrate.env']
-    command: ['sh','-ec','pnpm db:migrate && pnpm exec tsx scripts/protect-phones.ts']
+    command: ['sh','-ec','./packages/database/node_modules/.bin/prisma migrate deploy --config packages/database/prisma.config.ts && exec node --import tsx scripts/protect-phones.ts']
   edge:
     image: caddy:2.10.2-alpine
     restart: unless-stopped
