@@ -85,6 +85,23 @@ P21 — IN_PROGRESS. P20 merged in #22 at 62ab4ab. Synthetic, local validation o
 
 ### P21 load evidence
 
+#### P21.7 · Ready transaction and bounded k6 comparison · IN_PROGRESS
+
+At `5b12dce`, Node 24.24.0 and Windows k6 2.4.0 ran the unchanged `tests/load/local.js` smoke on a four-logical-CPU, 8 GB laptop. Each measured workload used 40 synthetic accounts, 4 socket VUs × 10 (35 ms spacing, 4 s hold), 40 session reads on 2 VUs, 16 readiness writes on 2 VUs across 4 rooms and 6 chat writes/s for 5s (3–8 VUs). Each fixture used disposable loopback PostgreSQL 17 and Redis 7.4, mock providers and no simultaneous build or browser test.
+
+| Smoke | Session p95 | Chat p95 | Ready p95 | Authenticated and held | Checks passed | HTTP failures | Dropped |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stock `scripts/local-load.ts smoke` | 378.51 ms | 2.83 s | 2.57 s | 40/40 | 117/117 | 0/77 | 10 |
+| Separate API and realtime processes, cold | 319.92 ms | 2.36 s | 2.28 s | 40/40 | 120/120 | 0/80 | 7 |
+| Separate processes, warmed before fix | 330.56 ms | 1.07 s | 1.07 s | 40/40 | 125/125 | 0/85 | 2 |
+| Separate processes, warmed after fix | 149.64 ms | 596.61 ms | 874.25 ms | 40/40 | 125/125 | 0/85 | 1 |
+
+All four failed. The last comparison met API <300 ms but missed chat <500 ms and zero drops (k6 exit 99). Dropped work is excluded from successful checks. Separate-process diagnostics ran the compiled Nest and Socket.IO entry points alongside PostgreSQL inside the Docker VM with the generator on Windows. The fixture launcher used those verified loopback ports instead of starting both servers in the seed process. Warmups used one separate synthetic request per operation and one socket before fresh measured accounts. Local reports are under `test-results/p21-load-5b12dce/` (d204bb1db, 7d69178a1, a25049879, c88ef1238). Two other setups stopped before load at startup or argument validation. Verified cleanup.
+
+Ready now validates the settings and roster once under the exclusive lock, checks the active seat and its owner at update, and returns the saved readiness with a transactional outbox notice. Focused ESLint and TypeScript diagnostics passed on three files. Single-worker Vitest passed 2/2 room-view units and 6/6 integration cases across game-rooms, game-guests and game-sockets, including serialized responses, outbox counts, blocked access, revocation and actual socket delivery.
+
+The two warm runs handled the same 40 reads, 16 Ready writes and 29 chat writes. API-side Prisma query events fell from 991 to 959. PostgreSQL statements mentioning game rooms fell from 206 to 190 and their summed execution time from 878.3 to 556.8 ms, including fixture setup. Host conditions varied, so latency differences cannot be attributed solely to the patch. After the fix, requests starting in the first second had server-side chat durations up to 789 ms, versus at most 223 ms in subsequent seconds. Host CPU sampled every 500 ms peaked at 98%, free memory reached a minimum of 2,141 MiB, and one sample showed a database lock wait. API event-loop delay p95 was 17 ms. These observations warrant profiling initial concurrent DB and socket traffic on dedicated hardware. No proof of a hardware-only cause. The 3,000-socket planning workload was not repeated after the failed small smoke. Planning acceptance and sustained match traffic remain unverified.
+
 #### Checklist item 3 · 2026-12-22 · BLOCKED before traffic
 
 - On 39bd257, Node 24.24.0 and k6 2.4.0 were available. The unchanged harness binds Nest HTTP and Socket.IO to ephemeral 127.0.0.1 ports. Preflight GET http://127.0.0.1:62275/health returned 200. Disposable PostgreSQL 17 on 127.0.0.1:25432 had 85 migrations and zero users. Both Redis 7.4 instances on 127.0.0.1 ports 26379 and 26380 returned PONG. Providers were mocked.

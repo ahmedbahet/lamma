@@ -445,6 +445,24 @@ export async function roomAction(
   if (room.kind === 'BATTLE' && (!member || !['join', 'ready', 'leave', 'start'].includes(input.op)))
     return denied();
   if (!['PUBLIC_CASUAL', 'PRIVATE_CASUAL', 'BATTLE'].includes(room.kind)) return denied();
+  if (input.op === 'ready') {
+    if (!member) return denied();
+    // The exclusive room lock stabilizes the roster. Validate the view (including
+    // settings) once and patch only the field returned by the guarded write.
+    const view = await describe(tx, roomId, member.id, undefined, roster);
+    const [saved] = await tx.gameRoomMember.updateManyAndReturn({
+      where: {
+        id: member.id, roomId, userId: member.userId, guestId: member.guestId,
+        leftAt: null, kicked: false,
+      },
+      data: { ready: input.ready },
+      select: { ready: true },
+    });
+    if (!saved) return denied();
+    view.members.find((m) => m.id === member.id)!.ready = saved.ready;
+    await notice(tx, roomId, gameEvents.updated, member.id);
+    return view;
+  }
   const config = await tx.gameConfig.findUniqueOrThrow({ where: { id: room.configId } });
   const settings = roomSettings.parse(config.settings);
   if (input.op === 'join') {
@@ -484,9 +502,7 @@ export async function roomAction(
   }
   if (!member) return denied();
   let code: string | undefined;
-  if (input.op === 'ready')
-    await tx.gameRoomMember.update({ where: { id: member.id }, data: { ready: input.ready } });
-  else if (input.op === 'leave' || input.op === 'kick') {
+  if (input.op === 'leave' || input.op === 'kick') {
     const target = input.op === 'kick' ? roster.find((m) => m.id === input.memberId) : member;
     if (!target || (input.op === 'kick' && (!member.host || target.host))) return denied();
     if (room.kind === 'BATTLE' || (target.host && !(await transfer(tx, roomId, target.id))))
@@ -550,8 +566,7 @@ export async function roomAction(
       });
     }
   }
-  if (input.op === 'ready' || input.op === 'start')
-    await notice(tx, roomId, gameEvents.updated, member.id);
+  if (input.op === 'start') await notice(tx, roomId, gameEvents.updated, member.id);
   return describe(tx, roomId, member.id, code);
 }
 

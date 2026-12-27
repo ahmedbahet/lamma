@@ -1,4 +1,5 @@
 import { channel } from 'node:diagnostics_channel';
+import { gameEvents } from '../../packages/event-contracts/src';
 import { seat } from '../../apps/game-runtime/src/runtime';
 import { it, expect } from 'vitest';
 import { randomUUIDv7 } from 'node:crypto';
@@ -61,7 +62,18 @@ it('authorizes private invites, serializes capacity and start, and transfers onl
     expect((await send(a, 'start')).status).toBe(409);
     await disconnected(f.db, a.id);
     expect((await send(a, 'invite')).status).toBe(404);
-    await Promise.all([a, peer].map((u) => send(u, 'ready', { ready: true })));
+    const updated = { aggregateId: room.roomId, eventType: gameEvents.updated };
+    const before = await f.db.outboxEvent.count({ where: updated });
+    const responses = await Promise.all([a, peer].map((u) => send(u, 'ready', { ready: true })));
+    const counts = [];
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      const { data } = await response.json();
+      expect(data.members).toContainEqual(expect.objectContaining({ id: data.memberId, ready: true }));
+      counts.push(data.members.filter((m: { ready: boolean }) => m.ready).length);
+    }
+    expect(counts.sort()).toEqual([1, 2]);
+    expect(await f.db.outboxEvent.count({ where: updated })).toBe(before + 2);
     expect(
       (await Promise.all([1, 2].map(() => send(peer, 'start')))).filter((r) => r.ok),
     ).toHaveLength(1);

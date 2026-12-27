@@ -39,3 +39,50 @@ it('shares read locks only for authorized views and reuses their locked roster',
   await expect(roomAction(tx, guestId, roomId, { op: 'ready', ready: true }, true)).rejects.toThrow('NOT_FOUND');
   expect(statements[0]).toContain('FOR UPDATE');
 });
+
+it('validates Ready from the locked roster and writes only for its current seat', async () => {
+  const roomId = randomUUIDv7();
+  const guestId = randomUUIDv7();
+  const id = randomUUIDv7();
+  const room = { configId: randomUUIDv7(), kind: 'PRIVATE_CASUAL', phase: 'LOBBY' };
+  const settings = {
+    limit: 10, rounds: 2, timerMs: 20000, categories: [], difficulty: 'easy',
+    spectators: false, chat: false,
+  };
+  const findMany = vi.fn(async () => [
+    { id, userId: null, guestId, host: false, ready: false },
+    { id: randomUUIDv7(), userId: randomUUIDv7(), guestId: null, host: true, ready: false },
+  ]);
+  const save = vi.fn(async () => [{ ready: true }]);
+  const publish = vi.fn();
+  const tx = {
+    gameRoom: { findUnique: async () => room },
+    gameRoomMember: { findMany, updateManyAndReturn: save },
+    outboxEvent: { create: publish },
+    $queryRaw: async (parts: TemplateStringsArray) => {
+      const sql = parts.join('?');
+      if (sql.includes('FROM sessions')) return [{ id: guestId }];
+      if (sql.includes('JOIN game_configs')) return [{
+        ...room, settings, slug: 'draw-and-guess', version: '1', matchId: null,
+      }];
+      expect(sql).toContain('FOR UPDATE');
+      return [{ id: roomId }];
+    },
+  } as never;
+  const ready = () => roomAction(tx, guestId, roomId, { op: 'ready', ready: true }, true);
+  expect(await ready()).toMatchObject({ memberId: id, members: [{ id, ready: true }, { ready: false }] });
+  expect(findMany).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledWith({
+    where: { id, roomId, guestId, userId: null, leftAt: null, kicked: false },
+    data: { ready: true },
+    select: { ready: true },
+  });
+  expect(publish).toHaveBeenCalledTimes(1);
+  save.mockResolvedValueOnce([]);
+  await expect(ready()).rejects.toThrow('NOT_FOUND');
+  expect(publish).toHaveBeenCalledTimes(1);
+  settings.limit = 0;
+  await expect(ready()).rejects.toThrow();
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(publish).toHaveBeenCalledTimes(1);
+});
