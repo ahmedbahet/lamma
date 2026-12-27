@@ -40,7 +40,39 @@ P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pul
 - [ ] P22.2 Run the full suites including mobile Chromium, WebKit and Firefox e2e.
 - [ ] P22.3 Fix security and data loss first, then broken journeys, then UI.
 - [x] P22.4 Integration test passed for invite → guest → registration with history claim → friend → chat → room → battle → reward → story.
-- [ ] P22.5 Record every §39 launch item as done, blocked with owner, or external.
+- [x] P22.5 Classified all 25 §39 items with responsible functions and §42 dependencies. Public launch remains blocked.
+
+### P22.5 public launch checklist (§39 and §42)
+
+**Public launch is blocked.** Done applies only to the tested scope described here. Blocked names the responsible function for unfinished verification. External requires a decision, authorization or operational evidence beyond this checkout. Owner roles identify who needs to act and do not imply approval or staffing. The development gate in §42 remains open until integration, final CI, device coverage and unresolved defects are reviewed together.
+
+| Launch item | Status | Owner | Evidence or required action |
+| --- | --- | --- | --- |
+| All 15 major modules implemented | Blocked | Product and Engineering | Reconcile all 15 modules against the integrated release. Earlier phase records include unresolved functionality and operational gaps. |
+| All 20 games playable and tested | Blocked | Games QA | P05–P09 and automated gameplay checks cover the catalog in parts. Verify playability of all 20 on the release candidate with approved content. |
+| Arabic/English localization complete | Blocked | Localization QA | Five bilingual title journeys passed across three engines. Audit remaining screens, forms, errors and mixed-direction input. |
+| Responsive mobile and desktop UX | Blocked | Frontend QA | Complete §38.3 desktop, phone, input and device checks below. |
+| Accessibility acceptance completed | Blocked | Accessibility QA | Complete keyboard, screen-reader, contrast and layout checks beyond the automated sample. |
+| Approved phone-verification provider operational | External | Identity and Legal | Obtain WhatsApp use-case approval or authorize an alternative. Verify actual delivery before activation. |
+| Secure sessions and account recovery | Done | Identity | P01 and the Arabic auth browser journey cover recovery. P22 verified rotation and revocation with synthetic sessions. Provider approval remains separate. |
+| Profile and ten-photo enforcement | Done | Profiles | Cross-user edits were denied and concurrent gallery additions capped at ten plus a separate primary image. |
+| Chat and reconnect recovery | Done | Messaging | Offline Chromium recovery, ordered history, access removal and scoped reconnect checks passed. Capacity remains blocked separately. |
+| Story 24-hour expiration and six-month purge | Done | Media | Public and custom expiry and six-calendar-month object removal passed on disposable storage. |
+| Adult eligibility and age assurance operational | External | Trust and Safety and Legal | Select and approve a privacy-preserving age check and verify operations before enabling dating. Mock assurance only. |
+| Mutual-consent matching and private crushes tested | Done | Dating QA | Synthetic tests verified one-sided privacy, consent checks and one match under concurrent likes. |
+| Blocking and reporting enforced globally | Blocked | Trust and Safety QA | Block and report tests cover several modules. Verify the complete contact, reporting and enforcement matrix including cross-module paths. |
+| Trained moderation and support staff available | External | Support and Trust and Safety | Confirm trained coverage, escalation responsibility and operating hours. |
+| Appeal and emergency workflows tested | Blocked | Trust and Safety | Appeal ownership, deduplication and audit passed. Exercise the complete emergency response and escalation workflow with authorized staff. |
+| Production infrastructure deployed | External | Operations | No deployment performed. Validate private infrastructure, restricted environments, recovery and rollback before launch. |
+| Load testing passed | Blocked | Performance Engineering | Planning reached 434/3,000 sockets. Warmed chat p95 reached 596.61 ms against 500 ms with one dropped iteration. Retest unchanged targets on representative isolated capacity. |
+| Database backups and restoration tested | Blocked | Operations | Scripted restore, PITR and isolated deletion replay passed. Agree RPO and RTO and demonstrate both on a representative recovery drill. |
+| Monitoring and alerting operational | Blocked | Operations | Local telemetry, target and dashboard checks passed. Verify live alert routing, on-call response and retention. |
+| Security review and penetration test completed | External | Security | Arrange independent authorized review and testing before unrestricted operation. Dependency and secret scans cover only part of this requirement. |
+| Egyptian privacy and legal review completed | External | Legal | Confirm licensing, processing, retention and cross-border transfer obligations for Egypt. |
+| Telecom/provider requirements resolved | External | Legal and Communications | Resolve telecom requirements and validate voice and video on intended networks. |
+| Payment-provider approval completed | External | Finance and Legal | Obtain merchant approval and commercial review. Only mock settlement and refund paths were exercised. |
+| Terms, privacy and retention policies published | External | Legal and Product | Approve and publish all required notices and policies. No publication was performed. |
+| Licensed game and media content approved | External | Content and Legal | Review question banks, artwork, dictionaries and media rights and retain approval records. |
 
 ### P22.4 cross-module journey
 
@@ -137,7 +169,7 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore`, `privacy-finance` | Passed |
 | Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Blocked · Operations must agree recovery time and data loss targets. Restore and PITR passed without target validation. |
 
-**Public launch remains blocked.** The prior planning run reached 434/3,000 authenticated sockets. The warmed smoke still measured 596.61 ms chat p95 against 500 ms and one dropped iteration. Production approvals, staffing, legal and content rights, infrastructure, security review and live monitoring remain open under §§39 and 42. The full launch checklist belongs to P22.5.
+**Public launch remains blocked.** The prior planning run reached 434/3,000 authenticated sockets. The warmed smoke still measured 596.61 ms chat p95 against 500 ms and one dropped iteration. Production approvals, staffing, legal and content rights, infrastructure, security review and live monitoring remain open under §§39 and 42. See the P22.5 checklist above.
 
 ## P21 completed steps
 
