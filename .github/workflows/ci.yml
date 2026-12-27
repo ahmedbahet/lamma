@@ -59,7 +59,13 @@ jobs:
       - run: pnpm test:health
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm exec playwright test tests/e2e/live-media.spec.ts tests/e2e/social.spec.ts tests/e2e/competition.spec.ts
+      # Restart the development servers between shards before Next reaches its heap limit.
       - run: pnpm test:e2e
+        env:
+          LAMMA_E2E_SHARD: '1'
+      - run: pnpm test:e2e
+        env:
+          LAMMA_E2E_SHARD: '2'
       - run: pnpm build
       - if: always() && hashFiles('.env') != ''
         run: docker compose down --volumes

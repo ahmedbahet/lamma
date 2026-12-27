@@ -18,6 +18,13 @@ it('limits CI to pull requests and main pushes and runs every required check', (
   }
 });
 
+it('runs both browser shards sequentially before the build', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll('\r', '');
+  const shards = [...workflow.matchAll(/- run: pnpm test:e2e\n +env:\n +LAMMA_E2E_SHARD: '(\d+)'/g)];
+  expect(shards.map((match) => match[1])).toEqual(['1', '2']);
+  expect(workflow.indexOf('run: pnpm build')).toBeGreaterThan(workflow.lastIndexOf('run: pnpm test:e2e'));
+});
+
 it('installs the pinned package manager before resolving workspace dependencies', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   expect(workflow).toContain('package-manager-cache: false');

@@ -123,6 +123,8 @@ The two warm runs handled the same 40 reads, 16 Ready writes and 29 chat writes.
 
 ### P21 acceptance and blockers
 
+- [Foundation on 91ddb94](https://github.com/ahmedbahet/lamma/actions/runs/52083645347) passed the history and high-severity dependency scans, lint, types, unit, telemetry, offline, Compose, release, restore, migration, integration, health and focused browser steps. The full run passed 55/56. Next reported a memory-triggered restart and Chromium received a connection refusal on `/friends` in the social test. Build was skipped. CI now runs two sequential Playwright shards with fresh development servers. Node 24 enumerated the same 56 tests exactly once (28 + 28). CI unit checks passed 4/4, focused ESLint and strict typecheck passed. No retries or threshold changes.
+
 - P21 stays IN_PROGRESS. The phase requires a scripted restore, recorded load results and bottlenecks, and no open high or critical dependency or secret findings. The restore and load reporting have evidence. Prior scans are recorded above. Recheck scans on the final revision and complete the required phase suites, build and CI before considering DONE_WITH_ISSUES. The original planning run and latest smoke failed. Chat p95 of 596.61 ms exceeded the 500 ms target and one iteration dropped in the latest warmed smoke. Capacity and launch readiness remain unverified regardless of phase status.
 
 - P21.6 item 2 passed on /notifications with Node 24 and one mobile Edge worker. A mocked inbox verified one visible h1 and its localized accessible name during Arabic loading and denial, then English denial and empty results after retry. Axe page-has-heading-one, empty-heading and heading-order passed in both locales. Focused lint and typecheck passed.

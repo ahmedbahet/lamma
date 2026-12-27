@@ -1,5 +1,10 @@
 import { defineConfig } from '@playwright/test';
+const shard = process.env.LAMMA_E2E_SHARD;
+if (shard !== undefined && shard !== '1' && shard !== '2') {
+  throw new Error('Invalid Playwright shard');
+}
 export default defineConfig({
+  shard: shard ? { current: Number(shard), total: 2 } : undefined,
   testDir: 'tests/e2e',
   workers: 1,
   timeout: 60000,
