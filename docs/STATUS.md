@@ -65,7 +65,7 @@ P22 — IN_PROGRESS. P21 merged in [#23](https://github.com/ahmedbahet/lamma/pul
 | Appeal and emergency workflows tested | Blocked | Trust and Safety | Appeal ownership, deduplication and audit passed. Exercise the complete emergency response and escalation workflow with authorized staff. |
 | Production infrastructure deployed | External | Operations | No deployment performed. Validate private infrastructure, restricted environments, recovery and rollback before launch. |
 | Load testing passed | Blocked | Performance Engineering | Planning reached 434/3,000 sockets. Warmed chat p95 reached 596.61 ms against 500 ms with one dropped iteration. Retest unchanged targets on representative isolated capacity. |
-| Database backups and restoration tested | Blocked | Operations | Scripted restore, PITR and isolated deletion replay passed. Agree RPO and RTO and demonstrate both on a representative recovery drill. |
+| Database backups and restoration tested | Blocked | Operations | Local database timing and isolated deletion replay passed. Demonstrate the approved objectives across a representative full-site recovery. |
 | Monitoring and alerting operational | Blocked | Operations | Local telemetry, target and dashboard checks passed. Verify live alert routing, on-call response and retention. |
 | Security review and penetration test completed | External | Security | Arrange independent authorized review and testing before unrestricted operation. Dependency and secret scans cover only part of this requirement. |
 | Egyptian privacy and legal review completed | External | Legal | Confirm licensing, processing, retention and cross-border transfer obligations for Egypt. |
@@ -84,7 +84,16 @@ The invited guest submitted a warm-up answer, played a private match, registered
 
 Added separate WebKit and Firefox projects for the five `tests/e2e/page-titles.spec.ts` journeys. Both use 390×844 touch viewports. WebKit also uses mobile emulation. Firefox does not support Playwright's isMobile setting. Foundation installs the pinned Playwright Firefox browser in CI. The existing Chromium and WebKit voice projects remain. Local enumeration verified 67 cases exactly once across two sequential shards (34 + 33), including five per new project. CI unit tests passed 4/4, ESLint and incremental workspace typecheck passed. [Foundation on c89639fd664fdb3b99d6d1b653c25cd9537d15b7](https://github.com/ahmedbahet/lamma/actions/runs/52109737932) passed both shards, 34 and 33 with no browser skips. Exact-revision Playwright enumeration reconciles these 67 passes to 56 Chromium, six WebKit (five title journeys and one voice journey) and five Firefox. The separate focused run passed five cases. Lint, types, 334 unit tests, 116 integration tests (two database-gated skips), health and nine builds passed. These desktop browser runs with mobile viewports do not certify physical devices. The remaining browser matrix, including Chromium-specific network controls and synthetic media launch paths, is still open.
 
-**Recovery decision requested from Operations and the service owner.** Proposed initial objectives for a full primary-site outage are at most 15 minutes of lost committed data (RPO) and at most four hours to restore validated service from outage onset (RTO). Include database, media and deletion-register reconciliation. Require zero resurrection of erased data and no duplicate settlements. These are proposals only. Agree scope and targets, then measure both on a representative isolated recovery drill before passing the backup row.
+### P22.1 recovery drill (§38.2)
+
+The owner approved a full-site RPO of at most 15 minutes and RTO of at most four hours. Operations still needs to demonstrate both on a representative isolated recovery. The database runbook retains its tighter five-minute and sixty-minute targets.
+
+On 2026-12-27, `node ops/backup/test-restore.mjs` on `5b08a87` plus the timing changes passed in a networkless PostgreSQL 17 container. Logical restore and base backup verification passed. After WAL archival, the drill simulated an immediate primary failure and copied the base backup to a fresh directory. Replay to `lamma_checkpoint` preserved rows 1 and 2 and excluded the later committed row 4. The restored commit timestamp matched the original.
+
+- Database RPO was **1.121173 s** from the last recovered commit at 14:26:11.833007 UTC to outage at 14:26:12.954180 UTC.
+- Database RTO was **0.61 s** by monotonic clock through shutdown, copy, replay, promotion and successful data and write checks. Five isolated timing probes accepted equality at both owner limits and rejected either overrun, negative loss and zero elapsed time.
+
+This tiny tmpfs fixture forced a WAL switch and waited for archival. It excludes provisioning, remote backup transfer, normal archive lag, media recovery and reopening service. Separate privacy and finance passes below do not establish integrated recovery. Before reopening, verify the independent deletion register, erased objects, session invalidation and ledger reconciliation with no resurrected data or duplicate settlements.
 
 ### P22.2 device and accessibility audit (§38.3)
 
@@ -100,7 +109,7 @@ On `db73bec` plus `tests/e2e/offline-accessibility.spec.ts`, one headless Edge w
 | Media and screen sharing | Synthetic microphone and camera checks passed. Verify device permissions, background restrictions and network transitions. Screen sharing support, restriction messaging and fallback remain unverified. |
 | Arabic input and accessibility | Localized titles, RTL/LTR, keyboard and targeted axe checks do not cover Arabic keyboard composition, virtual keyboard occlusion, screen readers or full WCAG 2.2 AA acceptance. |
 
-**CI hold.** [Foundation on db73bec](https://github.com/ahmedbahet/lamma/actions/runs/52119056792) did not start the verification job. GitHub attributed the refusal to account payment or spending limits. The repository owner must restore Actions availability. No billing changes or manual reruns were made. The previous green run does not certify later commits. Keep the draft PR unmerged pending exact-head checks.
+**CI hold.** [Foundation attempt 2 on 5b08a87](https://github.com/ahmedbahet/lamma/actions/runs/52120437101/attempts/2) ran after the earlier Actions billing block. Audit, lint, typecheck, unit, prior restore script, integration, health, focused Playwright and shard 1 passed. Shard 2 had 33 passes and one failure. At `tests/e2e/stories.spec.ts:90` the viewer could not find the published story text within 30 seconds. Build skipped. Keep the draft PR unmerged pending exact-head checks.
 
 ### P22.1 critical acceptance audit
 
@@ -132,7 +141,7 @@ On `d0573b6` plus the profile regression in this checkpoint, Node 24 and single-
 
 **Camera and microphone consent passed** in [Foundation on 10d59d1fc522013706b0abf87c12e8ae785af30b](https://github.com/ahmedbahet/lamma/actions/runs/52105392046), superseding the two earlier failures. Two 390×844 Chromium sessions exercised the actual call UI and private LiveKit fixture using synthetic devices. Both cameras began inactive. The first camera tap with microphone-only permission gave NotAllowedError and no remote video. After permission and an explicit tap the caller had one live track and the peer saw video without capturing locally. Camera off removed the remote video and stopped capture. After re-enabling, a remote hangup stopped capture again. Microphone state synchronized off → on → off. No physical device, recording or external network quality was tested.
 
-Foundation passed lint, types, 334 unit tests, 116 integration tests with two gated skips, nine health checks, five focused browser cases, 57 full browser cases (31 + 26) and nine builds. This leaves 29 verified §38.2 rows and the external recovery target decision.
+Foundation passed lint, types, 334 unit tests, 116 integration tests with two gated skips, nine health checks, five focused browser cases, 57 full browser cases (31 + 26) and nine builds. At that checkpoint 29 §38.2 rows were verified. See the recovery drill above for the remaining row.
 
 Names below refer to `tests/integration/<name>.test.ts` unless a path is given. Review means the candidate still needs assertion-level verification or additional tests. A green suite alone does not establish coverage.
 
@@ -167,7 +176,7 @@ Names below refer to `tests/integration/<name>.test.ts` unless a path is given. 
 | Admin | Staff cannot exceed assigned permissions | `admin` | Passed |
 | Moderation | Enforcement and appeals remain auditable | `moderation-review` | Passed |
 | Privacy | Account erasure covers derived data | `privacy-erasure`, `privacy-restore`, `privacy-finance` | Passed |
-| Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Blocked · Operations must agree recovery time and data loss targets. Restore and PITR passed without target validation. |
+| Backups | Restoration meets agreed recovery targets | `ops/backup/test-restore.mjs` | Local database passed · Operations blocked on representative full-site recovery against approved targets. |
 
 **Public launch remains blocked.** The prior planning run reached 434/3,000 authenticated sockets. The warmed smoke still measured 596.61 ms chat p95 against 500 ms and one dropped iteration. Production approvals, staffing, legal and content rights, infrastructure, security review and live monitoring remain open under §§39 and 42. See the P22.5 checklist above.
 
