@@ -36,7 +36,7 @@ it.skipIf(!binary && !process.env.CI)(
     vi.stubEnv('WEB_URL', origin);
     const secret = randomBytes(24).toString('hex');
     const hash = execFileSync(binary, ['hash-password'], {
-      input: secret,
+      input: secret + '\n',
       encoding: 'utf8',
     }).trim();
     const headers = {
