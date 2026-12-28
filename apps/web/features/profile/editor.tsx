@@ -2,18 +2,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { profiles } from '@lamma/api-client';
+import { profiles, uploadHeaders } from '@lamma/api-client';
 import type { GalleryView, GalleryIntent } from '@lamma/validation';
 import { Button, Card, Input, Toast, EmptyState, ErrorState } from '@lamma/ui';
 import { Options, Photo, useText } from './page';
 type Row = GalleryView[number];
 type Details = { caption: string; audience: NonNullable<Row['audience']> };
-function put(url: string, file: Blob, progress: (n: number) => void) {
+async function put(url: string, file: Blob, progress: (n: number) => void) {
+  const headers = await uploadHeaders(url);
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
     xhr.timeout = 90000;
-    xhr.setRequestHeader('If-None-Match', '*');
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) progress(Math.floor((100 * e.loaded) / e.total));
     };

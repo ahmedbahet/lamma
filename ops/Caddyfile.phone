@@ -1,0 +1,55 @@
+{
+  admin off
+  auto_https off
+  persist_config off
+  log default {
+    output discard
+  }
+}
+
+(phone_upstream) {
+  header_up Host {$PHONE_HOST}
+  header_up X-Forwarded-Host {$PHONE_HOST}
+  header_up X-Forwarded-Proto https
+  header_up -Forwarded
+  header_up -Authorization
+  header_up -Cf-Access-*
+  header_up Cookie "(^|; *)CF_Authorization=[^;]*" ""
+}
+
+:{$PHONE_PORT:8787} {
+  bind 127.0.0.1
+  @unknown not host {$PHONE_HOST}
+  @insecure not header X-Forwarded-Proto https
+  @foreign {
+    header Origin *
+    not header Origin https://{$PHONE_HOST}
+  }
+  @private path /api/v1/admin* /admin* /health* /metrics* /debug* /__next* /_next/hmr* /_next/webpack-hmr*
+  route {
+    respond @unknown 421
+    respond @insecure 403
+    respond @foreign 403
+    respond @private 404
+    basic_auth {
+      preview {$PHONE_HASH}
+    }
+    header {
+      -Server
+      Referrer-Policy no-referrer
+      X-Content-Type-Options nosniff
+      X-Frame-Options DENY
+      >Cache-Control "private, no-store"
+    }
+    reverse_proxy /api/v1/* 127.0.0.1:{$PHONE_API_PORT:4000} {
+      import phone_upstream
+    }
+    respond /api/* 404
+    reverse_proxy /socket.io/* 127.0.0.1:{$PHONE_SOCKET_PORT:4001} {
+      import phone_upstream
+    }
+    reverse_proxy 127.0.0.1:{$PHONE_WEB_PORT:3000} {
+      import phone_upstream
+    }
+  }
+}

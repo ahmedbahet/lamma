@@ -14,11 +14,15 @@
 }
 https://{$WEB_HOST} {
   import common
-  handle /api/v1/admin* {
+  @private path /api/v1/admin* /admin* /metrics* /debug* /__next* /_next/hmr* /_next/webpack-hmr*
+  handle @private {
     respond 404
   }
-  handle /api/* {
+  handle /api/v1/* {
     reverse_proxy api:4000
+  }
+  handle /api/* {
+    respond 404
   }
   handle /socket.io/* {
     reverse_proxy realtime:4001

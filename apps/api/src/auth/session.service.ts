@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { environment } from '@lamma/config';
+import { acceptsWebOrigin, environment } from '@lamma/config';
 import { digest } from './challenge.service';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthRepository } from './auth.repository';
@@ -14,6 +14,11 @@ export class SessionService {
       .update('csrf:' + token)
       .digest('base64url');
   }
+  private get secureCookie() {
+    return this.config.NODE_ENV === 'production' || this.config.WEB_URL.startsWith('https:')
+      ? '; Secure'
+      : '';
+  }
   cookie(res: ServerResponse, token: string) {
     res.appendHeader(
       'Set-Cookie',
@@ -21,7 +26,7 @@ export class SessionService {
         token +
         '; HttpOnly; Path=/; SameSite=Lax; Max-Age=' +
         (token ? 2592000 : 0) +
-        (this.config.NODE_ENV === 'production' ? '; Secure' : ''),
+        this.secureCookie,
     );
   }
   token(req: IncomingMessage) {
@@ -41,7 +46,7 @@ export class SessionService {
         'lamma_device=' +
           device +
           '; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000' +
-          (this.config.NODE_ENV === 'production' ? '; Secure' : ''),
+          this.secureCookie,
       );
     return { csrf: this.csrf(created.token), authenticated: false };
   }
@@ -49,10 +54,8 @@ export class SessionService {
     const token = this.token(req);
     if (!token) throw Error('DENIED');
     if (req.method !== 'GET') {
-      const origin = req.headers.origin;
-      const local = this.config.NODE_ENV !== 'production' && origin === 'http://127.0.0.1:3000';
       if (
-        (!local && origin !== new URL(this.config.WEB_URL).origin) ||
+        !acceptsWebOrigin(this.config, req.headers.origin) ||
         req.headers['x-csrf-token'] !== this.csrf(token)
       )
         throw Error('DENIED');

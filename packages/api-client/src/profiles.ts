@@ -35,15 +35,41 @@ export async function call<T>(
   if (!response.ok) throw Error(apiError.parse(result).error.code);
   return schema.parse(result.data);
 }
+// Local development keeps direct presigned PUTs. Never send CSRF tokens to object storage.
+export async function uploadHeaders(ticket: string): Promise<Record<string, string>> {
+  const headers = { 'If-None-Match': '*' };
+  if (location.protocol !== 'https:') return headers;
+  const url = new URL(ticket);
+  if (
+    url.origin !== location.origin ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !/^\/api\/v1\/media\/uploads\/[a-f0-9-]{36}$/.test(url.pathname)
+  )
+    throw Error('UPLOAD');
+  const { csrf } = await authRequest('bootstrap', {});
+  return { ...headers, 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrf };
+}
+
 export const profiles = {
   get: (username?: string) => call('profiles/' + encodeURIComponent(username ?? 'me'), profileView),
   patch: (data: ProfilePatch) =>
     call('profiles/me', profileView, profilePatch.parse(data), 'PATCH'),
   photos: (username: string) => call('gallery/' + encodeURIComponent(username), galleryView),
   reportProfile: (username: string, input: ProfileReportInput) =>
-    call('profiles/' + encodeURIComponent(username) + '/report', directReportDone, profileReportInput.parse(input)),
+    call(
+      'profiles/' + encodeURIComponent(username) + '/report',
+      directReportDone,
+      profileReportInput.parse(input),
+    ),
   reportPhoto: (username: string, photoId: string, input: DirectReportInput) =>
-    call('gallery/' + encodeURIComponent(username) + '/' + encodeURIComponent(photoId) + '/report', directReportDone, directReportInput.parse(input)),
+    call(
+      'gallery/' + encodeURIComponent(username) + '/' + encodeURIComponent(photoId) + '/report',
+      directReportDone,
+      directReportInput.parse(input),
+    ),
   manage: (data: GalleryIntent) => call('gallery', galleryView, galleryIntent.parse(data)),
   link: (id: string, variant: MediaVariant) =>
     call('media/links/' + id + '?variant=' + variant, deliveryLink),

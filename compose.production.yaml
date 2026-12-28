@@ -7,6 +7,8 @@ x-app: &app
   cap_drop: [ALL]
   environment:
     NODE_ENV: production
+    WEB_URL: https://${WEB_HOST:?web hostname required}
+    REALTIME_URL: https://${WEB_HOST:?web hostname required}
     CONTAINER_NETWORK: private
     VERIFICATION_PROVIDER: disabled
     PAYMENT_PROVIDER: disabled

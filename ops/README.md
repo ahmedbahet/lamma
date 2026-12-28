@@ -1,5 +1,7 @@
 # Private release configuration
 
+See [protected phone routing on Windows](phone.md) for an isolated synthetic preview.
+
 The base file is compose.production.yaml. Always layer compose.staging.yaml second for staging. Run node ops/check-compose.mjs to render both with synthetic inputs. This does not start services.
 
 Keep CONFIG_ROOT separate for each environment. Mount a private tls directory with fullchain.pem and key.pem. Supply one service-name.env per app and migrate.env from the environment's credential manager. Give only the migration role DDL rights. Provision private PostgreSQL with standby, isolated cache and queue Redis, versioned private object storage, and distinct buckets and credentials externally. The repository .env.example describes service settings. Do not reuse development secrets or real data in staging.
