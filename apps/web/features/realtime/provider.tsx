@@ -1,4 +1,5 @@
 'use client';
+import { socketOrigin } from './socket-origin';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   QueryClient,
@@ -67,11 +68,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient());
   const [bus] = useState(() => new Set<(event: EventEnvelope) => void>());
   useEffect(() => {
-    const url =
-      process.env.NEXT_PUBLIC_REALTIME_URL ??
-      (process.env.NODE_ENV === 'production'
-        ? location.origin
-        : location.protocol + '//' + location.hostname + ':4001');
+    const url = socketOrigin(location);
     const socket = io(url, {
       transports: ['websocket'],
       withCredentials: true,

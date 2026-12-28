@@ -52,6 +52,17 @@ export const mediaPaths = {
     post: { ...operation('completeUpload', assetStatus, empty), parameters: idParam },
   },
   '/api/v1/media/uploads/{id}': {
+    put: {
+      ...operation('uploadQuarantinedBytes', z.strictObject({ ok: z.literal(true) })),
+      parameters: [
+        ...idParam,
+        { name: 'If-None-Match', in: 'header', required: true, schema: { const: '*' } },
+      ],
+      requestBody: {
+        required: true,
+        content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+      },
+    },
     get: { ...operation('uploadStatus', assetStatus), parameters: idParam },
   },
 };

@@ -1,6 +1,8 @@
 export const bindHost = () => process.env.CONTAINER_NETWORK === 'private' ? '0.0.0.0' : '127.0.0.1';
 export {pageHeaders} from './headers';
 import { z } from 'zod';
+import { validWebOrigin } from './web-origin';
+export { acceptsWebOrigin } from './web-origin';
 export { experienceLevel } from './progression';
 export const ports = {
   web: 3000,
@@ -17,7 +19,7 @@ export type Service = keyof typeof ports;
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    WEB_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
+    WEB_URL: z.string().refine(validWebOrigin).default('http://localhost:3000'),
     ADMIN_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3001'),
     API_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
     REALTIME_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4001'),

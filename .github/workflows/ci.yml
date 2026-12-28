@@ -55,7 +55,15 @@ jobs:
           curl -fsS --retry 15 --retry-connrefused http://127.0.0.1:7880/
       - run: pnpm db:migrate
       - run: pnpm db:seed
+      - name: Extract isolated routing test binary from the release proxy image
+        run: |
+          id=$(docker create --network none caddy:2.10.2-alpine)
+          trap 'docker rm -v "$id" >/dev/null' EXIT
+          docker cp "$id:/usr/bin/caddy" "$RUNNER_TEMP/lamma-caddy"
+          "$RUNNER_TEMP/lamma-caddy" version
       - run: pnpm test:integration
+        env:
+          LAMMA_CADDY_BIN: ${{ runner.temp }}/lamma-caddy
       - run: pnpm test:health
       - run: pnpm exec playwright install --with-deps chromium webkit firefox
       - name: Provide a private null audio output for headless Firefox Web Audio

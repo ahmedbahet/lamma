@@ -2,6 +2,10 @@
 
 Current phase: P22 — DONE_WITH_ISSUES
 
+### Post-P22 protected domain routing
+
+Local checks passed for canonical origin and upload isolation (2 unit cases), focused ESLint and synthetic production/staging Compose rendering. [Windows preview instructions](../ops/phone.md) require a dedicated protected hostname and disposable data. Hosted integration covers a simulated TLS terminator, Caddy, login, socket and quarantine. Verify the run on the PR before relying on it. External TLS, gateway policy and physical phone behavior remain unverified. No deployment or change to launch gates.
+
 Statuses: TODO · IN_PROGRESS · DONE · DONE_WITH_ISSUES · BLOCKED
 
 ## Phases

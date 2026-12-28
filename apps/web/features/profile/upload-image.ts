@@ -1,4 +1,4 @@
-import { profiles } from '@lamma/api-client';
+import { uploadHeaders, profiles } from '@lamma/api-client';
 
 export async function uploadImage(
   file: Blob,
@@ -7,7 +7,8 @@ export async function uploadImage(
   const ticket = await profiles.start(file.size, chat);
   const response = await fetch(ticket.url, {
     method: 'PUT',
-    headers: { 'If-None-Match': '*' },
+    headers: await uploadHeaders(ticket.url),
+    redirect: 'error',
     body: file,
   });
   if (!response.ok) throw Error('UPLOAD');

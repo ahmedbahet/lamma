@@ -20,6 +20,8 @@ try {
     ]);
     for(const name of names){
       const s=rendered.services[name];
+      assert.equal(s.environment.WEB_URL, 'https://' + stage + '.invalid');
+      assert.equal(s.environment.REALTIME_URL, s.environment.WEB_URL);
       assert.equal(s.environment.VERIFICATION_PROVIDER,'disabled');
       assert.equal(s.environment.PAYMENTS_ENABLED,'false');
       assert.ok(!s.ports && s.healthcheck);

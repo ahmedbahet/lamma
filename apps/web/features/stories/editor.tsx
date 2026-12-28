@@ -12,7 +12,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { profiles, social, stories } from '@lamma/api-client';
+import { uploadHeaders, profiles, social, stories } from '@lamma/api-client';
 import {
   storyAudience,
   storyBackground,
@@ -540,7 +540,8 @@ async function upload(blob: Blob, trim?: { startMs: number; durationMs: number }
   const ticket = await stories.reserve(blob.size, trim);
   const response = await fetch(ticket.url, {
     method: 'PUT',
-    headers: { 'If-None-Match': '*' },
+    headers: await uploadHeaders(ticket.url),
+    redirect: 'error',
     body: blob,
   });
   if (!response.ok) throw Error('UPLOAD');

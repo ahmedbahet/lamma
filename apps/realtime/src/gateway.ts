@@ -9,7 +9,7 @@ import { Server } from 'socket.io';
 import { Redis } from 'ioredis';
 import { createAdapter } from '@socket.io/redis-adapter';
 import type { database } from '@lamma/database';
-import { environment, featureEnabled } from '@lamma/config';
+import { acceptsWebOrigin, environment, featureEnabled } from '@lamma/config';
 import { mayUseFeature, ownsResource } from '@lamma/permissions';
 
 export const userRoom = (id: string) => 'user:' + id;
@@ -30,15 +30,13 @@ function permitted(session: ActiveSession, boundUserId: string | null) {
 
 export function attach(http: HttpServer, db: ReturnType<typeof database>, url: string) {
   const config = environment('realtime');
-  const origins = [new URL(config.WEB_URL).origin];
-  if (config.NODE_ENV !== 'production') origins.push('http://127.0.0.1:3000');
   const pub = new Redis(url, { maxRetriesPerRequest: 1 });
   const sub = pub.duplicate();
   const io = new Server(http, {
     transports: ['websocket'],
     serveClient: false,
     maxHttpBufferSize: 16384,
-    allowRequest: (req, done) => done(null, origins.includes(req.headers.origin ?? '')),
+    allowRequest: (req, done) => done(null, acceptsWebOrigin(config, req.headers.origin)),
     adapter: createAdapter(pub, sub),
   });
   const game = games(io, db, pub);
